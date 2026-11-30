@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { aiApi } from '../api';
 import useAuthStore from '../../auth/store';
 import { isBotVisible } from '../botVisibility';
+import Markdown from '../../../components/ui/Markdown';
 
 function Message({ msg }) {
   const isBot = msg.role === 'assistant';
@@ -15,11 +16,12 @@ function Message({ msg }) {
           <Bot className="w-3.5 h-3.5 text-white" />
         </div>
       )}
-      <div className={`max-w-[82%] px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap ${
+      <div className={`max-w-[88%] px-3.5 py-2.5 rounded-2xl text-sm leading-relaxed ${
         isBot
           ? 'bg-slate-100 dark:bg-white/10 text-slate-800 dark:text-slate-100 rounded-tl-sm border border-slate-200/80 dark:border-white/10'
-          : 'bg-ai-600 text-white rounded-tr-sm shadow-sm'}`}>
-        {msg.content}
+          : 'bg-ai-600 text-white rounded-tr-sm shadow-sm whitespace-pre-wrap break-words'}`}>
+        {/* the assistant writes Markdown (safe renderer); what the user typed stays plain text */}
+        {isBot ? <Markdown>{msg.content}</Markdown> : msg.content}
       </div>
     </div>
   );

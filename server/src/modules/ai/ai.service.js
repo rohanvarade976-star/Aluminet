@@ -22,7 +22,7 @@ const ApiError = require('../../utils/ApiError');
 
 // Token budgets. gpt-oss spends some tokens thinking before it answers, so these leave generous room: a reply that
 // still hits the limit is reported as unreadable (groq.client.js), never used.
-const MAX_TOKENS = { chat: 800, resume: 1500, jobs: 1500, forum: 500, skillGap: 1200, interview: 1500 };
+const MAX_TOKENS = { chat: 600, resume: 1500, jobs: 1500, forum: 500, skillGap: 1200, interview: 1500 };
 const UNREADABLE = MESSAGES.unreadable;
 
 // Ask the model for JSON of a given shape. Throws a 503 if the request fails or the reply is not usable.
