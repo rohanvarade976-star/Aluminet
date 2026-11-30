@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { authApi } from '../api/services';
-import { setTokenListener } from '../api/tokenRefresh';
+import { setTokenListener } from '../lib/tokenRefresh';
 
 const useAuthStore = create((set) => ({
   user: null,

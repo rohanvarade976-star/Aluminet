@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { io } from 'socket.io-client';
 import useAuthStore from './authStore';
-import { refreshAccessToken } from '../api/tokenRefresh';
+import { refreshAccessToken } from '../lib/tokenRefresh';
 
 // Connection status shown in the sidebar:
 //   connecting    first connection attempt

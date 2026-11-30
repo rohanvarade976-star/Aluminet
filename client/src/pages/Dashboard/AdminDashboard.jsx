@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
 import { adminApi } from '../../api/services';
-import StatCard from '../../components/common/StatCard';
-import PageHeader from '../../components/common/PageHeader';
-import Spinner from '../../components/common/Spinner';
+import StatCard from '../../components/ui/StatCard';
+import PageHeader from '../../components/ui/PageHeader';
+import Spinner from '../../components/ui/Spinner';
 import { Users, GraduationCap, Calendar, BookOpen, ShieldAlert, UserCheck, Shield, CheckCircle, LayoutDashboard, FileCheck, Activity, PieChart as PieIcon, Sparkles } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, LineChart, Line, PieChart, Pie, Cell } from 'recharts';
 import { format } from 'date-fns';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import useThemeStore from '../../store/themeStore';
-import AvatarImage from '../../components/common/AvatarImage';
+import AvatarImage from '../../components/ui/AvatarImage';
 
 const ACTIVITY_TABS = [
   { key: 'newUsers', label: 'New users', color: '#7c3aed' },

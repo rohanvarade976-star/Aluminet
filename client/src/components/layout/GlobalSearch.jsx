@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, Briefcase, Calendar, MessageSquare, ArrowRight, Loader2 } from 'lucide-react';
 import { searchApi } from '../../api/services';
-import AvatarImage from './AvatarImage';
+import AvatarImage from '../ui/AvatarImage';
 
 const DEBOUNCE_MS = 300;
 const MIN_CHARS = 2;

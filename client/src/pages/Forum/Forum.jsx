@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { forumApi } from '../../api/services';
 import useAuthStore from '../../store/authStore';
-import PageHeader from '../../components/common/PageHeader';
-import EmptyState from '../../components/common/EmptyState';
+import PageHeader from '../../components/ui/PageHeader';
+import EmptyState from '../../components/ui/EmptyState';
 import { MessageSquare, ThumbsUp, Eye, Plus, Search, Pin, X, Tag } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
-import AvatarImage from '../../components/common/AvatarImage';
+import AvatarImage from '../../components/ui/AvatarImage';
 
 const CATEGORIES = ['all','career','technical','campus','general','mentorship'];
 const CAT_STYLES = {

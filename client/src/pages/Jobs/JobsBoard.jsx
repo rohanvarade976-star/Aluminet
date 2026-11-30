@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { jobsApi } from '../../api/services';
 import useAuthStore from '../../store/authStore';
-import Spinner from '../../components/common/Spinner';
+import Spinner from '../../components/ui/Spinner';
 import { Briefcase, MapPin, Clock, Search, Plus, Bookmark, BookmarkCheck, ExternalLink, Building, Star, X, Calendar } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import toast from 'react-hot-toast';
 import { ROLES } from '../../constants/roles';
-import AvatarImage from '../../components/common/AvatarImage';
+import AvatarImage from '../../components/ui/AvatarImage';
 
 const TYPE_COLORS = {
   'full-time':  'badge-primary',

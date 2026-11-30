@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { CheckCircle, Upload, Clock, XCircle, Shield, AlertTriangle, FileCheck } from 'lucide-react';
-import api from '../../api/axiosInstance';
+import api from '../../lib/axios';
 import useAuthStore from '../../store/authStore';
 import toast from 'react-hot-toast';
 

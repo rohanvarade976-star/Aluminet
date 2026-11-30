@@ -8,9 +8,9 @@ import { format, formatDistanceToNow, isPast } from 'date-fns';
 import toast from 'react-hot-toast';
 import { jobsApi } from '../../api/services';
 import useAuthStore from '../../store/authStore';
-import Spinner from '../../components/common/Spinner';
-import EmptyState from '../../components/common/EmptyState';
-import AvatarImage from '../../components/common/AvatarImage';
+import Spinner from '../../components/ui/Spinner';
+import EmptyState from '../../components/ui/EmptyState';
+import AvatarImage from '../../components/ui/AvatarImage';
 import { ROLES } from '../../constants/roles';
 
 const TYPE_COLORS = {

@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
 import { CheckCircle, XCircle, Eye, Shield, Clock, FileText, Users } from 'lucide-react';
-import api from '../../api/axiosInstance';
-import PageHeader from '../../components/common/PageHeader';
-import TabBar from '../../components/common/TabBar';
+import api from '../../lib/axios';
+import PageHeader from '../../components/ui/PageHeader';
+import TabBar from '../../components/ui/TabBar';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
-import AvatarImage from '../../components/common/AvatarImage';
+import AvatarImage from '../../components/ui/AvatarImage';
 
 // Documents are private: a plain link can't send the auth token, so fetch the file
 // with the token and open it as a blob URL in a new tab.

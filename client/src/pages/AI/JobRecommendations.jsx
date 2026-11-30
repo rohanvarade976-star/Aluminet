@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import api from '../../api/axiosInstance';
-import Spinner from '../../components/common/Spinner';
+import api from '../../lib/axios';
+import Spinner from '../../components/ui/Spinner';
 import { Briefcase, TrendingUp, Building, Star, RefreshCw, ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import useAuthStore from '../../store/authStore';

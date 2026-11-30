@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { eventApi } from '../../api/services';
 import useAuthStore from '../../store/authStore';
-import Spinner from '../../components/common/Spinner';
+import Spinner from '../../components/ui/Spinner';
 import { Calendar, Clock, Users, Plus, Search, Video, ExternalLink } from 'lucide-react';
 import { format } from 'date-fns';
-import AvatarImage from '../../components/common/AvatarImage';
+import AvatarImage from '../../components/ui/AvatarImage';
 
 const TYPE_STYLES = {
   webinar:    'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300',

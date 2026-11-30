@@ -6,9 +6,9 @@ import {
   Calendar, CheckCircle, Sparkles, Award, ArrowRight, Briefcase, ChevronRight,
   MessageSquare, Users, Video, UserCircle, MapPin,
 } from 'lucide-react';
-import StatCard from '../../components/common/StatCard';
-import Spinner from '../../components/common/Spinner';
-import AvatarImage from '../../components/common/AvatarImage';
+import StatCard from '../../components/ui/StatCard';
+import Spinner from '../../components/ui/Spinner';
+import AvatarImage from '../../components/ui/AvatarImage';
 import { BookModal } from '../Mentorship/FindMentor';
 import { format, isToday, isTomorrow } from 'date-fns';
 

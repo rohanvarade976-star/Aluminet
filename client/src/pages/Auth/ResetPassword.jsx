@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Lock, Eye, EyeOff, CheckCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
-import api from '../../api/axiosInstance';
+import api from '../../lib/axios';
 
 export default function ResetPassword() {
   const { token } = useParams();

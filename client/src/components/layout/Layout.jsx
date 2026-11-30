@@ -1,0 +1,51 @@
+import { useState } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
+import { AnimatePresence } from 'framer-motion';
+import { X } from 'lucide-react';
+import AnimatedPage from '../ui/AnimatedPage';
+import Sidebar from './Sidebar';
+import Header from './Header';
+import { getRouteMeta } from '../../constants/routeMeta';
+
+// The app shell: sidebar (a slide-in drawer on phones), header, and the page being shown.
+export default function Layout() {
+  const location = useLocation();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const pageMeta = getRouteMeta(location.pathname);
+
+  return (
+    <div className="flex h-screen bg-[#F8FAFC] dark:bg-slate-950 text-slate-900 dark:text-white overflow-hidden relative">
+      {/* Desktop sidebar */}
+      <div className="hidden lg:flex">
+        <Sidebar />
+      </div>
+
+      {/* Mobile overlay */}
+      {mobileOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 flex">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setMobileOpen(false)} />
+          <div className="relative w-64 animate-slide-in">
+            <button onClick={() => setMobileOpen(false)}
+              className="absolute top-4 right-3 z-10 btn-icon text-white hover:bg-white/10">
+              <X className="w-4 h-4" />
+            </button>
+            <Sidebar />
+          </div>
+        </div>
+      )}
+
+      {/* Main Container */}
+      <div className="flex-1 flex flex-col overflow-hidden relative z-10">
+        <Header onOpenMenu={() => setMobileOpen(true)} />
+
+        <main className="flex-1 flex flex-col relative z-10 overflow-y-auto min-h-0 bg-[#F8FAFC] dark:bg-slate-950">
+          <AnimatePresence mode="wait">
+            <AnimatedPage key={location.pathname}>
+              <Outlet />
+            </AnimatedPage>
+          </AnimatePresence>
+        </main>
+      </div>
+    </div>
+  );
+}

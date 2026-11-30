@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import { studyGroupApi } from '../../api/services';
 import useAuthStore from '../../store/authStore';
 import useSocketStore from '../../store/socketStore';
-import Spinner from '../../components/common/Spinner';
+import Spinner from '../../components/ui/Spinner';
 import { Users, Search, Plus, BookOpen, Send, X, Hash, Lock, Globe } from 'lucide-react';
 import toast from 'react-hot-toast';
-import AvatarImage from '../../components/common/AvatarImage';
+import AvatarImage from '../../components/ui/AvatarImage';
 
 function CreateGroupModal({ onClose, onCreated }) {
   const [form, setForm] = useState({ name:'', description:'', subject:'', maxMembers:10, schedule:'', meetLink:'', tags:'', department:'', isPublic:true });

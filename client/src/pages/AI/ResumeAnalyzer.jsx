@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import api from '../../api/axiosInstance';
+import api from '../../lib/axios';
 import { FileText, Upload, CheckCircle, AlertCircle, Lightbulb, Target, TrendingUp, Loader, RefreshCw } from 'lucide-react';
 
 export default function ResumeAnalyzer() {

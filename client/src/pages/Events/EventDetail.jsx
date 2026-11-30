@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { eventApi } from '../../api/services';
 import useAuthStore from '../../store/authStore';
-import Spinner from '../../components/common/Spinner';
+import Spinner from '../../components/ui/Spinner';
 import { Calendar, Users, Clock, Video, ArrowLeft, Trash2, Edit } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
-import AvatarImage from '../../components/common/AvatarImage';
+import AvatarImage from '../../components/ui/AvatarImage';
 
 export default function EventDetail() {
   const { id } = useParams();

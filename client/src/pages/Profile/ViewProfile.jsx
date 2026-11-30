@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { userApi, mentorApi } from '../../api/services';
 import useAuthStore from '../../store/authStore';
-import Spinner from '../../components/common/Spinner';
+import Spinner from '../../components/ui/Spinner';
 import { MapPin, Briefcase, GraduationCap, Edit, Github, Linkedin, CalendarDays, Award, X, Calendar, Clock, MessageSquare } from 'lucide-react';
-import AvatarImage from '../../components/common/AvatarImage';
+import AvatarImage from '../../components/ui/AvatarImage';
 
 function BookModal({ mentor, onClose }) {
   const [form, setForm] = useState({ title: '', description: '', scheduledAt: '', duration: 60 });

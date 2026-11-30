@@ -3,10 +3,10 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { chatApi, userApi } from '../../api/services';
 import useAuthStore from '../../store/authStore';
 import useSocketStore from '../../store/socketStore';
-import Spinner from '../../components/common/Spinner';
+import Spinner from '../../components/ui/Spinner';
 import { Send, Search, MessageSquare, Hash, Trash2, Check, CheckCheck } from 'lucide-react';
 import { format } from 'date-fns';
-import AvatarImage from '../../components/common/AvatarImage';
+import AvatarImage from '../../components/ui/AvatarImage';
 
 // Removed GLOBAL_ROOMS as per requirement to only keep direct messages
 

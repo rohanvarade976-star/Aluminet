@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { mentorApi } from '../../api/services';
-import Spinner from '../../components/common/Spinner';
+import Spinner from '../../components/ui/Spinner';
 import { Star, Search, Sparkles, MapPin, Briefcase, BookOpen, X, Calendar, Clock } from 'lucide-react';
 import toast from 'react-hot-toast';
-import AvatarImage from '../../components/common/AvatarImage';
+import AvatarImage from '../../components/ui/AvatarImage';
 
 function MentorCard({ mentor, matchScore, commonSkills, onBook }) {
   return (

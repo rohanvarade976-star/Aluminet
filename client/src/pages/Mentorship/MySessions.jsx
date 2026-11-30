@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { mentorApi } from '../../api/services';
 import useAuthStore from '../../store/authStore';
-import Spinner from '../../components/common/Spinner';
+import Spinner from '../../components/ui/Spinner';
 import { format } from 'date-fns';
 import { CheckCircle, Clock, XCircle, Video, Star, MessageSquare } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { ROLES } from '../../constants/roles';
-import AvatarImage from '../../components/common/AvatarImage';
+import AvatarImage from '../../components/ui/AvatarImage';
 
 const STATUS = {
   pending:   { style: 'badge-warning', icon: Clock },

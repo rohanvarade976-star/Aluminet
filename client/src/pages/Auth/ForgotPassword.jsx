@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Mail, ArrowLeft, CheckCircle, AlertCircle, ExternalLink } from 'lucide-react';
 import toast from 'react-hot-toast';
-import api from '../../api/axiosInstance';
+import api from '../../lib/axios';
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('');

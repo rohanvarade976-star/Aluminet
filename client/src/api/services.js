@@ -1,4 +1,4 @@
-import api from './axiosInstance';
+import api from '../lib/axios';
 
 export const authApi = {
   register: (d) => api.post('/auth/register', d),

@@ -2,11 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Search, Users, Briefcase, Calendar, MessageSquare } from 'lucide-react';
 import { searchApi } from '../../api/services';
-import PageHeader from '../../components/common/PageHeader';
-import TabBar from '../../components/common/TabBar';
-import Spinner from '../../components/common/Spinner';
-import EmptyState from '../../components/common/EmptyState';
-import { buildGroups, ResultIcon } from '../../components/common/GlobalSearch';
+import PageHeader from '../../components/ui/PageHeader';
+import TabBar from '../../components/ui/TabBar';
+import Spinner from '../../components/ui/Spinner';
+import EmptyState from '../../components/ui/EmptyState';
+import { buildGroups, ResultIcon } from '../../components/layout/GlobalSearch';
 
 const TABS = [
   { key: 'users', label: 'People', icon: Users },

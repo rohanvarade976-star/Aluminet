@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { notificationApi } from '../../api/services';
 import { Bell, Check, Trash2, BellOff } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
-import Spinner from '../../components/common/Spinner';
+import Spinner from '../../components/ui/Spinner';
 import toast from 'react-hot-toast';
 
 const TYPE_ICONS = {

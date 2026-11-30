@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { mentorApi, eventApi } from '../../api/services';
 import useAuthStore from '../../store/authStore';
-import StatCard from '../../components/common/StatCard';
-import Spinner from '../../components/common/Spinner';
+import StatCard from '../../components/ui/StatCard';
+import Spinner from '../../components/ui/Spinner';
 import { BookOpen, Calendar, CheckCircle, Clock, Plus, Users, Star } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
-import AvatarImage from '../../components/common/AvatarImage';
+import AvatarImage from '../../components/ui/AvatarImage';
 
 export default function AlumniDashboard() {
   const { user } = useAuthStore();

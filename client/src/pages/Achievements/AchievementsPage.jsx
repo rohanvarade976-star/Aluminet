@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { achievementApi } from '../../api/services';
 import useAuthStore from '../../store/authStore';
 import { Trophy, Star, TrendingUp, Zap, Target, Medal, Crown } from 'lucide-react';
-import AvatarImage from '../../components/common/AvatarImage';
+import AvatarImage from '../../components/ui/AvatarImage';
 
 const calculateLevel = (points) => {
   if (points < 100) return { level: 1, next: 100, title: 'Novice' };

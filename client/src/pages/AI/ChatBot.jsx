@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Bot, Send, X, Minimize2, Maximize2, Sparkles } from 'lucide-react';
-import api from '../../api/axiosInstance';
+import api from '../../lib/axios';
 import useAuthStore from '../../store/authStore';
 
 function Message({ msg }) {

@@ -4,7 +4,7 @@ import { userApi } from '../../api/services';
 import useAuthStore from '../../store/authStore';
 import { Camera, Save, X, Trash2, Check } from 'lucide-react';
 import toast from 'react-hot-toast';
-import AvatarImage from '../../components/common/AvatarImage';
+import AvatarImage from '../../components/ui/AvatarImage';
 
 const AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
