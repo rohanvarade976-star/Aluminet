@@ -26,7 +26,7 @@ const ForumPost = require('../src/modules/forum/forum.model');
 const Message = require('../src/models/Message');
 const StudyGroup = require('../src/modules/study-groups/studyGroups.model');
 const Notification = require('../src/modules/notifications/notifications.model');
-const Achievement = require('../src/models/Achievement');
+const Achievement = require('../src/modules/achievements/achievements.model');
 const FraudLog = require('../src/models/FraudLog');
 const ResumeAnalysis = require('../src/models/ResumeAnalysis');
 

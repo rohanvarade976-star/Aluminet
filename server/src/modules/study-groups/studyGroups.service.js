@@ -5,6 +5,7 @@
 const StudyGroup = require('./studyGroups.model');
 const ApiError = require('../../utils/ApiError');
 const { createNotification } = require('../notifications/notifications.service');
+const { awardAchievement } = require('../achievements/achievements.service');
 
 // What a client may set when creating a group (the creator is always the caller and the first member)
 const CREATE_FIELDS = ['name', 'description', 'subject', 'maxMembers', 'tags', 'schedule', 'meetLink', 'isPublic', 'department'];
@@ -66,9 +67,8 @@ async function toggleMembership(user, id, io) {
   group.members.push(user._id);
   await group.save();
 
-  // study_leader achievement once the group has 5+ members (the achievements module is converted later)
+  // study_leader achievement once the group has 5+ members
   if (group.members.length >= 5) {
-    const { awardAchievement } = require('../../controllers/achievements.controller');
     awardAchievement(group.creator, 'study_leader', io).catch(() => {});
   }
   await createNotification({

@@ -1,6 +1,10 @@
-const Achievement = require('../models/Achievement');
-const User = require('../models/User');
-const { createNotification } = require('../modules/notifications/notifications.service');
+/**
+ * Achievements: the catalogue, awardAchievement (used by other modules when something noteworthy
+ * happens), and the queries behind the achievements page and the leaderboard.
+ */
+const Achievement = require('./achievements.model');
+const User = require('../../models/User');
+const { createNotification } = require('../notifications/notifications.service');
 
 const ACHIEVEMENT_DEFS = {
   first_login:      { title: 'First Steps',       description: 'Logged into AlumiNet for the first time', icon: '👋', points: 10 },
@@ -14,7 +18,9 @@ const ACHIEVEMENT_DEFS = {
   study_leader:     { title: 'Study Leader',       description: 'Created a study group with 5+ members', icon: '📚', points: 40 },
 };
 
-exports.awardAchievement = async (userId, type, io) => {
+// Gives a user an achievement once: adds the points and notifies them. Never throws (returns null
+// if it was already earned, unknown, or something failed), so callers can fire and forget.
+async function awardAchievement(userId, type, io) {
   try {
     const existing = await Achievement.findOne({ user: userId, type });
     if (existing) return null;
@@ -30,23 +36,20 @@ exports.awardAchievement = async (userId, type, io) => {
     });
     return achievement;
   } catch (err) { console.error('Achievement error:', err.message); return null; }
-};
+}
 
-exports.getUserAchievements = async (req, res) => {
-  try {
-    const userId = req.params.userId || req.user._id;
-    const achievements = await Achievement.find({ user: userId }).sort({ earnedAt: -1 });
-    const user = await User.findById(userId).select('points');
-    res.json({ achievements, totalPoints: user?.points || 0 });
-  } catch (err) { res.status(500).json({ error: err.message }); }
-};
+async function getUserAchievements(userId) {
+  const achievements = await Achievement.find({ user: userId }).sort({ earnedAt: -1 });
+  const user = await User.findById(userId).select('points');
+  return { achievements, totalPoints: user?.points || 0 };
+}
 
-exports.getLeaderboard = async (req, res) => {
-  try {
-    const users = await User.find({ isActive: true, points: { $gt: 0 } })
-      .select('name avatar role department points')
-      .sort({ points: -1 })
-      .limit(20);
-    res.json({ leaderboard: users });
-  } catch (err) { res.status(500).json({ error: err.message }); }
-};
+async function getLeaderboard() {
+  const users = await User.find({ isActive: true, points: { $gt: 0 } })
+    .select('name avatar role department points')
+    .sort({ points: -1 })
+    .limit(20);
+  return { leaderboard: users };
+}
+
+module.exports = { ACHIEVEMENT_DEFS, awardAchievement, getUserAchievements, getLeaderboard };

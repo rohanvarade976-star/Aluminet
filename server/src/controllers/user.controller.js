@@ -3,7 +3,7 @@ const MentorSession = require('../models/MentorSession');
 const JobPosting = require('../modules/jobs/jobs.model');
 const { findMatchesForStudent } = require('../services/matchingEngine');
 const { saveAvatar, deleteAvatar, detectImageType } = require('../services/storage');
-const { awardAchievement } = require('./achievements.controller');
+const { awardAchievement } = require('../modules/achievements/achievements.service');
 const { PUBLIC_USER_SELECT, FULL_USER_SELECT, OWNER_USER_SELECT } = require('../utils/userFields');
 
 exports.getProfile = async (req, res) => {

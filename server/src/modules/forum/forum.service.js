@@ -5,8 +5,7 @@
 const ForumPost = require('./forum.model');
 const ApiError = require('../../utils/ApiError');
 const { createNotification } = require('../notifications/notifications.service');
-// The achievements module is converted later, so this still comes from the old location
-const { awardAchievement } = require('../../controllers/achievements.controller');
+const { awardAchievement } = require('../achievements/achievements.service');
 
 async function createPost(user, { title, content, category, tags }, io) {
   let post;

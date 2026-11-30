@@ -4,8 +4,8 @@
  */
 const Event = require('./events.model');
 const ApiError = require('../../utils/ApiError');
-// The achievements module is converted later, so these two still come from the old locations
-const { awardAchievement } = require('../../controllers/achievements.controller');
+// sendEmail is still in the shared services folder
+const { awardAchievement } = require('../achievements/achievements.service');
 const { sendEmail } = require('../../services/emailService');
 
 // What a client may set when creating an event (the host is always the caller)

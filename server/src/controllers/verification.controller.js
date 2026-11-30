@@ -126,7 +126,7 @@ exports.reviewVerification = async (req, res) => {
     await User.findByIdAndUpdate(verif.user._id, { verificationStatus: status });
 
     if (status === 'approved') {
-      const { awardAchievement } = require('./achievements.controller');
+      const { awardAchievement } = require('../modules/achievements/achievements.service');
       awardAchievement(verif.user._id, 'verified', req.io).catch(() => {});
     }
 
