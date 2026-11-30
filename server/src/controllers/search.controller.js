@@ -1,7 +1,7 @@
 const User = require('../models/User');
 const JobPosting = require('../modules/jobs/jobs.model');
 const Event = require('../modules/events/events.model');
-const ForumPost = require('../models/ForumPost');
+const ForumPost = require('../modules/forum/forum.model');
 const { PUBLIC_USER_SELECT } = require('../utils/userFields');
 const escapeRegex = require('../utils/escapeRegex');
 
