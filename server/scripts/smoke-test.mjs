@@ -323,6 +323,24 @@ if (WRITE) {
 // ── search ──
 await call('GET', '/api/search?q=python', tok.student, undefined, 'search python');
 await call('GET', '/api/search?q=a', tok.student, undefined, 'search 1 char (-> 400)');
+await call('GET', '/api/search', tok.student, undefined, 'search (no q -> 400)');
+await call('GET', '/api/search?q=%20%20%20', tok.student, undefined, 'search (blank q -> 400)');
+await call('GET', '/api/search?q=python&limit=abc', tok.student, undefined, 'search (unusable limit falls back)');
+await call('GET', '/api/search?q=%28%28', tok.student, undefined, 'search (q "((" is plain text)');
+{
+  const r = await call('GET', '/api/search?q=.*', tok.student, undefined, 'search (q ".*" is plain text)');
+  rec('search ".*" matches nothing', ['users', 'jobs', 'events', 'posts'].every((k) => (r.data?.[k] || []).length === 0));
+  const py = await call('GET', '/api/search?q=python', tok.student, undefined, 'search python (shape)');
+  rec('search python: people and jobs, no private user fields', py.data?.users?.length > 0 && py.data?.jobs?.length > 0
+    && !py.data.users.some((u) => 'email' in u || 'password' in u || 'fraudScore' in u));
+  // accounts still waiting for verification must not show up (skipped when there are none left to look at)
+  const stillPending = await call('GET', '/api/verification/all?status=pending', tok.admin, undefined, 'verification all pending (for the search check)');
+  const waiting = stillPending.data?.verifs?.[0]?.user?.name;
+  if (waiting) {
+    const r2 = await call('GET', `/api/search?q=${encodeURIComponent(waiting)}`, tok.student, undefined, 'search a pending account by name');
+    rec('search: pending accounts are not listed', !(r2.data?.users || []).some((u) => u.name === waiting));
+  }
+}
 await call('GET', '/api/search?q=python', null, undefined, 'search (no token)');
 
 // ── AI (GET only: no LLM calls) ──

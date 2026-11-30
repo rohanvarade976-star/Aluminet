@@ -25,7 +25,7 @@ const notifRoutes        = require('./modules/notifications/notifications.routes
 const jobsRoutes         = require('./modules/jobs/jobs.routes');
 const studyGroupRoutes   = require('./modules/study-groups/studyGroups.routes');
 const achievementRoutes  = require('./modules/achievements/achievements.routes');
-const searchRoutes       = require('./routes/search.routes');
+const searchRoutes       = require('./modules/search/search.routes');
 
 const app = express();
 
