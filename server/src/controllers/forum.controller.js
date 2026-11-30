@@ -1,5 +1,5 @@
 const ForumPost = require('../models/ForumPost');
-const { createNotification } = require('./notification.controller');
+const { createNotification } = require('../modules/notifications/notifications.service');
 const { awardAchievement } = require('./achievements.controller');
 
 exports.createPost = async (req, res) => {

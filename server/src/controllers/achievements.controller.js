@@ -1,6 +1,6 @@
 const Achievement = require('../models/Achievement');
 const User = require('../models/User');
-const { createNotification } = require('./notification.controller');
+const { createNotification } = require('../modules/notifications/notifications.service');
 
 const ACHIEVEMENT_DEFS = {
   first_login:      { title: 'First Steps',       description: 'Logged into AlumiNet for the first time', icon: '👋', points: 10 },

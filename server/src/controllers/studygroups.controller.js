@@ -1,5 +1,5 @@
 const StudyGroup = require('../models/StudyGroup');
-const { createNotification } = require('./notification.controller');
+const { createNotification } = require('../modules/notifications/notifications.service');
 
 exports.createGroup = async (req, res) => {
   try {

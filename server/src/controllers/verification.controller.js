@@ -130,7 +130,7 @@ exports.reviewVerification = async (req, res) => {
       awardAchievement(verif.user._id, 'verified', req.io).catch(() => {});
     }
 
-    const { createNotification } = require('./notification.controller');
+    const { createNotification } = require('../modules/notifications/notifications.service');
     await createNotification({
       recipient: verif.user._id,
       sender: req.user._id,

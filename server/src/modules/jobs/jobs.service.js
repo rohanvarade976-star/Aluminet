@@ -7,7 +7,7 @@ const User = require('../../models/User');
 const ApiError = require('../../utils/ApiError');
 const escapeRegex = require('../../utils/escapeRegex');
 // Notifications are not a module yet, so this still comes from the controllers folder
-const { createNotification } = require('../../controllers/notification.controller');
+const { createNotification } = require('../notifications/notifications.service');
 
 // The only fields a client may set when posting a job
 const CREATE_FIELDS = [

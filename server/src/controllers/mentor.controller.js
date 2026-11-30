@@ -3,7 +3,7 @@ const MentorSession = require('../models/MentorSession');
 const { findMatchesForStudent } = require('../services/matchingEngine');
 const { sendEmail } = require('../services/emailService');
 const { awardAchievement } = require('./achievements.controller');
-const { createNotification } = require('./notification.controller');
+const { createNotification } = require('../modules/notifications/notifications.service');
 
 // Get AI-matched mentors for a student
 exports.getMatches = async (req, res) => {
