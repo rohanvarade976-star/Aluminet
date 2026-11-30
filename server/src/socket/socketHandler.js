@@ -1,7 +1,7 @@
 const jwt = require('jsonwebtoken');
 const Message = require('../models/Message');
 const User = require('../models/User');
-const StudyGroup = require('../models/StudyGroup');
+const StudyGroup = require('../modules/study-groups/studyGroups.model');
 const { canAccessRoom } = require('../utils/roomAccess');
 
 const FLAG_RECHECK_MS = 60 * 1000; // how long a socket may trust its cached isFlagged value

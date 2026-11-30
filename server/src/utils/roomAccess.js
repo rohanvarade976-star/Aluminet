@@ -1,4 +1,4 @@
-const StudyGroup = require('../models/StudyGroup');
+const StudyGroup = require('../modules/study-groups/studyGroups.model');
 
 const OBJECT_ID = /^[0-9a-f]{24}$/i;
 const DIRECT_ROOM = /^([0-9a-f]{24})_([0-9a-f]{24})$/i;
