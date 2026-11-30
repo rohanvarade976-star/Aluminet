@@ -8,32 +8,12 @@ import Register from "../features/auth/pages/Register";
 import VerifyEmail from "../features/auth/pages/VerifyEmail";
 import ForgotPassword from "../features/auth/pages/ForgotPassword";
 import ResetPassword from "../features/auth/pages/ResetPassword";
-import StudentDashboard from "../features/dashboard/pages/StudentDashboard";
-import AlumniDashboard from "../features/dashboard/pages/AlumniDashboard";
-import AdminDashboard from "../features/dashboard/pages/AdminDashboard";
-import FindMentor from "../features/mentorship/pages/FindMentor";
-import MySessions from "../features/mentorship/pages/MySessions";
-import EventList from "../features/events/pages/EventList";
-import EventDetail from "../features/events/pages/EventDetail";
-import CreateEvent from "../features/events/pages/CreateEvent";
-import Forum from "../features/forum/pages/Forum";
-import ThreadDetail from "../features/forum/pages/ThreadDetail";
-import ChatPage from "../features/chat/pages/ChatPage";
-import ViewProfile from "../features/profile/pages/ViewProfile";
-import EditProfile from "../features/profile/pages/EditProfile";
 import ChatBot from "../features/ai/components/ChatBot";
-import JobRecommendations from "../features/ai/pages/JobRecommendations";
-import ResumeAnalyzer from "../features/ai/pages/ResumeAnalyzer";
-import VerifyMe from "../features/verification/pages/VerifyMe";
-import AdminVerify from "../features/verification/pages/AdminVerify";
-import JobsBoard from "../features/jobs/pages/JobsBoard";
-import JobDetail from "../features/jobs/pages/JobDetail";
-import SearchPage from "../features/search/pages/SearchPage";
-import StudyGroups from "../features/study-groups/pages/StudyGroups";
-import NotificationsPage from "../features/notifications/pages/NotificationsPage";
-import AchievementsPage from "../features/achievements/pages/AchievementsPage";
-import SkillGap from "../features/ai/pages/SkillGap";
-import InterviewPrep from "../features/ai/pages/InterviewPrep";
+import {
+  StudentDashboard, AlumniDashboard, AdminDashboard, FindMentor, MySessions, EventList, EventDetail, CreateEvent,
+  Forum, ThreadDetail, ChatPage, ViewProfile, EditProfile, JobRecommendations, ResumeAnalyzer, SkillGap, InterviewPrep,
+  VerifyMe, AdminVerify, JobsBoard, JobDetail, SearchPage, StudyGroups, NotificationsPage, AchievementsPage,
+} from "./pages";
 
 // Sends visitors who are not logged in to /login, and users without one of `roles` to their dashboard
 export const ProtectedRoute = ({ children, roles }) => {

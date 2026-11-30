@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { studyGroupApi } from '../api';
 import useAuthStore from '../../auth/store';
 import useSocketStore from '../../chat/socketStore';
-import Spinner from '../../../components/ui/Spinner';
+import PageSkeleton from '../../../components/ui/PageSkeleton';
 import { Users, Search, Plus, BookOpen, Send, X, Hash, Lock, Globe } from 'lucide-react';
 import toast from 'react-hot-toast';
 import AvatarImage from '../../../components/ui/AvatarImage';
@@ -171,7 +171,7 @@ export default function StudyGroups() {
     g.tags?.some(t => t.toLowerCase().includes(search.toLowerCase()))
   );
 
-  if (loading) return <Spinner full />;
+  if (loading) return <PageSkeleton />;
 
   const display = tab === 'discover' ? filtered : myGroups;
 

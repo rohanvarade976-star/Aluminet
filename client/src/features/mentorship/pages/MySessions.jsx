@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { mentorApi } from '../api';
 import useAuthStore from '../../auth/store';
-import Spinner from '../../../components/ui/Spinner';
+import PageSkeleton from '../../../components/ui/PageSkeleton';
 import { format } from 'date-fns';
 import { CheckCircle, Clock, XCircle, Video, Star, MessageSquare, BookOpen } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -88,7 +88,7 @@ export default function MySessions() {
     }
   };
 
-  if (loading) return <Spinner full />;
+  if (loading) return <PageSkeleton />;
 
   const filtered = filter === 'all' ? sessions : sessions.filter(s => s.status === filter);
   const tabs = ['all','pending','confirmed','completed','cancelled'];

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { aiApi } from '../api';
-import Spinner from '../../../components/ui/Spinner';
+import PageSkeleton from '../../../components/ui/PageSkeleton';
 import { Briefcase, TrendingUp, Building, Star, RefreshCw, ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import useAuthStore from '../../auth/store';
@@ -20,7 +20,7 @@ export default function JobRecommendations() {
     finally { setLoading(false); setRefreshing(false); }
   };
   useEffect(() => { fetchJobs(); }, []);
-  if (loading) return <Spinner full />;
+  if (loading) return <PageSkeleton />;
 
   return (
     <PageContainer>

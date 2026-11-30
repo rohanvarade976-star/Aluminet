@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
-import { AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import AnimatedPage from '../ui/AnimatedPage';
 import Sidebar from './Sidebar';
 import Header from './Header';
+import RouteFallback from './RouteFallback';
+import { preloadNavForRole } from '../../app/routePreload';
 import useAuthStore from '../../features/auth/store';
 import { isBotVisible } from '../../features/ai/botVisibility';
 
@@ -15,6 +16,9 @@ export default function Layout() {
   // leave room under the content for the floating AI bot, so it never covers anything
   const botPadding = isBotVisible(user, location.pathname) ? 'pb-20 sm:pb-24' : '';
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  // once the first page is up, fetch the rest of this role's menu while the browser is idle
+  useEffect(() => (user?.role ? preloadNavForRole(user.role) : undefined), [user?.role]);
 
   return (
     <div className="flex h-screen bg-[#F8FAFC] dark:bg-slate-950 text-slate-900 dark:text-white overflow-hidden relative">
@@ -42,11 +46,12 @@ export default function Layout() {
         <Header onOpenMenu={() => setMobileOpen(true)} />
 
         <main className={`flex-1 flex flex-col relative z-10 overflow-y-auto min-h-0 bg-[#F8FAFC] dark:bg-slate-950 ${botPadding}`}>
-          <AnimatePresence mode="wait">
-            <AnimatedPage key={location.pathname}>
+          {/* Only the page can suspend: the sidebar and header above stay mounted */}
+          <AnimatedPage key={location.pathname}>
+            <Suspense fallback={<RouteFallback />}>
               <Outlet />
-            </AnimatedPage>
-          </AnimatePresence>
+            </Suspense>
+          </AnimatedPage>
         </main>
       </div>
     </div>

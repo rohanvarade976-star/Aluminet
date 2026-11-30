@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { notificationApi } from '../api';
 import { Bell, Check, Trash2, BellOff } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
-import Spinner from '../../../components/ui/Spinner';
+import PageSkeleton from '../../../components/ui/PageSkeleton';
 import LoadMore from '../../../components/ui/LoadMore';
 import usePagedList from '../../../lib/usePagedList';
 import toast from 'react-hot-toast';
@@ -47,7 +47,7 @@ export default function NotificationsPage() {
     setUnread(prev => Math.max(0, prev - 1));
   };
 
-  if (loading) return <Spinner full />;
+  if (loading) return <PageSkeleton />;
 
   return (
     <PageContainer>

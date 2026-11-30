@@ -4,7 +4,7 @@ import { mentorApi } from '../../mentorship/api';
 import { eventApi } from '../../events/api';
 import useAuthStore from '../../auth/store';
 import StatCard from '../../../components/ui/StatCard';
-import Spinner from '../../../components/ui/Spinner';
+import PageSkeleton from '../../../components/ui/PageSkeleton';
 import { BookOpen, Calendar, CheckCircle, Clock, Plus, Users, Star } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
@@ -35,7 +35,7 @@ export default function AlumniDashboard() {
     }
   };
 
-  if (loading) return <Spinner full />;
+  if (loading) return <PageSkeleton />;
 
   const pending  = sessions.filter(s => s.status === 'pending');
   const confirmed = sessions.filter(s => s.status === 'confirmed');

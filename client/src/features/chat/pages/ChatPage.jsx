@@ -4,7 +4,6 @@ import { chatApi } from '../api';
 import { userApi } from '../../profile/api';
 import useAuthStore from '../../auth/store';
 import useSocketStore from '../socketStore';
-import Spinner from '../../../components/ui/Spinner';
 import { Send, Search, MessageSquare, Hash, Trash2, Check, CheckCheck } from 'lucide-react';
 import { format } from 'date-fns';
 import AvatarImage from '../../../components/ui/AvatarImage';
@@ -20,6 +19,7 @@ export default function ChatPage() {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(true);
+  const [roomsLoaded, setRoomsLoaded] = useState(false);
   const [typingUsers, setTypingUsers] = useState([]);
   const [myRooms, setMyRooms] = useState([]);
   const [activePrivateUser, setActivePrivateUser] = useState(null);
@@ -57,7 +57,7 @@ export default function ChatPage() {
       if (!activeRoom && fetchedRooms.length > 0) {
         setActiveRoom(fetchedRooms[0]._id);
       }
-    }).catch(e => console.error(e));
+    }).catch(e => console.error(e)).finally(() => setRoomsLoaded(true));
 
     if (activeRoom.includes('_')) {
       const otherId = activeRoom.split('_').find(id => id !== user?._id);
@@ -168,6 +168,7 @@ export default function ChatPage() {
           <h2 className="font-semibold text-slate-900 dark:text-white text-sm">Direct Messages</h2>
         </div>
         <div className="flex-1 p-2 overflow-y-auto">
+          {!roomsLoaded && [0, 1, 2].map(i => <div key={i} className="skeleton h-11 rounded-lg mb-1" />)}
           {myRooms.filter(r => r._id.includes('_')).map(room => {
             const otherUser = room.otherUser;
             if (!otherUser) return null;
@@ -232,7 +233,13 @@ export default function ChatPage() {
               <MessageSquare className="w-10 h-10 mb-3 opacity-30" />
               <p className="text-sm">Select a conversation to start chatting</p>
             </div>
-          ) : loading ? <Spinner /> : messages.length === 0 ? (
+          ) : loading ? (
+            <div className="space-y-3">
+              <div className="skeleton h-10 w-2/3 rounded-2xl" />
+              <div className="skeleton h-10 w-1/2 rounded-2xl ml-auto" />
+              <div className="skeleton h-10 w-3/5 rounded-2xl" />
+            </div>
+          ) : messages.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full text-gray-400">
               <MessageSquare className="w-10 h-10 mb-3 opacity-30" />
               <p className="text-sm">No messages yet. Say hello!</p>

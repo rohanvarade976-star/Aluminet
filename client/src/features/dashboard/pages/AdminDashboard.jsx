@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { adminApi } from '../api';
 import StatCard from '../../../components/ui/StatCard';
 import PageHeader from '../../../components/ui/PageHeader';
-import Spinner from '../../../components/ui/Spinner';
+import PageSkeleton from '../../../components/ui/PageSkeleton';
 import { Users, GraduationCap, Calendar, BookOpen, ShieldAlert, UserCheck, Shield, CheckCircle, LayoutDashboard, FileCheck, Activity, PieChart as PieIcon, Sparkles } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, LineChart, Line, PieChart, Pie, Cell } from 'recharts';
 import { format } from 'date-fns';
@@ -49,7 +49,7 @@ export default function AdminDashboard() {
     ]).finally(() => setLoading(false));
   }, []);
 
-  if (loading || !usersList.loaded) return <Spinner full />;
+  if (loading || !usersList.loaded) return <PageSkeleton />;
 
   const monthLabels = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const chartData = (data?.monthlySignups || []).map(m => ({

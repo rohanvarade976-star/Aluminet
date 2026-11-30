@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Search, Briefcase, Calendar, MessageSquare, ArrowRight, Loader2 } from 'lucide-react';
 import { searchApi } from '../../features/search/api';
 import AvatarImage from '../ui/AvatarImage';
+import { preloadRoute } from '../../app/routePreload';
 
 const DEBOUNCE_MS = 300;
 const MIN_CHARS = 2;
@@ -102,6 +103,9 @@ export default function GlobalSearch() {
     }, DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [q]);
+
+  // the highlighted result (hover or arrow keys): start downloading its page
+  useEffect(() => { if (active >= 0 && flat[active]) preloadRoute(flat[active].to); }, [active, flat]);
 
   // Ctrl+K / Cmd+K focuses the search from anywhere
   useEffect(() => {

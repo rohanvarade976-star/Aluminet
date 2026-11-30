@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { eventApi } from '../api';
 import useAuthStore from '../../auth/store';
-import Spinner from '../../../components/ui/Spinner';
+import PageSkeleton from '../../../components/ui/PageSkeleton';
 import { Calendar, Users, Clock, Video, ArrowLeft, Trash2, Edit } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
@@ -48,7 +48,7 @@ export default function EventDetail() {
     } catch { toast.error('Delete failed'); }
   };
 
-  if (loading) return <Spinner full />;
+  if (loading) return <PageSkeleton />;
   if (!event) return <PageContainer><p className="text-slate-500 dark:text-slate-400">Event not found.</p></PageContainer>;
 
   const isAttending = event.attendees?.some(a => a._id === user?._id || a === user?._id);

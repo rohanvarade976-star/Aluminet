@@ -10,7 +10,6 @@ import {
   MessageSquare, Users, Video, UserCircle, MapPin,
 } from 'lucide-react';
 import StatCard from '../../../components/ui/StatCard';
-import Spinner from '../../../components/ui/Spinner';
 import AvatarImage from '../../../components/ui/AvatarImage';
 import BookModal from '../../mentorship/components/BookModal';
 import { format, isToday, isTomorrow } from 'date-fns';
@@ -38,7 +37,7 @@ const linkClass = 'text-xs font-semibold text-primary-600 hover:text-primary-700
 const chipClass = 'px-2 py-0.5 rounded-md text-[10px] font-medium bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300 border border-primary-200/50 dark:border-primary-500/20';
 
 // A titled card with a "View all" link
-function Section({ icon: Icon, title, to, className = '', children }) {
+function Section({ icon: Icon, title, to, className = '', loading = false, children }) {
   return (
     <div className={`${cardClass} ${className}`}>
       <div className="flex items-center justify-between mb-4">
@@ -47,7 +46,7 @@ function Section({ icon: Icon, title, to, className = '', children }) {
         </h2>
         <Link to={to} className={linkClass}>View all <ArrowRight className="w-3 h-3" /></Link>
       </div>
-      {children}
+      {loading ? <div className="space-y-3"><div className="skeleton h-14 rounded-xl" /><div className="skeleton h-14 rounded-xl" /></div> : children}
     </div>
   );
 }
@@ -68,22 +67,20 @@ export default function StudentDashboard() {
   const [events, setEvents] = useState([]);
   const [posts, setPosts] = useState([]);
   const [failed, setFailed] = useState(false);
-  const [loading, setLoading] = useState(true);
+  // each block shows its own skeleton until its data arrives; the page itself is on screen at once
+  const [ready, setReady] = useState({});
+  const done = (key) => () => setReady(r => ({ ...r, [key]: true }));
   const [bookingMentor, setBookingMentor] = useState(null);
 
   const loadSummary = useCallback(() =>
     userApi.getSummary().then(r => setSummary(r.data)).catch(() => setFailed(true)), []);
 
   useEffect(() => {
-    Promise.all([
-      loadSummary(),
-      mentorApi.getMatches().then(r => setMatches(r.data.matches || [])).catch(() => {}),
-      eventApi.getAll({ upcoming: true, limit: 3 }).then(r => setEvents(r.data.events || [])).catch(() => {}),
-      forumApi.getPosts({ limit: 3 }).then(r => setPosts(r.data.posts || [])).catch(() => {}),
-    ]).finally(() => setLoading(false));
+    loadSummary().finally(done('summary'));
+    mentorApi.getMatches().then(r => setMatches(r.data.matches || [])).catch(() => {}).finally(done('matches'));
+    eventApi.getAll({ upcoming: true, limit: 3 }).then(r => setEvents(r.data.events || [])).catch(() => {}).finally(done('events'));
+    forumApi.getPosts({ limit: 3 }).then(r => setPosts(r.data.posts || [])).catch(() => {}).finally(done('posts'));
   }, [loadSummary]);
-
-  if (loading) return <Spinner full />;
 
   const next = summary?.nextSession;
   const completeness = summary?.profileCompleteness;
@@ -107,7 +104,9 @@ export default function StudentDashboard() {
         <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-4">
           <Calendar className="w-4 h-4 text-primary-600 dark:text-primary-400" /> Next session
         </h2>
-        {next ? (
+        {!ready.summary ? (
+          <div className="skeleton h-14 rounded-xl" />
+        ) : next ? (
           <div className="flex flex-col sm:flex-row sm:items-center gap-4">
             <div className="flex items-center gap-3 flex-1 min-w-0">
               <div className="w-12 h-12 rounded-full bg-primary-100 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300 flex items-center justify-center overflow-hidden flex-shrink-0 font-bold">
@@ -174,7 +173,7 @@ export default function StudentDashboard() {
 
       {/* ── Matches + jobs ── */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <Section icon={Users} title="Top mentor matches" to="/mentors" className="lg:col-span-7">
+        <Section icon={Users} title="Top mentor matches" to="/mentors" className="lg:col-span-7" loading={!ready.matches}>
           {matches.length === 0 ? (
             <Empty text="No matches above 70% yet. Add more skills and interests to your profile." to="/profile/edit" cta="Edit profile" />
           ) : (
@@ -209,7 +208,7 @@ export default function StudentDashboard() {
           )}
         </Section>
 
-        <Section icon={Briefcase} title="Recommended jobs" to="/jobs" className="lg:col-span-5">
+        <Section icon={Briefcase} title="Recommended jobs" to="/jobs" className="lg:col-span-5" loading={!ready.summary}>
           {jobs.length === 0 ? (
             <Empty text="No jobs match your skills yet." to="/jobs" cta="Browse all jobs" />
           ) : (
@@ -234,7 +233,7 @@ export default function StudentDashboard() {
 
       {/* ── Events + discussions ── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <Section icon={Calendar} title="Upcoming events" to="/events">
+        <Section icon={Calendar} title="Upcoming events" to="/events" loading={!ready.events}>
           {events.length === 0 ? (
             <Empty text="No upcoming events right now." to="/events" cta="Browse events" />
           ) : (
@@ -260,7 +259,7 @@ export default function StudentDashboard() {
           )}
         </Section>
 
-        <Section icon={MessageSquare} title="Recent discussions" to="/forum">
+        <Section icon={MessageSquare} title="Recent discussions" to="/forum" loading={!ready.posts}>
           {posts.length === 0 ? (
             <Empty text="No discussions yet." to="/forum" cta="Start one" />
           ) : (

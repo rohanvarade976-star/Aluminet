@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { mentorApi } from '../api';
 import BookModal from '../components/BookModal';
-import Spinner from '../../../components/ui/Spinner';
 import { Star, Search, Sparkles, MapPin, Briefcase, BookOpen, Users } from 'lucide-react';
 import toast from 'react-hot-toast';
 import AvatarImage from '../../../components/ui/AvatarImage';
@@ -79,8 +78,6 @@ export default function FindMentor() {
     m.currentRole?.toLowerCase().includes(search.toLowerCase())
   );
 
-  if (loading) return <Spinner full />;
-
   return (
     <PageContainer>
       <PageHeader icon={Users} title="Find an Alumni" subtitle="Connect with experienced alumni who can guide your career" />
@@ -89,11 +86,11 @@ export default function FindMentor() {
       <div className="flex gap-2 mb-6 bg-slate-100 p-1 rounded-xl w-fit dark:bg-slate-800">
         <button onClick={() => setTab('ai')}
           className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${tab === 'ai' ? 'bg-white shadow-card text-primary-700 dark:bg-slate-900 dark:text-primary-300' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-white'}`}>
-          <Sparkles className="w-4 h-4" /> AI Matches {matches.length > 0 && `(${matches.length})`}
+          <Sparkles className="w-4 h-4" /> AI Matches {!loading && matches.length > 0 && `(${matches.length})`}
         </button>
         <button onClick={() => setTab('all')}
           className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${tab === 'all' ? 'bg-white shadow-card text-primary-700 dark:bg-slate-900 dark:text-primary-300' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-white'}`}>
-          <BookOpen className="w-4 h-4" /> All Alumni ({allMentors.length})
+          <BookOpen className="w-4 h-4" /> All Alumni{!loading && ` (${allMentors.length})`}
         </button>
       </div>
 
@@ -105,7 +102,11 @@ export default function FindMentor() {
         </div>
       )}
 
-      {tab === 'ai' ? (
+      {loading ? (
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[0, 1, 2, 3, 4, 5].map(i => <div key={i} className="skeleton h-56 rounded-2xl" />)}
+        </div>
+      ) : tab === 'ai' ? (
         matches.length === 0 ? (
           <div className="card p-12 text-center">
             <div className="w-16 h-16 bg-primary-50 rounded-2xl flex items-center justify-center mx-auto mb-4 dark:bg-primary-500/10">

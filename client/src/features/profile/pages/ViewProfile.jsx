@@ -4,7 +4,7 @@ import { userApi } from '../api';
 import { mentorApi } from '../../mentorship/api';
 import BookModal from '../../mentorship/components/BookModal';
 import useAuthStore from '../../auth/store';
-import Spinner from '../../../components/ui/Spinner';
+import PageSkeleton from '../../../components/ui/PageSkeleton';
 import { MapPin, Briefcase, GraduationCap, Edit, Github, Linkedin, CalendarDays, Award, MessageSquare } from 'lucide-react';
 import AvatarImage from '../../../components/ui/AvatarImage';
 import PageContainer from '../../../components/ui/PageContainer';
@@ -27,7 +27,7 @@ export default function ViewProfile() {
     userApi.getProfile(id).then(r => setProfile(r.data.user)).finally(() => setLoading(false));
   }, [id]);
 
-  if (loading) return <Spinner full />;
+  if (loading) return <PageSkeleton />;
   if (!profile) return <PageContainer className="text-center text-slate-500 dark:text-slate-400">User not found.</PageContainer>;
 
   const isOwnProfile = currentUser?._id === id;

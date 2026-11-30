@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { eventApi } from '../api';
 import useAuthStore from '../../auth/store';
-import Spinner from '../../../components/ui/Spinner';
+import PageSkeleton from '../../../components/ui/PageSkeleton';
 import LoadMore from '../../../components/ui/LoadMore';
 import usePagedList from '../../../lib/usePagedList';
 import { Calendar, Clock, Users, Plus, Search, Video, ExternalLink } from 'lucide-react';
@@ -29,7 +29,7 @@ export default function EventList() {
     return { items: data.events || [], total: data.total, pages: data.pages };
   }, [filter]);
 
-  if (!list.loaded) return <Spinner full />;
+  if (!list.loaded) return <PageSkeleton />;
 
   const filtered = list.items;
   const types = ['all','webinar','workshop','talk','networking'];

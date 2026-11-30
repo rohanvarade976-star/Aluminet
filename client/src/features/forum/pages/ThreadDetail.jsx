@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { forumApi } from '../api';
 import useAuthStore from '../../auth/store';
-import Spinner from '../../../components/ui/Spinner';
+import PageSkeleton from '../../../components/ui/PageSkeleton';
 import { ArrowLeft, ThumbsUp, Send, Trash2, CheckCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
@@ -51,7 +51,7 @@ export default function ThreadDetail() {
     } catch { toast.error('Delete failed'); }
   };
 
-  if (loading) return <Spinner full />;
+  if (loading) return <PageSkeleton />;
   if (!post) return <PageContainer><p className="text-slate-500 dark:text-slate-400">Post not found.</p></PageContainer>;
 
   const CATEGORY_COLORS = {

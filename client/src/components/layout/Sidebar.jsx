@@ -5,6 +5,7 @@ import useAuthStore from '../../features/auth/store';
 import useSocketStore from '../../features/chat/socketStore';
 import { navGroups } from '../../constants/navItems';
 import AvatarImage from '../ui/AvatarImage';
+import { preloadRoute } from '../../app/routePreload';
 
 // Real-time connection status shown under the logo
 const CONNECTION = {
@@ -15,9 +16,12 @@ const CONNECTION = {
 };
 
 function NavItem({ to, icon: Icon, label }) {
+  const role = useAuthStore(s => s.user?.role);
+  const warm = () => preloadRoute(to, role); // start downloading the page before it is clicked
   return (
     <NavLink
       to={to} end={to === '/dashboard'}
+      onMouseEnter={warm} onFocus={warm}
       className={({ isActive }) =>
         isActive
           ? 'sidebar-link-active group'

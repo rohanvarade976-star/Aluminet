@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
 
 /**
  * The title block of a page: the same size, spacing and layout everywhere.
@@ -23,12 +22,7 @@ export default function PageHeader({
     : 'bg-primary-50 dark:bg-primary-500/15 border-primary-100 dark:border-primary-500/30 text-primary-600 dark:text-primary-300';
 
   return (
-    <motion.header
-      initial={{ opacity: 0, y: -12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, ease: 'easeOut' }}
-      className={`page-header ${className}`}
-    >
+    <header className={`page-header ${className}`}>
       {breadcrumb?.length > 0 && (
         <nav className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 mb-3 flex-wrap">
           {breadcrumb.map((item, i) => (
@@ -59,6 +53,6 @@ export default function PageHeader({
         </div>
         {actions && <div className="flex items-center gap-2 flex-wrap">{actions}</div>}
       </div>
-    </motion.header>
+    </header>
   );
 }

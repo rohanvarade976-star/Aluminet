@@ -8,7 +8,7 @@ import { format, formatDistanceToNow, isPast } from 'date-fns';
 import toast from 'react-hot-toast';
 import { jobsApi } from '../api';
 import useAuthStore from '../../auth/store';
-import Spinner from '../../../components/ui/Spinner';
+import PageSkeleton from '../../../components/ui/PageSkeleton';
 import EmptyState from '../../../components/ui/EmptyState';
 import AvatarImage from '../../../components/ui/AvatarImage';
 import { ROLES } from '../../../constants/roles';
@@ -54,7 +54,7 @@ export default function JobDetail() {
       .finally(() => setLoading(false));
   }, [id]);
 
-  if (loading) return <Spinner full />;
+  if (loading) return <PageSkeleton />;
   if (notFound || !job) {
     return (
       <PageContainer>
