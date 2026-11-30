@@ -34,20 +34,62 @@ AlumiNet is engineered as a monolithic MERN architecture designed for maintainab
 
 ## Server folder layout
 
+The server is organised by **feature module**. Everything about one feature (its data, routes, rules and
+validation) sits in one folder; the rest of `src/` is shared infrastructure.
+
 ```
 server/
   src/
-    app.js             Express app: middleware, routes, static avatars, error handler (no listen)
-    server.js          Entry point: env check, HTTP server, Socket.io, MongoDB, jobs, listen
-    config/            env.js (loads .env, checks required variables), db.js
-    controllers/       Request handlers, one file per route group
-    routes/            Express routers
-    models/            Mongoose models
-    middleware/        auth, fraud detection, errorHandler
-    services/          email, Groq AI, matching engine, avatar storage
-    socket/            Socket.io event handlers
-    jobs/              Scheduled jobs (fraud score decay)
-    utils/             ApiError, asyncHandler, upload paths, room access, user field lists
-  scripts/             seed.js, migrate-private-uploads.js
+    app.js             Express app: middleware, routes, static avatars, error handler (does not listen)
+    server.js          Entry point: env check, HTTP server, Socket.io, MongoDB, background jobs, listen
+    config/            env.js (loads .env once, checks required variables), db.js
+    modules/           One folder per feature (see "The module pattern" below)
+      achievements/ admin/ ai/ auth/ chat/ events/ forum/ jobs/
+      mentorship/ notifications/ search/ study-groups/ users/ verification/
+    middleware/        auth (JWT + roles), fraud detection and login lockout, validate, errorHandler
+    services/          Shared infrastructure: emailService, storage (avatar files, local or Cloudinary)
+    socket/            Socket.io connection layer: index.js (connection), auth.js (JWT handshake),
+                       restriction.js (flagged users can't write), presence.js (who is online).
+                       Each module's own events live in the module (modules/chat/chat.socket.js).
+    jobs/              Scheduled jobs: fraudDecay.job.js (+ systemState.model.js, the job's bookkeeping)
+    utils/             ApiError, asyncHandler, escapeRegex, uploadPaths
+  scripts/             seed.js, smoke-test.mjs, migrate-private-uploads.js
   uploads/             Avatars (public) and private documents (outside src/)
 ```
+
+## The module pattern
+
+Every folder in `src/modules/` follows the same shape, and a request always flows in one direction:
+
+```
+request -> routes -> (validator -> validate) -> controller -> service -> model -> database
+```
+
+| File | Job |
+|---|---|
+| `<name>.model.js` | The Mongoose schema (only for modules that own data) |
+| `<name>.routes.js` | URL paths, and the middleware in order: authentication and role checks first, then validation |
+| `<name>.validator.js` | `express-validator` rules for the body, query and `:id` parameters |
+| `<name>.controller.js` | Thin: read the request, call the service, send the response. Wrapped in `asyncHandler`, no `try/catch` |
+| `<name>.service.js` | All database logic and business rules. Knows nothing about `req` or `res`. Throws `ApiError` for rule violations |
+
+Rules that keep it consistent:
+
+- **Errors.** Services throw `ApiError(status, message)`. `asyncHandler` passes it to `middleware/errorHandler.js`,
+  which answers `{ "error": "..." }` (plus `details` for validation failures). Stack traces are only logged, never sent.
+- **Validation.** Rules run after authentication and role checks, so someone who may not call a route never learns
+  what it expects. A bad body is a 400 with clear messages. A malformed `:id` is a 404, via `validate.idParam('Thing not found')`.
+- **Modules call each other through services**, for example `notifications.service.createNotification` and
+  `achievements.service.awardAchievement`, never through another module's controller.
+- **Extra files are allowed when a module needs them**: `*.upload.js` (multer setup), `*.socket.js` (Socket.io events),
+  `*.access.js`, `*.fields.js`, and for `ai` the prompts, fallbacks and Groq client.
+- **Socket events** belong to their module. A module with events exports `register<Name>Handlers(io, socket, ctx)`,
+  and `socket/index.js` calls it synchronously on connect, before any `await`, so events sent right after
+  connecting are never lost.
+
+To add a feature: create `modules/<name>/`, write the five files above, and mount the routes in `app.js`.
+
+## Checking a change
+
+`node scripts/smoke-test.mjs <baseUrl> --write` (see the header of that file) logs in with the demo accounts, calls an
+endpoint of every module and exercises the socket events. Run it before and after a change and compare the output.
