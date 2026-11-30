@@ -4,15 +4,14 @@ import { mentorApi } from '../../api/services';
 import Spinner from '../../components/common/Spinner';
 import { Star, Search, Sparkles, MapPin, Briefcase, BookOpen, X, Calendar, Clock } from 'lucide-react';
 import toast from 'react-hot-toast';
+import AvatarImage from '../../components/common/AvatarImage';
 
 function MentorCard({ mentor, matchScore, commonSkills, onBook }) {
   return (
     <div className="card p-5 hover:shadow-card-hover hover:border-slate-200 transition-all duration-200">
       <div className="flex items-start gap-4">
         <div className="w-14 h-14 rounded-2xl bg-primary-50 flex items-center justify-center overflow-hidden flex-shrink-0 ring-2 ring-primary-100">
-          {mentor.avatar
-            ? <img src={mentor.avatar} alt="" className="w-full h-full object-cover" />
-            : <span className="text-primary-700 font-bold text-xl">{mentor.name?.[0]}</span>}
+          <AvatarImage src={mentor.avatar} name={mentor.name} fallbackClassName="text-primary-700 font-bold text-xl" />
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">

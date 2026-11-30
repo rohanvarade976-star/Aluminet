@@ -12,9 +12,9 @@ const features = [
 ];
 
 const demoRoles = [
-  { label: '🎓 Student', email: 'student@demo.com', gradient: 'from-blue-500 to-indigo-600' },
-  { label: '👨‍💼 Alumni',  email: 'alumni@demo.com',  gradient: 'from-violet-500 to-purple-600' },
-  { label: '🛡️ Admin',    email: 'admin@demo.com',   gradient: 'from-slate-500 to-slate-700' },
+  { label: '🎓 Student', email: '202201049026@mitaoe.ac.in', gradient: 'from-blue-500 to-indigo-600' },
+  { label: '👨‍💼 Alumni',  email: '201501049001@mitaoe.ac.in', gradient: 'from-violet-500 to-purple-600' },
+  { label: '🛡️ Admin',    email: 'aluminet.admin@mitaoe.ac.in', gradient: 'from-slate-500 to-slate-700' },
 ];
 
 export default function Login() {

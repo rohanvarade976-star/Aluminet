@@ -7,6 +7,7 @@ import Spinner from '../../components/common/Spinner';
 import { BookOpen, Calendar, CheckCircle, Clock, Plus, Users, Star } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
+import AvatarImage from '../../components/common/AvatarImage';
 
 export default function AlumniDashboard() {
   const { user } = useAuthStore();
@@ -74,9 +75,7 @@ export default function AlumniDashboard() {
           ) : pending.map(s => (
             <div key={s._id} className="flex items-start gap-3 p-3.5 rounded-xl border border-amber-100 bg-amber-50/50 mb-3 last:mb-0">
               <div className="w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center overflow-hidden flex-shrink-0">
-                {s.mentee?.avatar
-                  ? <img src={s.mentee.avatar} alt="" className="w-full h-full object-cover" />
-                  : <span className="text-primary-700 font-bold text-sm">{s.mentee?.name?.[0]}</span>}
+                <AvatarImage src={s.mentee?.avatar} name={s.mentee?.name} fallbackClassName="text-primary-700 font-bold text-sm" />
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-slate-800">{s.mentee?.name}</p>

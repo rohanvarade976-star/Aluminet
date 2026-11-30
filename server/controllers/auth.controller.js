@@ -60,6 +60,7 @@ exports.register = async (req, res) => {
     const verifyUrl = `${process.env.CLIENT_URL || 'http://localhost:5173'}/verify-email/${rawToken}`;
     sendEmail({
       to: user.email,
+      recipient: user,
       subject: '✉️ Verify your AlumiNet account',
       html: `<div style="font-family:Arial,sans-serif;max-width:500px;margin:0 auto;padding:24px">
         <h2 style="color:#4f46e5">Welcome to AlumiNet, ${user.name}! 🎓</h2>
@@ -202,6 +203,7 @@ exports.forgotPassword = async (req, res) => {
     const resetUrl = `${process.env.CLIENT_URL || 'http://localhost:5173'}/reset-password/${rawToken}`;
     const emailResult = await sendEmail({
       to: user.email,
+      recipient: user,
       subject: '🔑 Reset your AlumiNet password',
       html: `<div style="font-family:Arial,sans-serif;max-width:500px;margin:0 auto;padding:24px">
         <h2 style="color:#4f46e5">Password Reset</h2>

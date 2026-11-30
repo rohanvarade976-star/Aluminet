@@ -120,7 +120,7 @@ exports.reviewVerification = async (req, res) => {
       req.params.id,
       { status, reviewNote, reviewedBy: req.user._id, reviewedAt: new Date() },
       { new: true }
-    ).populate('user', 'name email role');
+    ).populate('user', 'name email role isDemo');
 
     if (!verif) return res.status(404).json({ error: 'Request not found' });
     await User.findByIdAndUpdate(verif.user._id, { verificationStatus: status });
@@ -156,7 +156,7 @@ exports.reviewVerification = async (req, res) => {
           <a href="${process.env.CLIENT_URL}/verify" style="display:inline-block;background:#4f46e5;color:white;padding:12px 24px;border-radius:8px;text-decoration:none;margin-top:16px">Resubmit</a>
         </div>`;
 
-    await sendEmail({ to: verif.user.email, subject, html });
+    await sendEmail({ to: verif.user.email, recipient: verif.user, subject, html });
     res.json({ message: `Verification ${status}`, verif });
   } catch (err) {
     res.status(500).json({ error: err.message });

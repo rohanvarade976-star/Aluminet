@@ -8,6 +8,7 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGri
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import useThemeStore from '../../store/themeStore';
+import AvatarImage from '../../components/common/AvatarImage';
 
 export default function AdminDashboard() {
   const [data, setData] = useState(null);
@@ -151,8 +152,7 @@ export default function AdminDashboard() {
                   <td>
                     <div className="flex items-center gap-3 min-w-[180px]">
                       <div className="w-9 h-9 rounded-full bg-violet-100 dark:bg-violet-500/20 flex items-center justify-center overflow-hidden flex-shrink-0 ring-2 ring-slate-200 dark:ring-white/10">
-                        {u.avatar ? <img src={u.avatar} alt="" className="w-full h-full object-cover" />
-                          : <span className="text-violet-700 dark:text-violet-200 font-bold text-xs">{u.name?.[0]}</span>}
+                        <AvatarImage src={u.avatar} name={u.name} fallbackClassName="text-violet-700 dark:text-violet-200 font-bold text-xs" />
                       </div>
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">{u.name}</p>

@@ -5,6 +5,7 @@ import useSocketStore from '../../store/socketStore';
 import Spinner from '../../components/common/Spinner';
 import { Users, Search, Plus, BookOpen, Send, X, Hash, Lock, Globe } from 'lucide-react';
 import toast from 'react-hot-toast';
+import AvatarImage from '../../components/common/AvatarImage';
 
 function CreateGroupModal({ onClose, onCreated }) {
   const [form, setForm] = useState({ name:'', description:'', subject:'', maxMembers:10, schedule:'', meetLink:'', tags:'', department:'', isPublic:true });
@@ -109,7 +110,7 @@ function GroupChat({ group, onClose }) {
             return (
               <div key={i} className={`flex gap-2 ${isMe ? 'flex-row-reverse' : ''}`}>
                 <div className="w-7 h-7 rounded-full bg-primary-100 flex items-center justify-center flex-shrink-0 overflow-hidden">
-                  {m.sender?.avatar ? <img src={m.sender.avatar} alt="" className="w-full h-full object-cover" /> : <span className="text-primary-700 font-bold text-xs">{m.sender?.name?.[0] || '?'}</span>}
+                  <AvatarImage src={m.sender?.avatar} name={m.sender?.name} fallbackClassName="text-primary-700 font-bold text-xs" />
                 </div>
                 <div className={`max-w-[75%] px-3 py-2 rounded-2xl text-sm ${isMe ? 'bg-primary-600 text-white rounded-tr-sm' : 'bg-slate-100 text-slate-800 rounded-tl-sm'}`}>
                   {!isMe && <p className="text-xs font-semibold mb-0.5 opacity-70">{m.sender?.name}</p>}

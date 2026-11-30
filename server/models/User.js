@@ -12,6 +12,7 @@ const userSchema = new mongoose.Schema({
   verificationStatus: { type: String, enum: ['none', 'pending', 'approved', 'rejected'], default: 'none' },
   isActive: { type: Boolean, default: true },
   isFlagged: { type: Boolean, default: false },
+  isDemo: { type: Boolean, default: false }, // seeded demo account: never emailed
   fraudScore: { type: Number, default: 0 },
   department: { type: String, default: '' },
   graduationYear: { type: Number },

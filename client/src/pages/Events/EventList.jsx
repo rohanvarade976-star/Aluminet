@@ -5,6 +5,7 @@ import useAuthStore from '../../store/authStore';
 import Spinner from '../../components/common/Spinner';
 import { Calendar, Clock, Users, Plus, Search, Video, ExternalLink } from 'lucide-react';
 import { format } from 'date-fns';
+import AvatarImage from '../../components/common/AvatarImage';
 
 const TYPE_STYLES = {
   webinar:    'bg-blue-50 text-blue-700',
@@ -90,9 +91,7 @@ export default function EventList() {
               {ev.host && (
                 <div className="flex items-center gap-2 p-3 bg-slate-50 rounded-xl mb-4">
                   <div className="w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center overflow-hidden flex-shrink-0">
-                    {ev.host.avatar
-                      ? <img src={ev.host.avatar} alt="" className="w-full h-full object-cover" />
-                      : <span className="text-primary-700 font-bold text-xs">{ev.host.name?.[0]}</span>}
+                    <AvatarImage src={ev.host.avatar} name={ev.host.name} fallbackClassName="text-primary-700 font-bold text-xs" />
                   </div>
                   <div>
                     <p className="text-xs text-slate-400">Hosted by</p>

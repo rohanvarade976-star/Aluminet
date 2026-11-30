@@ -30,9 +30,16 @@ const getTransporter = () => {
 };
 
 /**
+ * @param {object} opts
+ * @param {string} opts.to
+ * @param {{ isDemo?: boolean }} opts.recipient  the user being emailed; demo users are never emailed
  * @returns {{ ok: boolean, error?: string, skipped?: boolean }}
  */
-const sendEmail = async ({ to, subject, html }) => {
+const sendEmail = async ({ to, recipient, subject, html }) => {
+  if (recipient?.isDemo) {
+    console.log('skipped demo email');
+    return { ok: false, skipped: true, error: 'Recipient is a demo user' };
+  }
   if (!isEmailConfigured()) {
     return { ok: false, skipped: true, error: 'Email is not configured in server/.env' };
   }

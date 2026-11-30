@@ -6,6 +6,7 @@ import { Briefcase, MapPin, Clock, Search, Plus, Bookmark, BookmarkCheck, Extern
 import { formatDistanceToNow } from 'date-fns';
 import toast from 'react-hot-toast';
 import { ROLES } from '../../constants/roles';
+import AvatarImage from '../../components/common/AvatarImage';
 
 const TYPE_COLORS = {
   'full-time':  'badge-primary',
@@ -210,7 +211,7 @@ export default function JobsBoard() {
                   {job.postedBy && (
                     <div className="flex items-center gap-1.5 flex-1 min-w-0">
                       <div className="w-6 h-6 rounded-full bg-primary-100 flex items-center justify-center overflow-hidden flex-shrink-0">
-                        {job.postedBy.avatar ? <img src={job.postedBy.avatar} alt="" className="w-full h-full object-cover" /> : <span className="text-primary-700 font-bold text-xs">{job.postedBy.name?.[0]}</span>}
+                        <AvatarImage src={job.postedBy.avatar} name={job.postedBy.name} fallbackClassName="text-primary-700 font-bold text-xs" />
                       </div>
                       <span className="text-xs text-slate-400 truncate">{job.postedBy.name}</span>
                     </div>

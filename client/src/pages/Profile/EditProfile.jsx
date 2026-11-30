@@ -4,6 +4,7 @@ import { userApi } from '../../api/services';
 import useAuthStore from '../../store/authStore';
 import { Camera, Save, X } from 'lucide-react';
 import toast from 'react-hot-toast';
+import AvatarImage from '../../components/common/AvatarImage';
 
 export default function EditProfile() {
   const { user, updateUser } = useAuthStore();
@@ -87,9 +88,7 @@ export default function EditProfile() {
       <div className="card p-5 mb-5 flex items-center gap-5">
         <div className="relative">
           <div className="w-20 h-20 rounded-2xl bg-primary-100 flex items-center justify-center overflow-hidden">
-            {user?.avatar
-              ? <img src={user.avatar} alt="" className="w-full h-full object-cover" />
-              : <span className="text-primary-700 font-bold text-2xl">{user?.name?.[0]}</span>}
+            <AvatarImage src={user?.avatar} name={user?.name} fallbackClassName="text-primary-700 font-bold text-2xl" />
           </div>
           <button onClick={() => fileRef.current?.click()}
             className="absolute -bottom-1 -right-1 w-7 h-7 bg-primary-600 rounded-full flex items-center justify-center text-white shadow-md hover:bg-primary-700 transition-all">

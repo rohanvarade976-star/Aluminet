@@ -7,6 +7,7 @@ import EmptyState from '../../components/common/EmptyState';
 import { MessageSquare, ThumbsUp, Eye, Plus, Search, Pin, X, Tag } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
+import AvatarImage from '../../components/common/AvatarImage';
 
 const CATEGORIES = ['all','career','technical','campus','general','mentorship'];
 const CAT_STYLES = {
@@ -156,9 +157,7 @@ export default function Forum() {
                   <div className="flex items-center gap-4 mt-3 text-xs text-slate-500 dark:text-slate-400">
                     <div className="flex items-center gap-1">
                       <div className="w-5 h-5 rounded-full bg-primary-100 flex items-center justify-center overflow-hidden">
-                        {post.author?.avatar
-                          ? <img src={post.author.avatar} alt="" className="w-full h-full object-cover" />
-                          : <span className="text-primary-700 font-bold text-xs">{post.author?.name?.[0]}</span>}
+                        <AvatarImage src={post.author?.avatar} name={post.author?.name} fallbackClassName="text-primary-700 font-bold text-xs" />
                       </div>
                       <span className="font-medium text-slate-500">{post.author?.name}</span>
                     </div>

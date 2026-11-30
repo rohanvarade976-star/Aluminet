@@ -59,6 +59,7 @@ exports.bookSession = async (req, res) => {
 
     await sendEmail({
       to: mentor.email,
+      recipient: mentor,
       subject: `New mentorship session request from ${req.user.name}`,
       html: `<h3>Session Request</h3><p><strong>${req.user.name}</strong> wants to book a session: <em>${title}</em></p><p>Scheduled: ${new Date(scheduledAt).toLocaleString()}</p>`
     });

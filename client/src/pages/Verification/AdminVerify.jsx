@@ -5,6 +5,7 @@ import PageHeader from '../../components/common/PageHeader';
 import TabBar from '../../components/common/TabBar';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
+import AvatarImage from '../../components/common/AvatarImage';
 
 // Documents are private: a plain link can't send the auth token, so fetch the file
 // with the token and open it as a blob URL in a new tab.
@@ -51,6 +52,9 @@ function ReviewModal({ verif, onClose, onDone }) {
         </div>
         <div className="space-y-2 mb-4">
           <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Documents</p>
+          {!verif.collegeIdUrl && !verif.degreeUrl && !verif.offerLetterUrl && (
+            <p className="text-sm text-slate-500 dark:text-slate-400">No documents uploaded.</p>
+          )}
           {verif.collegeIdUrl && (
             <button type="button" onClick={() => openDocument(verif._id, 'collegeId')} className="flex items-center gap-2 text-sm text-violet-600 dark:text-violet-400 hover:underline font-medium">
               <FileText className="w-4 h-4 flex-shrink-0" /> College ID Card
@@ -147,9 +151,7 @@ export default function AdminVerify() {
             <div key={v._id} className="card-glass p-5 flex flex-col sm:flex-row sm:items-center gap-4">
               <div className="flex items-center gap-4 flex-1 min-w-0">
                 <div className="w-12 h-12 rounded-full bg-violet-100 dark:bg-violet-500/20 flex items-center justify-center overflow-hidden flex-shrink-0 ring-2 ring-slate-200 dark:ring-white/10">
-                  {v.user?.avatar
-                    ? <img src={v.user.avatar} alt="" className="w-full h-full object-cover" />
-                    : <span className="text-violet-700 dark:text-violet-200 font-bold text-lg">{v.user?.name?.[0]}</span>}
+                  <AvatarImage src={v.user?.avatar} name={v.user?.name} fallbackClassName="text-violet-700 dark:text-violet-200 font-bold text-lg" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">

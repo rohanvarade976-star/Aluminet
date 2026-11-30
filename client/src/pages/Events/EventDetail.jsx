@@ -6,6 +6,7 @@ import Spinner from '../../components/common/Spinner';
 import { Calendar, Users, Clock, Video, ArrowLeft, Trash2, Edit } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
+import AvatarImage from '../../components/common/AvatarImage';
 
 export default function EventDetail() {
   const { id } = useParams();
@@ -150,9 +151,7 @@ export default function EventDetail() {
               <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-3">Hosted by</p>
               <Link to={`/profile/${event.host._id}`} className="flex items-center gap-3 hover:opacity-80 transition-opacity">
                 <div className="w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center overflow-hidden">
-                  {event.host.avatar
-                    ? <img src={event.host.avatar} alt="" className="w-full h-full object-cover" />
-                    : <span className="text-primary-700 font-bold">{event.host.name?.[0]}</span>}
+                  <AvatarImage src={event.host.avatar} name={event.host.name} fallbackClassName="text-primary-700 font-bold" />
                 </div>
                 <div>
                   <p className="font-medium text-sm text-gray-900">{event.host.name}</p>
@@ -169,9 +168,7 @@ export default function EventDetail() {
               <div className="flex flex-wrap gap-1.5">
                 {event.attendees.slice(0,12).map((a, i) => (
                   <div key={i} className="w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center overflow-hidden" title={a.name}>
-                    {a.avatar
-                      ? <img src={a.avatar} alt="" className="w-full h-full object-cover" />
-                      : <span className="text-primary-700 text-xs font-bold">{a.name?.[0]}</span>}
+                    <AvatarImage src={a.avatar} name={a.name} fallbackClassName="text-primary-700 text-xs font-bold" />
                   </div>
                 ))}
                 {event.attendees.length > 12 && (

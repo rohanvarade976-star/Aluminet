@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { achievementApi } from '../../api/services';
 import useAuthStore from '../../store/authStore';
 import { Trophy, Star, TrendingUp, Zap, Target, Medal, Crown } from 'lucide-react';
+import AvatarImage from '../../components/common/AvatarImage';
 
 const calculateLevel = (points) => {
   if (points < 100) return { level: 1, next: 100, title: 'Novice' };
@@ -171,7 +172,7 @@ export default function AchievementsPage() {
                       </div>
 
                       <div className="w-10 h-10 rounded-full bg-gradient-to-br from-slate-200 to-slate-300 dark:from-slate-700 dark:to-slate-600 flex items-center justify-center overflow-hidden shadow-sm flex-shrink-0 ring-2 ring-white dark:ring-slate-800">
-                        {u.avatar ? <img src={u.avatar} className="w-full h-full object-cover" alt="" /> : <span className="font-bold text-slate-500 dark:text-slate-300">{u.name[0]}</span>}
+                        <AvatarImage src={u.avatar} name={u.name} fallbackClassName="font-bold text-slate-500 dark:text-slate-300" />
                       </div>
 
                       <div className="flex-1 min-w-0">

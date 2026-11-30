@@ -74,6 +74,7 @@ exports.rsvpEvent = async (req, res) => {
 
     await sendEmail({
       to: req.user.email,
+      recipient: req.user,
       subject: `You're registered for: ${event.title}`,
       html: `<h3>RSVP Confirmed!</h3><p>You are registered for <strong>${event.title}</strong></p><p>Date: ${new Date(event.scheduledAt).toLocaleString()}</p>${event.meetLink ? `<p><a href="${event.meetLink}">Join Link</a></p>` : ''}`
     });

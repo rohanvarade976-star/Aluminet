@@ -6,6 +6,7 @@ import useSocketStore from '../../store/socketStore';
 import Spinner from '../../components/common/Spinner';
 import { Send, Search, MessageSquare, Hash, Trash2, Check, CheckCheck } from 'lucide-react';
 import { format } from 'date-fns';
+import AvatarImage from '../../components/common/AvatarImage';
 
 // Removed GLOBAL_ROOMS as per requirement to only keep direct messages
 
@@ -138,7 +139,7 @@ export default function ChatPage() {
                   activeRoom === room._id ? 'bg-gradient-to-r from-violet-600/90 to-fuchsia-600/90 dark:from-violet-600/80 dark:to-fuchsia-600/80 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10'}`}>
                 <div className="flex items-center gap-2">
                   <div className="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden flex items-center justify-center flex-shrink-0">
-                    {otherUser?.avatar ? <img src={otherUser.avatar} className="w-full h-full object-cover"/> : <span className="text-[10px] font-bold text-slate-500">{otherUser?.name?.[0]}</span>}
+                    <AvatarImage src={otherUser?.avatar} name={otherUser?.name} fallbackClassName="text-[10px] font-bold text-slate-500" />
                   </div>
                   <div className="flex-1 flex items-center justify-between min-w-0">
                     <span className="text-sm font-medium truncate pr-2">{otherUser.name}</span>
@@ -203,9 +204,7 @@ export default function ChatPage() {
               <div key={msg._id} className={`flex items-end gap-2 ${isMine ? 'flex-row-reverse' : ''}`}>
                 {!isMine && (
                   <div className={`w-7 h-7 rounded-full bg-primary-100 flex items-center justify-center overflow-hidden flex-shrink-0 ${showAvatar ? 'visible' : 'invisible'}`}>
-                    {msg.sender?.avatar
-                      ? <img src={msg.sender.avatar} alt="" className="w-full h-full object-cover" />
-                      : <span className="text-primary-700 text-xs font-bold">{msg.sender?.name?.[0]}</span>}
+                    <AvatarImage src={msg.sender?.avatar} name={msg.sender?.name} fallbackClassName="text-primary-700 text-xs font-bold" />
                   </div>
                 )}
                 <div className={`max-w-xs lg:max-w-md group ${isMine ? 'items-end' : 'items-start'} flex flex-col`}>

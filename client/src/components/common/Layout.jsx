@@ -15,6 +15,7 @@ import NotificationBell from './NotificationBell';
 import { getRouteMeta } from '../../utils/routeMeta';
 import toast from 'react-hot-toast';
 import { ROLES } from '../../constants/roles';
+import AvatarImage from './AvatarImage';
 
 const navGroups = {
   student: [
@@ -188,9 +189,7 @@ export default function Layout() {
         {/* User Card */}
         <div className="flex items-center gap-2.5 p-2 rounded-xl bg-white/5 border border-white/10 mb-2">
           <div className="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center overflow-hidden flex-shrink-0 font-bold text-xs">
-            {user?.avatar
-              ? <img src={user.avatar} alt="" className="w-full h-full object-cover" />
-              : <span>{user?.name?.[0]?.toUpperCase()}</span>}
+            <AvatarImage src={user?.avatar} name={user?.name} letters={1} />
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-xs font-bold text-white truncate">{user?.name}</p>
@@ -288,11 +287,7 @@ export default function Layout() {
               className="flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-full hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700 transition-all group"
             >
               <div className="w-7 h-7 rounded-full bg-[#0B132B] text-white flex items-center justify-center font-bold text-xs ring-1 ring-slate-300 dark:ring-slate-700 overflow-hidden">
-                {user?.avatar ? (
-                  <img src={user.avatar} alt="" className="w-full h-full object-cover" />
-                ) : (
-                  user?.name?.slice(0, 2)?.toUpperCase() || 'AL'
-                )}
+                <AvatarImage src={user?.avatar} name={user?.name || 'AL'} letters={2} />
               </div>
               <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 group-hover:text-blue-600 transition-colors">
                 {user?.name || 'User'}

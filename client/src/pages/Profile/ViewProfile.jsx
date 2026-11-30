@@ -4,6 +4,7 @@ import { userApi, mentorApi } from '../../api/services';
 import useAuthStore from '../../store/authStore';
 import Spinner from '../../components/common/Spinner';
 import { MapPin, Briefcase, GraduationCap, Edit, Github, Linkedin, CalendarDays, Award, X, Calendar, Clock, MessageSquare } from 'lucide-react';
+import AvatarImage from '../../components/common/AvatarImage';
 
 function BookModal({ mentor, onClose }) {
   const [form, setForm] = useState({ title: '', description: '', scheduledAt: '', duration: 60 });
@@ -111,9 +112,7 @@ export default function ViewProfile() {
               {/* Avatar & Actions */}
               <div className="flex items-end justify-between -mt-12 mb-5">
                 <div className="w-24 h-24 rounded-2xl border-4 border-white dark:border-slate-800 bg-gradient-to-br from-primary-100 to-violet-100 flex items-center justify-center overflow-hidden shadow-lg ring-4 ring-primary-500/10">
-                  {profile.avatar
-                    ? <img src={profile.avatar} alt="" className="w-full h-full object-cover" />
-                    : <span className="text-primary-700 font-bold text-3xl">{profile.name?.[0]}</span>}
+                  <AvatarImage src={profile.avatar} name={profile.name} fallbackClassName="text-primary-700 font-bold text-3xl" />
                 </div>
                 <div className="flex gap-2 pb-2">
                   {isOwnProfile && (

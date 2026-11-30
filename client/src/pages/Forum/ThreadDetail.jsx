@@ -6,6 +6,7 @@ import Spinner from '../../components/common/Spinner';
 import { ArrowLeft, ThumbsUp, Send, Trash2, CheckCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
+import AvatarImage from '../../components/common/AvatarImage';
 
 export default function ThreadDetail() {
   const { id } = useParams();
@@ -67,9 +68,7 @@ export default function ThreadDetail() {
       <div className="card p-6 mb-6">
         <div className="flex items-start gap-4">
           <div className="w-11 h-11 rounded-full bg-primary-100 flex items-center justify-center overflow-hidden flex-shrink-0">
-            {post.author?.avatar
-              ? <img src={post.author.avatar} alt="" className="w-full h-full object-cover" />
-              : <span className="text-primary-700 font-bold">{post.author?.name?.[0]}</span>}
+            <AvatarImage src={post.author?.avatar} name={post.author?.name} fallbackClassName="text-primary-700 font-bold" />
           </div>
           <div className="flex-1">
             <div className="flex items-start justify-between gap-3">
@@ -109,9 +108,7 @@ export default function ThreadDetail() {
           <div key={reply._id} className={`card p-4 ${reply.isAccepted ? 'border-green-200 bg-green-50' : ''}`}>
             <div className="flex items-start gap-3">
               <div className="w-9 h-9 rounded-full bg-primary-100 flex items-center justify-center overflow-hidden flex-shrink-0">
-                {reply.author?.avatar
-                  ? <img src={reply.author.avatar} alt="" className="w-full h-full object-cover" />
-                  : <span className="text-primary-700 font-semibold text-sm">{reply.author?.name?.[0]}</span>}
+                <AvatarImage src={reply.author?.avatar} name={reply.author?.name} fallbackClassName="text-primary-700 font-semibold text-sm" />
               </div>
               <div className="flex-1">
                 <div className="flex items-center gap-2 flex-wrap">

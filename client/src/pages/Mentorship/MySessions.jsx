@@ -6,6 +6,7 @@ import { format } from 'date-fns';
 import { CheckCircle, Clock, XCircle, Video, Star, MessageSquare } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { ROLES } from '../../constants/roles';
+import AvatarImage from '../../components/common/AvatarImage';
 
 const STATUS = {
   pending:   { style: 'badge-warning', icon: Clock },
@@ -122,9 +123,7 @@ export default function MySessions() {
               <div key={session._id} className="card p-5 animate-fade-in">
                 <div className="flex items-start gap-4">
                   <div className="w-12 h-12 rounded-2xl bg-primary-50 flex items-center justify-center overflow-hidden flex-shrink-0 ring-2 ring-primary-100">
-                    {other?.avatar
-                      ? <img src={other.avatar} alt="" className="w-full h-full object-cover" />
-                      : <span className="text-primary-700 font-bold text-base">{other?.name?.[0]}</span>}
+                    <AvatarImage src={other?.avatar} name={other?.name} fallbackClassName="text-primary-700 font-bold text-base" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2 flex-wrap">
