@@ -5,6 +5,7 @@
 const JobPosting = require('./jobs.model');
 const User = require('../../models/User');
 const ApiError = require('../../utils/ApiError');
+const escapeRegex = require('../../utils/escapeRegex');
 // Notifications are not a module yet, so this still comes from the controllers folder
 const { createNotification } = require('../../controllers/notification.controller');
 
@@ -65,11 +66,10 @@ async function listJobs(user, { type, search, department, level, page = 1, limit
   if (type) filter.type = type;
   if (department) filter.department = department;
   if (level) filter.experienceLevel = level;
-  if (search) filter.$or = [
-    { title: { $regex: search, $options: 'i' } },
-    { company: { $regex: search, $options: 'i' } },
-    { skills: { $in: [new RegExp(search, 'i')] } },
-  ];
+  if (search) {
+    const re = new RegExp(escapeRegex(search), 'i'); // plain text, not a pattern
+    filter.$or = [{ title: re }, { company: re }, { skills: re }];
+  }
   const jobs = await JobPosting.find(filter)
     .populate('postedBy', 'name avatar currentRole currentCompany')
     .sort({ createdAt: -1 })

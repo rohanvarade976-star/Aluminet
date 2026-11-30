@@ -1,4 +1,5 @@
-const { body, param } = require('express-validator');
+const { body } = require('express-validator');
+const validate = require('../../middleware/validate');
 const JobPosting = require('./jobs.model');
 
 // Allowed values come from the model so the two never drift apart
@@ -26,8 +27,6 @@ const createJobRules = [
 ];
 
 // /jobs/:id. An id that cannot be a job id is a plain "not found", as it always was.
-const jobIdParam = [
-  param('id').isMongoId().withMessage({ status: 404, message: 'Job not found' }),
-];
+const jobIdParam = validate.idParam('Job not found');
 
 module.exports = { createJobRules, jobIdParam };

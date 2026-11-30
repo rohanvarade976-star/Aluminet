@@ -3,14 +3,12 @@ const JobPosting = require('../modules/jobs/jobs.model');
 const Event = require('../models/Event');
 const ForumPost = require('../models/ForumPost');
 const { PUBLIC_USER_SELECT } = require('../utils/userFields');
+const escapeRegex = require('../utils/escapeRegex');
 
 const MIN_QUERY = 2;
 const MAX_QUERY = 100;
 const DEFAULT_LIMIT = 5;
 const MAX_LIMIT = 20;
-
-// Treat the query as plain text: ".*" must match the characters ".*", not everything
-const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // GET /api/search?q=python[&limit=5]
 // Up to `limit` (default 5, max 20) matches of each type. Reads only, and only data the

@@ -15,7 +15,9 @@ function errorHandler(err, req, res, next) {
   const status = Number(err.statusCode || err.status) || 500;
   const serverError = status >= 500;
 
-  if (serverError || !isProduction()) console.error(err.stack || err);
+  // Server faults get the full stack in the log; expected 4xx errors only a one-line note, and only in development
+  if (serverError) console.error(err.stack || err);
+  else if (!isProduction()) console.warn(`${status} ${err.message}`);
 
   const message = serverError && isProduction()
     ? 'Internal server error'

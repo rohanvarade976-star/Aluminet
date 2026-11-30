@@ -5,7 +5,8 @@
 // calls at least one endpoint from every route group as student / alumni / admin, plus a socket
 // connect. It prints "label -> status" lines that are stable across runs, so two runs (before and
 // after a refactor) can be compared with diff. Without --write it only reads, apart from saving
-// Priya's bio unchanged. --write adds a job create / apply / save / delete round trip.
+// Priya's bio unchanged. --write adds create / update / delete round trips for jobs, events, forum,
+// study groups and notifications (run `npm run demo:reset` afterwards to tidy up).
 // Exit code 1 means a network error or a socket timeout.
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -132,6 +133,8 @@ await call('PUT', `/api/admin/users/${me.alumni._id}`, tok.admin, { isActive: fa
 // ── jobs: validation (these do not write anything) ──
 await call('POST', '/api/jobs', tok.alumni, { company: 'Acme', description: 'x' }, 'jobs create (alumni, missing title -> 400)');
 await call('POST', '/api/jobs', tok.alumni, { title: 'T', company: 'Acme', description: 'x', type: 'not-a-type' }, 'jobs create (alumni, bad type -> 400)');
+await call('GET', '/api/jobs?search=%28', tok.student, undefined, 'jobs list (search "(")');
+await call('GET', '/api/jobs?search=.*', tok.student, undefined, 'jobs list (search ".*")');
 await call('POST', '/api/jobs/not-an-id/apply', tok.student, undefined, 'jobs apply (bad id)');
 await call('POST', '/api/jobs/not-an-id/save', tok.student, undefined, 'jobs save (bad id)');
 await call('DELETE', '/api/jobs/not-an-id', tok.alumni, undefined, 'jobs delete (bad id)');
@@ -156,6 +159,74 @@ if (WRITE) {
   await call('DELETE', `/api/jobs/${id}`, tok.student, undefined, 'jobs delete (student -> 403) [write]');
   await call('DELETE', `/api/jobs/${id}`, tok.alumni, undefined, 'jobs delete (poster) [write]');
   await call('GET', `/api/jobs/${id}`, tok.student, undefined, 'jobs detail after delete (-> 404) [write]');
+}
+
+
+// ── notifications / events / forum / study groups / achievements: validation (no writes) ──
+await call('PUT', '/api/notifications/not-an-id/read', tok.student, undefined, 'notifications mark read (bad id)');
+await call('DELETE', '/api/notifications/not-an-id', tok.student, undefined, 'notifications delete (bad id)');
+await call('GET', '/api/events/not-an-id', tok.student, undefined, 'events detail (bad id)');
+await call('POST', '/api/events', tok.alumni, {}, 'events create (alumni, empty body)');
+await call('POST', '/api/events', tok.alumni, { title: 'T', description: 'D', scheduledAt: 'not-a-date' }, 'events create (alumni, bad date)');
+await call('PUT', '/api/events/not-an-id', tok.alumni, { title: 'x' }, 'events update (bad id)');
+await call('DELETE', '/api/events/not-an-id', tok.alumni, undefined, 'events delete (bad id)');
+await call('POST', '/api/events/not-an-id/rsvp', tok.student, undefined, 'events rsvp (bad id)');
+await call('GET', '/api/forum/not-an-id', tok.student, undefined, 'forum thread (bad id)');
+await call('POST', '/api/forum', tok.student, { title: 'T', content: 'C', category: 'not-a-category' }, 'forum create (bad category)');
+await call('POST', '/api/forum/not-an-id/replies', tok.student, { content: 'x' }, 'forum reply (bad id)');
+await call('POST', '/api/forum/not-an-id/upvote', tok.student, undefined, 'forum upvote (bad id)');
+await call('DELETE', '/api/forum/not-an-id', tok.student, undefined, 'forum delete (bad id)');
+await call('POST', `/api/forum/${posts.data?.posts?.[0]?._id}/replies`, tok.student, { content: '   ' }, 'forum reply (empty content)');
+await call('GET', '/api/study-groups/not-an-id', tok.student, undefined, 'study-groups detail (bad id)');
+await call('POST', '/api/study-groups', tok.student, {}, 'study-groups create (empty body)');
+await call('POST', '/api/study-groups/not-an-id/join', tok.student, undefined, 'study-groups join (bad id)');
+await call('POST', '/api/study-groups/not-an-id/messages', tok.student, { content: 'x' }, 'study-groups message (bad id)');
+await call('GET', '/api/achievements/not-an-id', tok.student, undefined, 'achievements of user (bad id)');
+
+// ── write round trips (only with --write) ──
+if (WRITE) {
+  // events
+  const ev = await call('POST', '/api/events', tok.alumni, {
+    title: 'Smoke Test Event', description: 'Created by scripts/smoke-test.mjs', type: 'webinar',
+    scheduledAt: new Date(Date.now() + 5 * 86400000).toISOString(), maxAttendees: 50, tags: ['smoke'], isPublished: true,
+  }, 'events create (alumni) [write]');
+  const evId = ev.data?.event?._id;
+  await call('POST', `/api/events/${evId}/rsvp`, tok.student, undefined, 'events rsvp (student) [write]');
+  await call('POST', `/api/events/${evId}/rsvp`, tok.student, undefined, 'events rsvp cancel (student) [write]');
+  await call('PUT', `/api/events/${evId}`, tok.alumni, { title: 'Smoke Test Event (edited)' }, 'events update (host) [write]');
+  await call('PUT', `/api/events/${evId}`, tok.alumni, { maxAttendees: 0 }, 'events update (maxAttendees 0 -> 400) [write]');
+  await call('PUT', `/api/events/${evId}`, tok.student, { title: 'nope' }, 'events update (student -> 403) [write]');
+  await call('DELETE', `/api/events/${evId}`, tok.student, undefined, 'events delete (student -> 403) [write]');
+  await call('DELETE', `/api/events/${evId}`, tok.alumni, undefined, 'events delete (host) [write]');
+  await call('GET', `/api/events/${evId}`, tok.student, undefined, 'events detail after delete (-> 404) [write]');
+
+  // forum
+  const post = await call('POST', '/api/forum', tok.student, { title: 'Smoke Test Thread', content: 'Created by smoke test', category: 'general', tags: ['smoke'] }, 'forum create (student) [write]');
+  const postId = post.data?.post?._id;
+  await call('POST', '/api/forum', tok.student, { title: 'only a title' }, 'forum create (missing content -> 400) [write]');
+  await call('POST', `/api/forum/${postId}/replies`, tok.alumni, { content: 'A reply' }, 'forum reply (alumni) [write]');
+  await call('POST', `/api/forum/${postId}/upvote`, tok.alumni, undefined, 'forum upvote (alumni) [write]');
+  await call('POST', `/api/forum/${postId}/upvote`, tok.alumni, undefined, 'forum un-upvote (alumni) [write]');
+  await call('GET', `/api/forum/${postId}`, tok.alumni, undefined, 'forum thread with reply [write]');
+  await call('DELETE', `/api/forum/${postId}`, tok.alumni, undefined, 'forum delete (non-author alumni -> 403) [write]');
+  await call('DELETE', `/api/forum/${postId}`, tok.student, undefined, 'forum delete (author) [write]');
+
+  // study groups
+  const grp = await call('POST', '/api/study-groups', tok.student, { name: 'Smoke Group', subject: 'Testing', description: 'x', tags: ['smoke'], maxMembers: 5 }, 'study-groups create (student) [write]');
+  const grpId = grp.data?.group?._id;
+  await call('POST', `/api/study-groups/${grpId}/join`, tok.alumni, undefined, 'study-groups join (alumni) [write]');
+  await call('POST', `/api/study-groups/${grpId}/messages`, tok.alumni, { content: 'hello group' }, 'study-groups message (member) [write]');
+  await call('POST', `/api/study-groups/${grpId}/messages`, tok.admin, { content: 'hello' }, 'study-groups message (non-member -> 403) [write]');
+  await call('POST', `/api/study-groups/${grpId}/messages`, tok.alumni, { content: '' }, 'study-groups message (empty -> 400) [write]');
+  await call('GET', `/api/study-groups/${grpId}`, tok.student, undefined, 'study-groups detail [write]');
+  await call('POST', `/api/study-groups/${grpId}/join`, tok.alumni, undefined, 'study-groups leave (alumni) [write]');
+
+  // notifications
+  const notes = await call('GET', '/api/notifications', tok.student, undefined, 'notifications list [write]');
+  const noteId = notes.data?.notifications?.[0]?._id;
+  await call('PUT', `/api/notifications/${noteId}/read`, tok.student, undefined, 'notifications mark one read [write]');
+  await call('PUT', '/api/notifications/read-all', tok.student, undefined, 'notifications mark all read [write]');
+  await call('DELETE', `/api/notifications/${noteId}`, tok.student, undefined, 'notifications delete one [write]');
 }
 
 // ── search ──
