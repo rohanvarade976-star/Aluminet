@@ -1,5 +1,5 @@
 const User = require('../models/User');
-const Event = require('../models/Event');
+const Event = require('../modules/events/events.model');
 const MentorSession = require('../models/MentorSession');
 const ForumPost = require('../models/ForumPost');
 const FraudLog = require('../models/FraudLog');
