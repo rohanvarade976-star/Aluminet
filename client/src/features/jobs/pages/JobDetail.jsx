@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { qk } from '../../../lib/queryKeys';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft, Briefcase, Building, MapPin, Clock, Star, Calendar, ExternalLink, Mail,
@@ -41,18 +42,46 @@ export default function JobDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuthStore();
-  const [job, setJob] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const queryClient = useQueryClient();
 
-  useEffect(() => {
-    setLoading(true); setNotFound(false);
-    jobsApi.getOne(id)
-      .then(r => setJob(r.data.job))
-      .catch(() => setNotFound(true))
-      .finally(() => setLoading(false));
-  }, [id]);
+  // Cached per job: coming back shows the last data at once and refreshes it quietly
+  const { data: job, isPending: loading, isError: notFound } = useQuery({
+    queryKey: qk.jobs.detail(id),
+    queryFn: () => jobsApi.getOne(id).then(r => r.data.job),
+  });
+  const patchJob = (patch) => queryClient.setQueryData(qk.jobs.detail(id), j => j && ({ ...j, ...patch }));
+  const refreshJobs = () => queryClient.invalidateQueries({ queryKey: qk.jobs.all() });
+
+  const applyMutation = useMutation({
+    mutationFn: () => jobsApi.apply(id).then(r => r.data),
+    onSuccess: (data) => {
+      patchJob({ applied: data.applied, applicantCount: data.count });
+      toast.success(data.applied ? 'Application registered!' : 'Application withdrawn');
+      refreshJobs(); // the board shows the same counts
+    },
+    onError: (err) => toast.error(err.response?.data?.error || 'Something went wrong'),
+  });
+  const saveMutation = useMutation({
+    mutationFn: () => jobsApi.save(id).then(r => r.data),
+    onSuccess: (data) => {
+      patchJob({ savedByMe: data.saved });
+      toast.success(data.saved ? 'Job saved!' : 'Removed from saved');
+      refreshJobs();
+    },
+    onError: (err) => toast.error(err.response?.data?.error || 'Something went wrong'),
+  });
+  const deleteMutation = useMutation({
+    mutationFn: () => jobsApi.delete(id),
+    onSuccess: () => {
+      toast.success('Job deleted');
+      queryClient.removeQueries({ queryKey: qk.jobs.detail(id) });
+      refreshJobs();
+      queryClient.invalidateQueries({ queryKey: qk.me.summary() }); // it may have been a recommendation
+      navigate('/jobs', { replace: true });
+    },
+    onError: (err) => toast.error(err.response?.data?.error || 'Could not delete the job'),
+  });
+  const busy = applyMutation.isPending;
 
   if (loading) return <PageSkeleton />;
   if (notFound || !job) {
@@ -71,31 +100,11 @@ export default function JobDetail() {
   const closed = !!deadline && isPast(deadline);
   const mySkills = new Set((user?.skills || []).map(s => s.toLowerCase()));
 
-  const toggleApply = async () => {
-    setBusy(true);
-    try {
-      const { data } = await jobsApi.apply(job._id);
-      setJob(j => ({ ...j, applied: data.applied, applicantCount: data.count }));
-      toast.success(data.applied ? 'Application registered!' : 'Application withdrawn');
-    } catch (err) { toast.error(err.response?.data?.error || 'Something went wrong'); }
-    finally { setBusy(false); }
-  };
-
-  const toggleSave = async () => {
-    try {
-      const { data } = await jobsApi.save(job._id);
-      setJob(j => ({ ...j, savedByMe: data.saved }));
-      toast.success(data.saved ? 'Job saved!' : 'Removed from saved');
-    } catch (err) { toast.error(err.response?.data?.error || 'Something went wrong'); }
-  };
-
-  const remove = async () => {
+  const toggleApply = () => applyMutation.mutate();
+  const toggleSave = () => saveMutation.mutate();
+  const remove = () => {
     if (!window.confirm('Delete this job posting? This cannot be undone.')) return;
-    try {
-      await jobsApi.delete(job._id);
-      toast.success('Job deleted');
-      navigate('/jobs', { replace: true });
-    } catch (err) { toast.error(err.response?.data?.error || 'Could not delete the job'); }
+    deleteMutation.mutate();
   };
 
   return (

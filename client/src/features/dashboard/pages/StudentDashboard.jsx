@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { eventApi } from '../../events/api';
-import { forumApi } from '../../forum/api';
-import { userApi } from '../../profile/api';
+import { upcomingEventsQuery } from '../../events/queries';
+import { recentPostsQuery } from '../../forum/queries';
+import { summaryQuery } from '../../profile/queries';
+import { qk } from '../../../lib/queryKeys';
 import useAuthStore from '../../auth/store';
 import {
   Calendar, CheckCircle, Sparkles, Award, ArrowRight, Briefcase, ChevronRight,
@@ -61,23 +63,19 @@ function Empty({ text, to, cta }) {
 
 export default function StudentDashboard() {
   const { user } = useAuthStore();
-  const [summary, setSummary] = useState(null);
-  const [events, setEvents] = useState([]);
-  const [posts, setPosts] = useState([]);
-  const [failed, setFailed] = useState(false);
-  // each block shows its own skeleton until its data arrives; the page itself is on screen at once
-  const [ready, setReady] = useState({});
-  const done = (key) => () => setReady(r => ({ ...r, [key]: true }));
+  const queryClient = useQueryClient();
   const [bookingMentor, setBookingMentor] = useState(null);
 
-  const loadSummary = useCallback(() =>
-    userApi.getSummary().then(r => setSummary(r.data)).catch(() => setFailed(true)), []);
-
-  useEffect(() => {
-    loadSummary().finally(done('summary'));
-    eventApi.getAll({ upcoming: true, limit: 3 }).then(r => setEvents(r.data.events || [])).catch(() => {}).finally(done('events'));
-    forumApi.getPosts({ limit: 3 }).then(r => setPosts(r.data.posts || [])).catch(() => {}).finally(done('posts'));
-  }, [loadSummary]);
+  // Three cached queries. Each block shows a skeleton only if it has no data yet; on a revisit the last data is on
+  // screen at once and refreshes quietly.
+  const summaryQ = useQuery(summaryQuery());
+  const eventsQ = useQuery(upcomingEventsQuery(3));
+  const postsQ = useQuery(recentPostsQuery(3));
+  const summary = summaryQ.data;
+  const events = eventsQ.data || [];
+  const posts = postsQ.data || [];
+  const failed = summaryQ.isError && !summary;
+  const ready = { summary: !summaryQ.isPending, events: !eventsQ.isPending, posts: !postsQ.isPending };
 
   const matches = summary?.topMatches || []; // the summary carries the top matches: one request, not two
   const next = summary?.nextSession;
@@ -277,7 +275,7 @@ export default function StudentDashboard() {
       </div>
 
       {bookingMentor && (
-        <BookModal mentor={bookingMentor} onClose={() => { setBookingMentor(null); loadSummary(); }} />
+        <BookModal mentor={bookingMentor} onClose={() => { setBookingMentor(null); queryClient.invalidateQueries({ queryKey: qk.me.summary() }); }} />
       )}
     </PageContainer>
   );

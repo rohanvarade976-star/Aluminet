@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { aiApi } from '../api';
+import { useQuery } from '@tanstack/react-query';
+import { jobRecsQuery } from '../queries';
 import PageSkeleton from '../../../components/ui/PageSkeleton';
 import { Briefcase, TrendingUp, Building, Star, RefreshCw, ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -8,24 +8,20 @@ import PageContainer from '../../../components/ui/PageContainer';
 import PageHeader from '../../../components/ui/PageHeader';
 
 export default function JobRecommendations() {
-  const [jobs, setJobs] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const { user } = useAuthStore();
 
-  const fetchJobs = async (isRefresh = false) => {
-    if (isRefresh) setRefreshing(true); else setLoading(true);
-    try { const { data } = await aiApi.getJobRecs(); setJobs(data.jobs || []); }
-    catch { /* the page shows its empty state */ }
-    finally { setLoading(false); setRefreshing(false); }
-  };
-  useEffect(() => { fetchJobs(); }, []);
+  // Each answer costs an AI call, so it is kept for 10 minutes; "Refresh" asks for new ones
+  const recs = useQuery(jobRecsQuery());
+  const jobs = recs.data || [];
+  const loading = recs.isPending;
+  const refreshing = recs.isFetching && !recs.isPending;
+  const fetchJobs = () => recs.refetch();
   if (loading) return <PageSkeleton />;
 
   return (
     <PageContainer>
       <PageHeader icon={Briefcase} iconTone="ai" title="AI Job Recommendations" subtitle="Personalized roles based on your profile and skills"
-        actions={<button onClick={() => fetchJobs(true)} disabled={refreshing} className="btn-secondary">
+        actions={<button onClick={fetchJobs} disabled={refreshing} className="btn-secondary">
           <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} /> Refresh
         </button>} />
 

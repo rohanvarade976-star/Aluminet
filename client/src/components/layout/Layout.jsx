@@ -7,6 +7,7 @@ import Header from './Header';
 import RouteFallback from './RouteFallback';
 import ErrorBoundary from './ErrorBoundary';
 import { preloadNavForRole } from '../../app/routePreload';
+import useSocketCache from '../../app/useSocketCache';
 import useAuthStore from '../../features/auth/store';
 import { isBotVisible } from '../../features/ai/botVisibility';
 
@@ -17,6 +18,7 @@ export default function Layout() {
   // leave room under the content for the floating AI bot, so it never covers anything
   const botPadding = isBotVisible(user, location.pathname) ? 'pb-20 sm:pb-24' : '';
   const [mobileOpen, setMobileOpen] = useState(false);
+  useSocketCache(); // socket events (new notification, chat message) go straight into the query cache
 
   // once the first page is up, fetch the rest of this role's menu while the browser is idle
   useEffect(() => (user?.role ? preloadNavForRole(user.role) : undefined), [user?.role]);

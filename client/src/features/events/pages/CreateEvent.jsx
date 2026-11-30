@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, Link } from 'react-router-dom';
 import { eventApi } from '../api';
 import { ArrowLeft, Calendar, AlertTriangle } from 'lucide-react';
@@ -6,11 +7,12 @@ import toast from 'react-hot-toast';
 import useAuthStore from '../../auth/store';
 import PageContainer from '../../../components/ui/PageContainer';
 import PageHeader from '../../../components/ui/PageHeader';
+import { qk } from '../../../lib/queryKeys';
 
 export default function CreateEvent() {
   const navigate = useNavigate();
   const { user } = useAuthStore();
-  const [loading, setLoading] = useState(false);
+  const queryClient = useQueryClient();
   const [form, setForm] = useState({
     title: '', description: '', type: 'webinar',
     scheduledAt: '', duration: 60, maxAttendees: 100,
@@ -18,6 +20,19 @@ export default function CreateEvent() {
   });
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+
+  // A new event belongs in every events list and in the dashboards' upcoming events
+  const createMutation = useMutation({
+    mutationFn: (payload) => eventApi.create(payload).then(r => r.data),
+    onSuccess: (data) => {
+      toast.success('Event created!');
+      queryClient.invalidateQueries({ queryKey: qk.events.all() });
+      queryClient.invalidateQueries({ queryKey: qk.me.summary() });
+      navigate(`/events/${data.event._id}`);
+    },
+    onError: (err) => toast.error(err.response?.data?.error || 'Failed to create event'),
+  });
+  const loading = createMutation.isPending;
 
   if (user?.role === 'alumni' && user?.verificationStatus !== 'approved') {
     return (
@@ -32,17 +47,9 @@ export default function CreateEvent() {
     );
   }
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
-    setLoading(true);
-    try {
-      const payload = { ...form, tags: form.tags.split(',').map(t => t.trim()).filter(Boolean) };
-      const { data } = await eventApi.create(payload);
-      toast.success('Event created!');
-      navigate(`/events/${data.event._id}`);
-    } catch (err) {
-      toast.error(err.response?.data?.error || 'Failed to create event');
-    } finally { setLoading(false); }
+    createMutation.mutate({ ...form, tags: form.tags.split(',').map(t => t.trim()).filter(Boolean) });
   };
 
   return (

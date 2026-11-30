@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { jobsApi } from '../api';
 import useAuthStore from '../../auth/store';
@@ -9,6 +10,8 @@ import { ROLES } from '../../../constants/roles';
 import AvatarImage from '../../../components/ui/AvatarImage';
 import LoadMore from '../../../components/ui/LoadMore';
 import usePagedList from '../../../lib/usePagedList';
+import { qk } from '../../../lib/queryKeys';
+import { jobsListArgs } from '../queries';
 import PageContainer from '../../../components/ui/PageContainer';
 import PageHeader from '../../../components/ui/PageHeader';
 
@@ -26,7 +29,8 @@ const LEVEL_COLORS = {
   senior:  'bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300',
 };
 
-function PostJobModal({ onClose, onCreated }) {
+function PostJobModal({ onClose }) {
+  const queryClient = useQueryClient();
   const [form, setForm] = useState({ title:'', company:'', location:'Remote', type:'full-time', experienceLevel:'fresher', description:'', requirements:'', skills:'', salary:'', applyLink:'', applyEmail:'', department:'' });
   const [loading, setLoading] = useState(false);
   const f = k => e => setForm(p => ({ ...p, [k]: e.target.value }));
@@ -36,9 +40,11 @@ function PostJobModal({ onClose, onCreated }) {
     setLoading(true);
     try {
       const payload = { ...form, requirements: form.requirements.split('\n').filter(Boolean), skills: form.skills.split(',').map(s => s.trim()).filter(Boolean) };
-      const { data } = await jobsApi.create(payload);
+      await jobsApi.create(payload);
       toast.success('Job posted!');
-      onCreated(data.job);
+      // the new job belongs on the board, and may be a recommendation on student dashboards
+      queryClient.invalidateQueries({ queryKey: qk.jobs.all() });
+      queryClient.invalidateQueries({ queryKey: qk.me.summary() });
       onClose();
     } catch (err) { toast.error(err.response?.data?.error || 'Failed'); }
     finally { setLoading(false); }
@@ -96,40 +102,48 @@ export default function JobsBoard() {
   const [typeFilter, setTypeFilter] = useState('all');
   const [levelFilter, setLevelFilter] = useState('all');
   const [showPost, setShowPost] = useState(false);
-  const [savedJobs, setSavedJobs] = useState(new Set());
+  const queryClient = useQueryClient();
   const canPost = [ROLES.ALUMNI, ROLES.ADMIN].includes(user?.role);
   const canApply = user?.role === ROLES.STUDENT;
 
   // The filters that were submitted (typing in the form alone does not search)
   const [filters, setFilters] = useState({});
 
-  const list = usePagedList(async (page) => {
-    const { data } = await jobsApi.getAll({ ...filters, page, limit: 12 });
-    const jobs = data.jobs || [];
-    // remember which of the loaded jobs this user has saved (each page adds to the set)
-    setSavedJobs(prev => new Set([...prev, ...jobs.filter(j => j.savedByMe).map(j => j._id)]));
-    return { items: jobs, total: data.total, pages: data.pages };
-  }, [filters]);
+  const list = usePagedList(...jobsListArgs(filters));
   const jobs = list.items;
-  const setJobs = list.setItems;
   const loading = list.loading;
+  // which of the loaded jobs this user has saved (the server marks them savedByMe)
+  const savedJobs = useMemo(() => new Set(jobs.filter(j => j.savedByMe).map(j => j._id)), [jobs]);
+
+  // Apply / withdraw: update the list at once, and make the job's detail page refetch
+  const applyMutation = useMutation({
+    mutationFn: (id) => jobsApi.apply(id).then(r => ({ id, ...r.data })),
+    onSuccess: ({ id, applied, count }) => {
+      toast.success(applied ? 'Application registered!' : 'Application withdrawn');
+      list.edit(items => items.map(j => j._id === id ? { ...j, applied, applicantCount: count } : j));
+      queryClient.invalidateQueries({ queryKey: qk.jobs.detail(id) });
+    },
+    onError: (err) => toast.error(err.response?.data?.error || 'Could not update your application'),
+  });
+
+  // Save / unsave a job
+  const saveMutation = useMutation({
+    mutationFn: (id) => jobsApi.save(id).then(() => id),
+    onSuccess: (id) => {
+      toast.success(savedJobs.has(id) ? 'Removed from saved' : 'Job saved!');
+      list.edit(items => items.map(j => j._id === id ? { ...j, savedByMe: !j.savedByMe } : j));
+      queryClient.invalidateQueries({ queryKey: qk.jobs.detail(id) });
+    },
+    onError: (err) => toast.error(err.response?.data?.error || 'Could not save the job'),
+  });
 
   const handleSearch = e => {
     e.preventDefault();
     setFilters({ search, type: typeFilter !== 'all' ? typeFilter : undefined, level: levelFilter !== 'all' ? levelFilter : undefined });
   };
 
-  const handleApply = async (id) => {
-    const { data } = await jobsApi.apply(id);
-    toast.success(data.applied ? 'Application registered!' : 'Application withdrawn');
-    setJobs(prev => prev.map(j => j._id === id ? { ...j, applied: data.applied, applicantCount: data.count } : j));
-  };
-
-  const handleSave = async (id) => {
-    await jobsApi.save(id);
-    setSavedJobs(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
-    toast.success(savedJobs.has(id) ? 'Removed from saved' : 'Job saved!');
-  };
+  const handleApply = (id) => applyMutation.mutate(id);
+  const handleSave = (id) => saveMutation.mutate(id);
 
   return (
     <PageContainer>
@@ -242,7 +256,7 @@ export default function JobsBoard() {
         </div>
       )}
 
-      {showPost && <PostJobModal onClose={() => setShowPost(false)} onCreated={job => setJobs(prev => [job, ...prev])} />}
+      {showPost && <PostJobModal onClose={() => setShowPost(false)} />}
     </PageContainer>
   );
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { forumApi } from '../api';
-import useAuthStore from '../../auth/store';
 import PageHeader from '../../../components/ui/PageHeader';
 import EmptyState from '../../../components/ui/EmptyState';
 import { MessageSquare, ThumbsUp, Eye, Plus, Search, Pin, X, Tag } from 'lucide-react';
@@ -10,6 +10,8 @@ import toast from 'react-hot-toast';
 import AvatarImage from '../../../components/ui/AvatarImage';
 import LoadMore from '../../../components/ui/LoadMore';
 import usePagedList from '../../../lib/usePagedList';
+import { qk } from '../../../lib/queryKeys';
+import { forumListArgs } from '../queries';
 import PageContainer from '../../../components/ui/PageContainer';
 
 const CATEGORIES = ['all','career','technical','campus','general','mentorship'];
@@ -21,16 +23,19 @@ const CAT_STYLES = {
   mentorship: 'bg-orange-50 dark:bg-orange-500/20 text-orange-700 dark:text-orange-300 border-orange-100 dark:border-orange-500/30',
 };
 
-function NewPostModal({ onClose, onCreated }) {
+function NewPostModal({ onClose }) {
+  const queryClient = useQueryClient();
   const [form, setForm] = useState({ title: '', content: '', category: 'general', tags: '' });
   const [loading, setLoading] = useState(false);
   const submit = async (e) => {
     e.preventDefault();
     setLoading(true);
     try {
-      const { data } = await forumApi.createPost({ ...form, tags: form.tags.split(',').map(t => t.trim()).filter(Boolean) });
+      await forumApi.createPost({ ...form, tags: form.tags.split(',').map(t => t.trim()).filter(Boolean) });
       toast.success('Post created!');
-      onCreated(data.post);
+      // the new post belongs in every forum list, and in the dashboard's recent discussions
+      queryClient.invalidateQueries({ queryKey: qk.forum.all() });
+      queryClient.invalidateQueries({ queryKey: qk.me.summary() });
       onClose();
     } catch (err) { toast.error(err.response?.data?.error || 'Failed'); }
     finally { setLoading(false); }
@@ -75,16 +80,13 @@ function NewPostModal({ onClose, onCreated }) {
 }
 
 export default function Forum() {
-  const { user } = useAuthStore();
   const [category, setCategory] = useState('all');
   const [search, setSearch] = useState('');
   const [appliedSearch, setAppliedSearch] = useState(''); // the search that was submitted (typing alone does not search)
   const [showModal, setShowModal] = useState(false);
 
-  const list = usePagedList(async (page) => {
-    const { data } = await forumApi.getPosts({ category: category !== 'all' ? category : undefined, search: appliedSearch || undefined, page, limit: 15 });
-    return { items: data.posts || [], total: data.total, pages: data.pages };
-  }, [category, appliedSearch]);
+  const filters = { category: category !== 'all' ? category : undefined, search: appliedSearch || undefined };
+  const list = usePagedList(...forumListArgs(filters));
   const posts = list.items;
   const loading = list.loading;
 
@@ -182,7 +184,7 @@ export default function Forum() {
         </div>
       )}
 
-      {showModal && <NewPostModal onClose={() => setShowModal(false)} onCreated={post => list.setItems(prev => [post, ...prev])} />}
+      {showModal && <NewPostModal onClose={() => setShowModal(false)} />}
     </PageContainer>
   );
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { mentorApi } from '../api';
+import { useUpdateSession } from '../hooks';
 import useAuthStore from '../../auth/store';
 import PageSkeleton from '../../../components/ui/PageSkeleton';
 import { format } from 'date-fns';
@@ -9,6 +9,7 @@ import { ROLES } from '../../../constants/roles';
 import AvatarImage from '../../../components/ui/AvatarImage';
 import LoadMore from '../../../components/ui/LoadMore';
 import usePagedList from '../../../lib/usePagedList';
+import { sessionsListArgs } from '../queries';
 import PageContainer from '../../../components/ui/PageContainer';
 import PageHeader from '../../../components/ui/PageHeader';
 
@@ -51,41 +52,28 @@ export default function MySessions() {
   const [ratingSession, setRatingSession] = useState(null);
 
   // 50 sessions per page (the most the server gives at once); "Load more" fetches older ones
-  const list = usePagedList(async (page) => {
-    const { data } = await mentorApi.getSessions({ page, limit: 50 });
-    return { items: data.sessions || [], total: data.total, pages: data.pages };
-  }, []);
+  const list = usePagedList(...sessionsListArgs());
   const sessions = list.items;
-  const setSessions = list.setItems;
   const loading = list.loading;
 
-  const handleRate = async (id, rating, feedback) => {
-    try {
-      await mentorApi.updateSession(id, { rating, feedback });
-      setSessions(prev => prev.map(s => s._id === id ? { ...s, rating, feedback } : s));
-      setRatingSession(null);
-      toast.success('Rating submitted!');
-    } catch (err) { toast.error(err.response?.data?.error || 'Failed'); }
-  };
+  // Every change goes through one mutation that also refreshes the other sessions lists and the dashboard summary
+  const updateSession = useUpdateSession();
+  const change = (id, patch, okText, failText = 'Failed', after) => updateSession.mutate({ id, patch }, {
+    onSuccess: () => {
+      list.edit(items => items.map(s => s._id === id ? { ...s, ...patch } : s));
+      after?.();
+      toast.success(okText);
+    },
+    onError: (err) => toast.error(err.response?.data?.error || failText),
+  });
 
-  const handleMarkComplete = async (id) => {
-    try {
-      await mentorApi.updateSession(id, { status: 'completed' });
-      setSessions(prev => prev.map(s => s._id === id ? { ...s, status: 'completed' } : s));
-      toast.success('Session marked as completed');
-    } catch (err) { toast.error(err.response?.data?.error || 'Failed'); }
-  };
+  const handleRate = (id, rating, feedback) => change(id, { rating, feedback }, 'Rating submitted!', 'Failed', () => setRatingSession(null));
+  const handleMarkComplete = (id) => change(id, { status: 'completed' }, 'Session marked as completed');
 
   // Mentor or mentee can cancel a pending request, or a confirmed session that hasn't started yet
-  const handleCancel = async (session) => {
+  const handleCancel = (session) => {
     if (!window.confirm(`Cancel the session "${session.title}"? This can't be undone.`)) return;
-    try {
-      await mentorApi.updateSession(session._id, { status: 'cancelled' });
-      setSessions(prev => prev.map(s => s._id === session._id ? { ...s, status: 'cancelled' } : s));
-      toast.success('Session cancelled');
-    } catch (err) {
-      toast.error(err.response?.data?.error || 'Failed to cancel session');
-    }
+    change(session._id, { status: 'cancelled' }, 'Session cancelled', 'Failed to cancel session');
   };
 
   if (loading) return <PageSkeleton />;

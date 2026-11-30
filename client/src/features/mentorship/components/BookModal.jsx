@@ -1,23 +1,23 @@
 import { useState } from 'react';
 import { X, Calendar, Clock } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { mentorApi } from '../api';
+import { useBookSession } from '../hooks';
 
 // "Book a session" dialog, used by the mentor list, a mentor's profile and the student dashboard
 export default function BookModal({ mentor, onClose }) {
   const [form, setForm] = useState({ title: '', description: '', scheduledAt: '', duration: 60 });
-  const [loading, setLoading] = useState(false);
+  const booking = useBookSession(); // refreshes the sessions lists and the dashboard summary
+  const loading = booking.isPending;
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
-    setLoading(true);
-    try {
-      await mentorApi.bookSession({ mentorId: mentor._id, ...form });
-      toast.success('Session booked! Mentor will confirm shortly.');
-      onClose();
-    } catch (err) {
-      toast.error(err.response?.data?.error || 'Booking failed');
-    } finally { setLoading(false); }
+    booking.mutate({ mentorId: mentor._id, ...form }, {
+      onSuccess: () => {
+        toast.success('Session booked! Mentor will confirm shortly.');
+        onClose();
+      },
+      onError: (err) => toast.error(err.response?.data?.error || 'Booking failed'),
+    });
   };
 
   return (

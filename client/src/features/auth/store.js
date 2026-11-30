@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { authApi } from './api';
 import { setTokenListener } from '../../lib/tokenRefresh';
+import { clearQueryCache } from '../../lib/queryClient';
 
 const useAuthStore = create((set) => ({
   user: null,
@@ -17,6 +18,7 @@ const useAuthStore = create((set) => ({
     } catch {
       localStorage.removeItem('accessToken');
       localStorage.removeItem('refreshToken');
+      clearQueryCache();
       set({ user: null, accessToken: null, loading: false });
     }
   },
@@ -24,6 +26,7 @@ const useAuthStore = create((set) => ({
   login: async (email, password) => {
     try {
       const { data } = await authApi.login({ email, password });
+      clearQueryCache(); // never show the previous account's cached data
       localStorage.setItem('accessToken', data.accessToken);
       localStorage.setItem('refreshToken', data.refreshToken);
       set({ user: data.user, accessToken: data.accessToken, loading: false });
@@ -36,6 +39,7 @@ const useAuthStore = create((set) => ({
   register: async (formData) => {
     try {
       const { data } = await authApi.register(formData);
+      clearQueryCache();
       localStorage.setItem('accessToken', data.accessToken);
       localStorage.setItem('refreshToken', data.refreshToken);
       set({ user: data.user, accessToken: data.accessToken, loading: false });
@@ -49,6 +53,7 @@ const useAuthStore = create((set) => ({
     try { await authApi.logout(); } catch { /* log out locally even if the server cannot be reached */ }
     localStorage.removeItem('accessToken');
     localStorage.removeItem('refreshToken');
+    clearQueryCache();
     set({ user: null, accessToken: null, loading: false });
   },
 

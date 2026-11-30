@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { mentorApi } from '../../mentorship/api';
-import { eventApi } from '../../events/api';
+import { sessionsForDashboardQuery } from '../../mentorship/queries';
+import { useUpdateSession } from '../../mentorship/hooks';
 import useAuthStore from '../../auth/store';
 import StatCard from '../../../components/ui/StatCard';
 import PageSkeleton from '../../../components/ui/PageSkeleton';
@@ -14,26 +14,16 @@ import PageHeader from '../../../components/ui/PageHeader';
 
 export default function AlumniDashboard() {
   const { user } = useAuthStore();
-  const [sessions, setSessions] = useState([]);
-  const [events, setEvents] = useState([]);
-  const [loading, setLoading] = useState(true);
+  // Cached: the numbers show at once on a revisit and refresh quietly. (The events list this page once loaded was never shown.)
+  const sessionsQ = useQuery(sessionsForDashboardQuery());
+  const sessions = sessionsQ.data || [];
+  const loading = sessionsQ.isPending;
 
-  useEffect(() => {
-    Promise.all([
-      mentorApi.getSessions({ limit: 50 }).then(r => setSessions(r.data.sessions || [])).catch(() => {}),
-      eventApi.getAll({ limit: 5 }).then(r => setEvents(r.data.events || [])).catch(() => {}),
-    ]).finally(() => setLoading(false));
-  }, []);
-
-  // Accept (confirmed) or decline (cancelled) a pending request; show the server's error if it refuses
-  const respond = async (session, status, failText) => {
-    try {
-      await mentorApi.updateSession(session._id, { status });
-      setSessions(prev => prev.map(x => x._id === session._id ? { ...x, status } : x));
-    } catch (err) {
-      toast.error(err.response?.data?.error || failText);
-    }
-  };
+  // Accept (confirmed) or decline (cancelled) a pending request; the mutation refreshes the sessions lists and summary
+  const updateSession = useUpdateSession();
+  const respond = (session, status, failText) => updateSession.mutate({ id: session._id, patch: { status } }, {
+    onError: (err) => toast.error(err.response?.data?.error || failText),
+  });
 
   if (loading) return <PageSkeleton />;
 

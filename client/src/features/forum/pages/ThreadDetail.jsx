@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { forumApi } from '../api';
 import useAuthStore from '../../auth/store';
@@ -8,47 +9,72 @@ import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 import AvatarImage from '../../../components/ui/AvatarImage';
 import PageContainer from '../../../components/ui/PageContainer';
+import { qk } from '../../../lib/queryKeys';
 
 export default function ThreadDetail() {
   const { id } = useParams();
   const { user } = useAuthStore();
   const navigate = useNavigate();
-  const [post, setPost] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
   const [reply, setReply] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+  const key = qk.forum.detail(id);
 
-  useEffect(() => {
-    forumApi.getPost(id).then(r => setPost(r.data.post)).finally(() => setLoading(false));
-  }, [id]);
+  // Cached per thread: revisiting shows it at once and refreshes it quietly
+  const { data: post, isPending: loading } = useQuery({
+    queryKey: key,
+    queryFn: () => forumApi.getPost(id).then(r => r.data.post),
+  });
+  const refreshForum = () => queryClient.invalidateQueries({ queryKey: qk.forum.all() }); // lists show reply and upvote counts
 
-  const handleReply = async (e) => {
-    e.preventDefault();
-    if (!reply.trim()) return;
-    setSubmitting(true);
-    try {
-      const { data } = await forumApi.addReply(id, reply);
-      setPost(prev => ({ ...prev, replies: data.replies }));
+  const replyMutation = useMutation({
+    mutationFn: (text) => forumApi.addReply(id, text).then(r => r.data),
+    onSuccess: (data) => {
+      queryClient.setQueryData(key, prev => prev && ({ ...prev, replies: data.replies }));
       setReply('');
       toast.success('Reply posted!');
-    } catch { toast.error('Failed to post reply'); }
-    finally { setSubmitting(false); }
+      refreshForum();
+    },
+    onError: () => toast.error('Failed to post reply'),
+  });
+  const submitting = replyMutation.isPending;
+  const handleReply = (e) => {
+    e.preventDefault();
+    if (!reply.trim()) return;
+    replyMutation.mutate(reply);
   };
 
-  const handleUpvote = async () => {
-    try {
-      const { data } = await forumApi.upvote(id);
-      setPost(prev => ({ ...prev, upvotes: Array(data.upvotes).fill(null) }));
-    } catch { toast.error('Failed'); }
-  };
+  // Upvote toggles, and the count changes at once; it is put back if the server says no
+  const upvoteMutation = useMutation({
+    mutationFn: () => forumApi.upvote(id).then(r => r.data),
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: key });
+      const previous = queryClient.getQueryData(key);
+      queryClient.setQueryData(key, prev => {
+        if (!prev) return prev;
+        const mine = (prev.upvotes || []).some(u => u === user._id);
+        return { ...prev, upvotes: mine ? prev.upvotes.filter(u => u !== user._id) : [...(prev.upvotes || []), user._id] };
+      });
+      return { previous };
+    },
+    onError: (_err, _vars, ctx) => { queryClient.setQueryData(key, ctx?.previous); toast.error('Failed'); },
+    onSettled: () => { queryClient.invalidateQueries({ queryKey: key }); refreshForum(); },
+  });
+  const handleUpvote = () => upvoteMutation.mutate();
 
-  const handleDelete = async () => {
-    if (!window.confirm('Delete this post?')) return;
-    try {
-      await forumApi.deletePost(id);
+  const deleteMutation = useMutation({
+    mutationFn: () => forumApi.deletePost(id),
+    onSuccess: () => {
       toast.success('Post deleted');
+      queryClient.removeQueries({ queryKey: key });
+      refreshForum();
+      queryClient.invalidateQueries({ queryKey: qk.me.summary() }); // recent discussions on the dashboard
       navigate('/forum');
-    } catch { toast.error('Delete failed'); }
+    },
+    onError: () => toast.error('Delete failed'),
+  });
+  const handleDelete = () => {
+    if (!window.confirm('Delete this post?')) return;
+    deleteMutation.mutate();
   };
 
   if (loading) return <PageSkeleton />;

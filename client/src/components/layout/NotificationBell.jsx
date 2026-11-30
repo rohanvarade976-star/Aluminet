@@ -1,8 +1,9 @@
 import { useEffect, useState, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Bell, CheckCircle, MessageSquare, Calendar, Star, Info, Check } from 'lucide-react';
-import { notificationApi } from '../../features/notifications/api';
-import useSocketStore from '../../features/chat/socketStore';
+import { useQuery } from '@tanstack/react-query';
+import { recentNotificationsQuery } from '../../features/notifications/queries';
+import { useMarkAllRead, useMarkRead, useUnreadCount } from '../../features/notifications/hooks';
 import { formatDistanceToNow } from 'date-fns';
 
 const typeConfig = {
@@ -13,47 +14,18 @@ const typeConfig = {
 };
 
 export default function NotificationBell() {
-  const [unread, setUnread] = useState(0);
-  const [notifications, setNotifications] = useState([]);
   const [isOpen, setIsOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const { socket } = useSocketStore();
   const dropdownRef = useRef(null);
   const navigate = useNavigate();
 
-  const fetchUnreadCount = () => {
-    notificationApi.unreadCount().then(r => setUnread(r.data.unreadCount || 0)).catch(() => {});
-  };
-
-  const fetchNotifications = async () => {
-    setLoading(true);
-    try {
-      const r = await notificationApi.getAll({ limit: 5 });
-      setNotifications(r.data.notifications || []);
-      setUnread(r.data.unreadCount || 0);
-    } catch (e) { /* a failed refresh is not worth a message: the bell just keeps its old state */ }
-    setLoading(false);
-  };
-
-  useEffect(() => {
-    fetchUnreadCount();
-  }, []);
-
-  useEffect(() => {
-    if (!socket) return;
-    const handler = (newNotif) => {
-      setUnread(prev => prev + 1);
-      if (isOpen) {
-        setNotifications(prev => [newNotif, ...prev].slice(0, 5));
-      }
-    };
-    socket.on('new_notification', handler);
-    return () => socket.off('new_notification', handler);
-  }, [socket, isOpen]);
-
-  useEffect(() => {
-    if (isOpen) fetchNotifications();
-  }, [isOpen]);
+  // Cached: the number is there at once, and a new notification over the socket updates it (see socketCache.js).
+  // The five latest are fetched only while the dropdown is open, and refresh quietly each time it opens.
+  const unread = useUnreadCount();
+  const recent = useQuery({ ...recentNotificationsQuery(), enabled: isOpen });
+  const notifications = recent.data || [];
+  const loading = recent.isPending && isOpen;
+  const markAllRead = useMarkAllRead();
+  const markRead = useMarkRead();
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -65,21 +37,14 @@ export default function NotificationBell() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleMarkAllRead = async (e) => {
+  const handleMarkAllRead = (e) => {
     e.stopPropagation();
-    try {
-      await notificationApi.markAllRead();
-      setUnread(0);
-      setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
-    } catch (e) { /* a failed refresh is not worth a message: the bell just keeps its old state */ }
+    markAllRead.mutate();
   };
 
-  const handleNotificationClick = async (notif) => {
+  const handleNotificationClick = (notif) => {
     setIsOpen(false);
-    if (!notif.isRead) {
-      await notificationApi.markRead(notif._id);
-      setUnread(prev => Math.max(0, prev - 1));
-    }
+    if (!notif.isRead) markRead.mutate(notif._id);
     if (notif.link) navigate(notif.link);
   };
 

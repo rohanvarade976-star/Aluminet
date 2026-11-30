@@ -1,6 +1,6 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { notificationApi } from '../api';
+import { notificationsListArgs } from '../queries';
+import { useDeleteNotification, useMarkAllRead, useMarkRead, useUnreadCount } from '../hooks';
 import { Bell, Check, Trash2, BellOff } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import PageSkeleton from '../../../components/ui/PageSkeleton';
@@ -18,34 +18,19 @@ const TYPE_ICONS = {
 };
 
 export default function NotificationsPage() {
-  const [unread, setUnread] = useState(0);
-
-  const list = usePagedList(async (page) => {
-    const { data } = await notificationApi.getAll({ page, limit: 20 });
-    setUnread(data.unreadCount || 0);
-    return { items: data.notifications || [], total: data.total, pages: data.pages };
-  }, []);
+  // The list is cached; the unread number is the same cached value the bell shows
+  const list = usePagedList(...notificationsListArgs());
   const notifications = list.items;
-  const setNotifications = list.setItems;
   const loading = list.loading;
+  const unread = useUnreadCount();
 
-  const markAll = async () => {
-    await notificationApi.markAllRead();
-    setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
-    setUnread(0);
-    toast.success('All marked as read');
-  };
+  const markAllRead = useMarkAllRead();
+  const markRead = useMarkRead();
+  const deleteNotification = useDeleteNotification();
 
-  const deleteOne = async (id) => {
-    await notificationApi.delete(id);
-    setNotifications(prev => prev.filter(n => n._id !== id));
-  };
-
-  const markOne = async (id) => {
-    await notificationApi.markRead(id);
-    setNotifications(prev => prev.map(n => n._id === id ? { ...n, isRead: true } : n));
-    setUnread(prev => Math.max(0, prev - 1));
-  };
+  const markAll = () => markAllRead.mutate(undefined, { onSuccess: () => toast.success('All marked as read') });
+  const deleteOne = (id) => deleteNotification.mutate(id);
+  const markOne = (id) => markRead.mutate(id);
 
   if (loading) return <PageSkeleton />;
 

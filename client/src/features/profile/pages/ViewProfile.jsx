@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { userApi } from '../api';
-import { mentorApi } from '../../mentorship/api';
+import { profileQuery } from '../queries';
 import BookModal from '../../mentorship/components/BookModal';
 import useAuthStore from '../../auth/store';
 import PageSkeleton from '../../../components/ui/PageSkeleton';
@@ -12,8 +12,8 @@ import PageContainer from '../../../components/ui/PageContainer';
 export default function ViewProfile() {
   const { id } = useParams();
   const { user: currentUser } = useAuthStore();
-  const [profile, setProfile] = useState(null);
-  const [loading, setLoading] = useState(true);
+  // Cached per person: a profile you saw before shows at once and refreshes quietly
+  const { data: profile, isPending: loading } = useQuery(profileQuery(id));
   const [bookingMentor, setBookingMentor] = useState(null);
   const navigate = useNavigate();
 
@@ -22,10 +22,6 @@ export default function ViewProfile() {
     const roomId = `${ids[0]}_${ids[1]}`;
     navigate(`/chat/${roomId}`);
   };
-
-  useEffect(() => {
-    userApi.getProfile(id).then(r => setProfile(r.data.user)).finally(() => setLoading(false));
-  }, [id]);
 
   if (loading) return <PageSkeleton />;
   if (!profile) return <PageContainer className="text-center text-slate-500 dark:text-slate-400">User not found.</PageContainer>;

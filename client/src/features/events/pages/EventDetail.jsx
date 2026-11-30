@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { eventApi } from '../api';
 import useAuthStore from '../../auth/store';
@@ -8,44 +8,52 @@ import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 import AvatarImage from '../../../components/ui/AvatarImage';
 import PageContainer from '../../../components/ui/PageContainer';
+import { qk } from '../../../lib/queryKeys';
 
 export default function EventDetail() {
   const { id } = useParams();
   const { user } = useAuthStore();
   const navigate = useNavigate();
-  const [event, setEvent] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [rsvpLoading, setRsvpLoading] = useState(false);
+  const queryClient = useQueryClient();
 
-  useEffect(() => {
-    eventApi.getOne(id)
-      .then(r => setEvent(r.data.event))
-      .finally(() => setLoading(false));
-  }, [id]);
+  // Cached per event: revisiting shows it at once and refreshes it quietly
+  const { data: event, isPending: loading } = useQuery({
+    queryKey: qk.events.detail(id),
+    queryFn: () => eventApi.getOne(id).then(r => r.data.event),
+  });
 
-  const handleRSVP = async () => {
-    setRsvpLoading(true);
-    try {
-      const { data } = await eventApi.rsvp(id);
-      setEvent(prev => ({
+  // RSVP / cancel: update this event now; the lists show attendee counts, so they refetch
+  const rsvpMutation = useMutation({
+    mutationFn: () => eventApi.rsvp(id).then(r => r.data),
+    onSuccess: (data) => {
+      queryClient.setQueryData(qk.events.detail(id), prev => prev && ({
         ...prev,
         attendees: data.attending
           ? [...(prev.attendees || []), { _id: user._id, name: user.name, avatar: user.avatar }]
-          : (prev.attendees || []).filter(a => a._id !== user._id)
+          : (prev.attendees || []).filter(a => a._id !== user._id),
       }));
       toast.success(data.message);
-    } catch (err) {
-      toast.error(err.response?.data?.error || 'RSVP failed');
-    } finally { setRsvpLoading(false); }
-  };
+      queryClient.invalidateQueries({ queryKey: qk.events.all() });
+    },
+    onError: (err) => toast.error(err.response?.data?.error || 'RSVP failed'),
+  });
+  const rsvpLoading = rsvpMutation.isPending;
+  const handleRSVP = () => rsvpMutation.mutate();
 
-  const handleDelete = async () => {
-    if (!window.confirm('Delete this event?')) return;
-    try {
-      await eventApi.delete(id);
+  const deleteMutation = useMutation({
+    mutationFn: () => eventApi.delete(id),
+    onSuccess: () => {
       toast.success('Event deleted');
+      queryClient.removeQueries({ queryKey: qk.events.detail(id) });
+      queryClient.invalidateQueries({ queryKey: qk.events.all() });
+      queryClient.invalidateQueries({ queryKey: qk.me.summary() }); // upcoming events on the dashboard
       navigate('/events');
-    } catch { toast.error('Delete failed'); }
+    },
+    onError: () => toast.error('Delete failed'),
+  });
+  const handleDelete = () => {
+    if (!window.confirm('Delete this event?')) return;
+    deleteMutation.mutate();
   };
 
   if (loading) return <PageSkeleton />;

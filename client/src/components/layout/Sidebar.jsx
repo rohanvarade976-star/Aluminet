@@ -6,6 +6,7 @@ import useSocketStore from '../../features/chat/socketStore';
 import { navGroups } from '../../constants/navItems';
 import AvatarImage from '../ui/AvatarImage';
 import { preloadRoute } from '../../app/routePreload';
+import { prefetchRouteData } from '../../app/routePrefetch';
 
 // Real-time connection status shown under the logo
 const CONNECTION = {
@@ -17,7 +18,9 @@ const CONNECTION = {
 
 function NavItem({ to, icon: Icon, label }) {
   const role = useAuthStore(s => s.user?.role);
-  const warm = () => preloadRoute(to, role); // start downloading the page before it is clicked
+  const userId = useAuthStore(s => s.user?._id);
+  // before the click: start downloading the page's code, and fetch its main data into the cache
+  const warm = () => { preloadRoute(to, role); prefetchRouteData(to, role, userId); };
   return (
     <NavLink
       to={to} end={to === '/dashboard'}

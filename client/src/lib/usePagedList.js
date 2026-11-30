@@ -1,59 +1,78 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useMemo } from 'react';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { queryClient as sharedClient } from './queryClient';
+
+const nextPageOf = (last, all) => (all.length < (last.pages ?? 1) ? all.length + 1 : undefined);
+
+// Fetch the first page into the cache ahead of time (used when a link is hovered). Same key and loader as usePagedList.
+export const prefetchPaged = (queryKey, loadPage) => sharedClient.prefetchInfiniteQuery({
+  queryKey,
+  queryFn: ({ pageParam }) => loadPage(pageParam),
+  initialPageParam: 1,
+  getNextPageParam: nextPageOf,
+  pages: 1,
+});
 
 /**
- * A list that loads one page at a time and grows with "Load more".
+ * A list that loads one page at a time and grows with "Load more", cached by TanStack Query.
  *
- *   const list = usePagedList(async (page) => {
- *     const { data } = await jobsApi.getAll({ page, limit: 20, ...filters });
+ *   const list = usePagedList(qk.jobs.list(filters), async (page) => {
+ *     const { data } = await jobsApi.getAll({ page, limit: 12, ...filters });
  *     return { items: data.jobs, total: data.total, pages: data.pages };
- *   }, [filters]);
+ *   });
  *
- *   list.items        everything loaded so far (setItems edits it, for example after creating or deleting one)
- *   list.loading      the first page is being fetched (also after the deps change)
- *   list.loaded       the first page has arrived at least once
- *   list.loadingMore  a further page is being fetched
- *   list.hasMore      there are more pages on the server
- *   list.loadMore()   fetch and append the next page;  list.reload() starts over from page 1
+ *   list.items        everything loaded so far, across all cached pages
+ *   list.loading      true only while there is NO data yet (first visit): show the skeleton then
+ *   list.loaded       the first page has arrived (from the network or the cache)
+ *   list.refreshing   a quiet background refresh is running (the cached data stays on screen)
+ *   list.loadingMore  a further page is being fetched;  list.hasMore  there are more pages
+ *   list.loadMore()   fetch the next page;  list.reload() refetch;  list.error  the last fetch failed
+ *   list.edit(fn)     change the cached items in place, fn(items) -> items (for optimistic updates)
  *
- * When `deps` change the list starts over from page 1. A slow answer that arrives after a newer request
- * was made is ignored, so quickly changing filters can never show stale results.
+ * The key holds the filters, so each filter combination has its own cache entry. Coming back to a list shows
+ * the cached pages at once and refreshes them in the background.
  */
-export default function usePagedList(loadPage, deps = []) {
-  const [items, setItems] = useState([]);
-  const [total, setTotal] = useState(0);
-  const [hasMore, setHasMore] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [loaded, setLoaded] = useState(false);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const page = useRef(1);
-  const latest = useRef(0);
-  const loader = useRef(loadPage);
-  loader.current = loadPage; // always the newest closure, so filters are never stale
+export default function usePagedList(queryKey, loadPage, { enabled = true } = {}) {
+  const queryClient = useQueryClient();
+  const query = useInfiniteQuery({
+    queryKey,
+    queryFn: ({ pageParam }) => loadPage(pageParam),
+    initialPageParam: 1,
+    getNextPageParam: nextPageOf,
+    enabled,
+  });
 
-  const fetchPage = useCallback(async (p, append) => {
-    const id = ++latest.current;
-    if (append) setLoadingMore(true); else setLoading(true);
-    try {
-      const result = await loader.current(p);
-      if (id !== latest.current) return;
-      page.current = p;
-      // appending skips anything already shown (an item added locally would otherwise appear twice)
-      setItems((prev) => (append ? [...prev, ...result.items.filter((it) => !prev.some((x) => x._id === it._id))] : result.items));
-      setTotal(result.total ?? 0);
-      setHasMore(p < (result.pages ?? 1));
-    } catch {
-      /* keep what is already on screen; the user can try again */
-    } finally {
-      if (id === latest.current) { setLoading(false); setLoadingMore(false); setLoaded(true); }
-    }
-  }, []);
+  const items = useMemo(() => {
+    const seen = new Set();
+    // a page shifted by a new item on the server could repeat one: show each only once
+    return (query.data?.pages || []).flatMap((p) => p.items).filter((it) => {
+      if (it?._id === undefined) return true;
+      if (seen.has(it._id)) return false;
+      seen.add(it._id);
+      return true;
+    });
+  }, [query.data]);
 
+  const keyText = JSON.stringify(queryKey);
+  const edit = useCallback((fn) => {
+    queryClient.setQueryData(queryKey, (data) => data && ({
+      ...data,
+      pages: data.pages.map((p) => ({ ...p, items: fn(p.items) })),
+    }));
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { fetchPage(1, false); }, deps);
+  }, [queryClient, keyText]);
 
   return {
-    items, setItems, total, hasMore, loading, loaded, loadingMore,
-    loadMore: () => fetchPage(page.current + 1, true),
-    reload: () => fetchPage(1, false),
+    items,
+    total: query.data?.pages?.[0]?.total ?? 0,
+    hasMore: !!query.hasNextPage,
+    loading: query.isPending,
+    loaded: !query.isPending,
+    refreshing: query.isFetching && !query.isPending && !query.isFetchingNextPage,
+    loadingMore: query.isFetchingNextPage,
+    error: query.isError,
+    loadMore: () => query.fetchNextPage(),
+    reload: () => query.refetch(),
+    edit,
   };
 }

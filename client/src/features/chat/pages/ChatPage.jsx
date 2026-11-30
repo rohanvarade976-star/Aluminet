@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useState, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState, useRef } from 'react';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useParams, useNavigate } from 'react-router-dom';
-import { chatApi } from '../api';
-import { userApi } from '../../profile/api';
+import { messagesOptions, roomsQuery } from '../queries';
+import { profileQuery } from '../../profile/queries';
 import useAuthStore from '../../auth/store';
 import useSocketStore from '../socketStore';
 import { Send, Search, MessageSquare, Hash, Trash2, Check, CheckCheck } from 'lucide-react';
@@ -16,100 +17,66 @@ export default function ChatPage() {
   const { user } = useAuthStore();
   const { socket, joinRoom, leaveRoom, sendMessage, sendTyping, onlineUsers, deleteMessage, markMessagesRead } = useSocketStore();
   const [activeRoom, setActiveRoom] = useState(roomParam || '');
-  const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [roomsLoaded, setRoomsLoaded] = useState(false);
   const [typingUsers, setTypingUsers] = useState([]);
-  const [myRooms, setMyRooms] = useState([]);
-  const [activePrivateUser, setActivePrivateUser] = useState(null);
   const messagesContainerRef = useRef(null);
   const typingTimer = useRef(null);
-  // Older history is loaded when the user scrolls to the top (a cursor: the id of the oldest message shown)
-  const [hasMore, setHasMore] = useState(false);
-  const [nextBefore, setNextBefore] = useState(null);
-  const [loadingOlder, setLoadingOlder] = useState(false);
   const scrollAnchor = useRef(null); // where the view was just before older messages were added
   const roomRef = useRef(activeRoom);
   roomRef.current = activeRoom;
 
-  // The room list: fetched once when the page opens, not every time you switch room
+  // The room list: cached, so it is there at once when you come back. New messages move rooms to the top (socketCache.js).
+  const roomsQ = useQuery(roomsQuery());
+  const myRooms = useMemo(() => roomsQ.data || [], [roomsQ.data]);
+  const roomsLoaded = !roomsQ.isPending;
+  // Auto-select the first room if none was specified
   useEffect(() => {
-    chatApi.getRooms().then(r => {
-      const fetchedRooms = r.data.rooms || [];
-      setMyRooms(fetchedRooms);
-      // Auto-select first room if no active room is specified and rooms exist
-      if (!roomRef.current && fetchedRooms.length > 0) {
-        setActiveRoom(fetchedRooms[0]._id);
-      }
-    }).catch(e => console.error(e)).finally(() => setRoomsLoaded(true));
-  }, []);
+    if (!roomRef.current && myRooms.length > 0) setActiveRoom(myRooms[0]._id);
+  }, [myRooms]);
 
-  // Load messages for room
+  // The open conversation: history is cached per room (shown at once on a revisit, refreshed quietly). New messages
+  // arrive through the socket and are appended to this cache; older pages are fetched with the cursor.
+  const historyQ = useInfiniteQuery({ ...messagesOptions(activeRoom), enabled: !!activeRoom });
+  const loading = !!activeRoom && historyQ.isPending;
+  const hasMore = !!historyQ.hasNextPage;
+  const loadingOlder = historyQ.isFetchingNextPage;
+  const messages = useMemo(() => {
+    const seen = new Set();
+    // pages[0] is the newest page; show them oldest to newest
+    return [...(historyQ.data?.pages || [])].reverse().flatMap(p => p.messages).filter(m => !seen.has(m._id) && seen.add(m._id));
+  }, [historyQ.data]);
+
+  // The person on the other end of a private room (for the header, when the room list does not have them yet)
+  const otherId = activeRoom.includes('_') ? activeRoom.split('_').find(id => id !== user?._id) : null;
+  const otherQ = useQuery({ ...profileQuery(otherId), enabled: !!otherId });
+  const activePrivateUser = otherQ.data || null;
+
+  // Join the room (the server only sends its messages to joined rooms) and tell the other side we read it
   useEffect(() => {
-    setLoading(true);
-    setHasMore(false);
-    setNextBefore(null);
-    chatApi.getMessages(activeRoom)
-      .then(r => {
-        setMessages(r.data.messages || []);
-        setHasMore(!!r.data.hasMore);
-        setNextBefore(r.data.nextBefore || null);
-        markMessagesRead(activeRoom);
-      })
-      .finally(() => setLoading(false));
-
+    if (!activeRoom) return undefined;
     joinRoom(activeRoom);
+    markMessagesRead(activeRoom);
     navigate(`/chat/${activeRoom}`, { replace: true });
-
-    if (activeRoom.includes('_')) {
-      const otherId = activeRoom.split('_').find(id => id !== user?._id);
-      if (otherId) {
-        userApi.getProfile(otherId).then(r => setActivePrivateUser(r.data.user)).catch(() => {});
-      }
-    } else {
-      setActivePrivateUser(null);
-    }
-
-    if (!activeRoom) return;
     return () => leaveRoom(activeRoom);
-  }, [activeRoom, user]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeRoom]);
 
-  // Socket listeners
+  // Typing indicators are not cached data: they live only here. A new message while the window is focused counts as read.
   useEffect(() => {
-    if (!socket) return;
-    const onMsg = (msg) => {
-      setMessages(prev => [...prev, msg]);
-      if (document.hasFocus()) {
-        markMessagesRead(activeRoom);
-      }
-    };
+    if (!socket) return undefined;
+    const onMsg = () => { if (document.hasFocus()) markMessagesRead(roomRef.current); };
     const onTyping = ({ user: u, isTyping }) => {
       setTypingUsers(prev => isTyping
         ? prev.includes(u.name) ? prev : [...prev, u.name]
         : prev.filter(n => n !== u.name));
     };
-    const onMsgDeleted = ({ messageId, content }) => {
-      setMessages(prev => prev.map(m => m._id === messageId ? { ...m, isDeleted: true, content } : m));
-    };
-    const onMsgsRead = ({ room, readerId }) => {
-      if (room === activeRoom) {
-        setMessages(prev => prev.map(m => m.sender?._id === user?._id && !m.readBy?.includes(readerId) 
-          ? { ...m, readBy: [...(m.readBy || []), readerId] } 
-          : m));
-      }
-    };
-    
     socket.on('new_message', onMsg);
     socket.on('user_typing', onTyping);
-    socket.on('message_deleted', onMsgDeleted);
-    socket.on('messages_read', onMsgsRead);
-    return () => { 
-      socket.off('new_message', onMsg); 
-      socket.off('user_typing', onTyping); 
-      socket.off('message_deleted', onMsgDeleted);
-      socket.off('messages_read', onMsgsRead);
+    return () => {
+      socket.off('new_message', onMsg);
+      socket.off('user_typing', onTyping);
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [socket]);
 
   // Keeps the view in the right place when the messages change: at the bottom for new messages, and
@@ -125,24 +92,11 @@ export default function ChatPage() {
     }
   }, [messages]);
 
-  const loadOlder = async () => {
-    if (!hasMore || loadingOlder || !nextBefore || !activeRoom) return;
-    const room = activeRoom;
-    setLoadingOlder(true);
-    try {
-      const r = await chatApi.getMessages(room, { before: nextBefore });
-      if (room !== roomRef.current) return; // the user switched conversation meanwhile
-      const el = messagesContainerRef.current;
-      scrollAnchor.current = el ? { height: el.scrollHeight, top: el.scrollTop } : null;
-      const older = r.data.messages || [];
-      setMessages(prev => [...older.filter(o => !prev.some(m => m._id === o._id)), ...prev]);
-      setHasMore(!!r.data.hasMore);
-      setNextBefore(r.data.nextBefore || null);
-    } catch {
-      /* the next scroll to the top tries again */
-    } finally {
-      setLoadingOlder(false);
-    }
+  const loadOlder = () => {
+    if (!hasMore || loadingOlder || !activeRoom) return;
+    const el = messagesContainerRef.current;
+    scrollAnchor.current = el ? { height: el.scrollHeight, top: el.scrollTop } : null;
+    historyQ.fetchNextPage();
   };
 
   const handleSend = (e) => {

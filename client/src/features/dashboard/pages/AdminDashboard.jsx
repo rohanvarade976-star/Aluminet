@@ -1,5 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { adminApi } from '../api';
+import { adminStatsQuery, adminUsersArgs, fraudLogsQuery } from '../queries';
+import { qk } from '../../../lib/queryKeys';
 import StatCard from '../../../components/ui/StatCard';
 import PageHeader from '../../../components/ui/PageHeader';
 import PageSkeleton from '../../../components/ui/PageSkeleton';
@@ -27,27 +30,43 @@ const STATUS_META = [
 ];
 
 export default function AdminDashboard() {
-  const [data, setData] = useState(null);
-  const [fraudLogs, setFraudLogs] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
   const [activityTab, setActivityTab] = useState('newUsers');
   const { theme } = useThemeStore();
   const isDark = theme === 'dark';
 
   // Recent users: 8 at a time, with "Load more"
-  const usersList = usePagedList(async (page) => {
-    const { data } = await adminApi.getUsers({ page, limit: 8 });
-    return { items: data.users || [], total: data.total, pages: data.pages };
-  }, []);
+  const usersList = usePagedList(...adminUsersArgs());
   const users = usersList.items;
-  const setUsers = usersList.setItems;
 
-  useEffect(() => {
-    Promise.all([
-      adminApi.getStats().then(r => setData(r.data)),
-      adminApi.getFraudLogs().then(r => setFraudLogs(r.data.logs || [])),
-    ]).finally(() => setLoading(false));
-  }, []);
+  // Cached: the page shows the last numbers at once and refreshes them quietly
+  const statsQ = useQuery(adminStatsQuery());
+  const fraudQ = useQuery(fraudLogsQuery());
+  const data = statsQ.data;
+  const fraudLogs = fraudQ.data || [];
+  const loading = statsQ.isPending || fraudQ.isPending;
+
+  // Activating / deactivating a user changes the user lists and the totals
+  const toggleUser = useMutation({
+    mutationFn: ({ userId, isActive }) => adminApi.updateUser(userId, { isActive: !isActive }),
+    onSuccess: (_res, { userId, isActive }) => {
+      usersList.edit(items => items.map(u => u._id === userId ? { ...u, isActive: !isActive } : u));
+      queryClient.invalidateQueries({ queryKey: qk.admin.all() });
+      toast.success('User updated');
+    },
+    onError: () => toast.error('Failed'),
+  });
+
+  // Resolving a fraud alert clears it from the list and from the "Fraud Alerts" total
+  const resolveFraud = useMutation({
+    mutationFn: (logId) => adminApi.resolveFraud(logId),
+    onSuccess: (_res, logId) => {
+      queryClient.setQueryData(qk.admin.fraud(), logs => (logs || []).filter(l => l._id !== logId));
+      queryClient.invalidateQueries({ queryKey: qk.admin.stats() });
+      toast.success('Resolved');
+    },
+    onError: () => toast.error('Failed'),
+  });
 
   if (loading || !usersList.loaded) return <PageSkeleton />;
 
@@ -70,21 +89,8 @@ export default function AdminDashboard() {
     ? { background: '#1e293b', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', fontSize: 13, color: '#f8fafc' }
     : { background: '#fff', border: '1px solid #e2e8f0', borderRadius: '12px', fontSize: 13 };
 
-  const handleToggle = async (userId, isActive) => {
-    try {
-      await adminApi.updateUser(userId, { isActive: !isActive });
-      setUsers(prev => prev.map(u => u._id === userId ? { ...u, isActive: !isActive } : u));
-      toast.success('User updated');
-    } catch { toast.error('Failed'); }
-  };
-
-  const handleResolveFraud = async (logId) => {
-    try {
-      await adminApi.resolveFraud(logId);
-      setFraudLogs(prev => prev.filter(l => l._id !== logId));
-      toast.success('Resolved');
-    } catch { toast.error('Failed'); }
-  };
+  const handleToggle = (userId, isActive) => toggleUser.mutate({ userId, isActive });
+  const handleResolveFraud = (logId) => resolveFraud.mutate(logId);
 
   return (
     <PageContainer>

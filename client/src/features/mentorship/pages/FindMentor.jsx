@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { mentorApi } from '../api';
+import { matchesQuery, mentorsListArgs } from '../queries';
 import BookModal from '../components/BookModal';
 import { Star, Search, Sparkles, MapPin, Briefcase, BookOpen, Users } from 'lucide-react';
-import toast from 'react-hot-toast';
 import AvatarImage from '../../../components/ui/AvatarImage';
 import PageContainer from '../../../components/ui/PageContainer';
 import PageHeader from '../../../components/ui/PageHeader';
+import LoadMore from '../../../components/ui/LoadMore';
+import usePagedList from '../../../lib/usePagedList';
 
 function MentorCard({ mentor, matchScore, commonSkills, onBook }) {
   return (
@@ -58,18 +60,15 @@ function MentorCard({ mentor, matchScore, commonSkills, onBook }) {
 
 export default function FindMentor() {
   const [tab, setTab] = useState('ai');
-  const [matches, setMatches] = useState([]);
-  const [allMentors, setAllMentors] = useState([]);
   const [search, setSearch] = useState('');
-  const [loading, setLoading] = useState(true);
   const [bookingMentor, setBookingMentor] = useState(null);
 
-  useEffect(() => {
-    Promise.all([
-      mentorApi.getMatches().then(r => setMatches((r.data.matches || []).filter(m => m.matchScore >= 60))).catch(() => {}),
-      mentorApi.getAll().then(r => setAllMentors(r.data.mentors || [])).catch(() => {}),
-    ]).finally(() => setLoading(false));
-  }, []);
+  // Both tabs are cached queries, each with its own loading state; the "All" tab loads 12 at a time
+  const matchesQ = useQuery(matchesQuery());
+  const mentorsList = usePagedList(...mentorsListArgs());
+  const matches = matchesQ.data || [];
+  const allMentors = mentorsList.items;
+  const loading = tab === 'ai' ? matchesQ.isPending : mentorsList.loading;
 
   const filtered = allMentors.filter(m =>
     !search ||
@@ -86,11 +85,11 @@ export default function FindMentor() {
       <div className="flex gap-2 mb-6 bg-slate-100 p-1 rounded-xl w-fit dark:bg-slate-800">
         <button onClick={() => setTab('ai')}
           className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${tab === 'ai' ? 'bg-white shadow-card text-primary-700 dark:bg-slate-900 dark:text-primary-300' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-white'}`}>
-          <Sparkles className="w-4 h-4" /> AI Matches {!loading && matches.length > 0 && `(${matches.length})`}
+          <Sparkles className="w-4 h-4" /> AI Matches {!matchesQ.isPending && matches.length > 0 && `(${matches.length})`}
         </button>
         <button onClick={() => setTab('all')}
           className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${tab === 'all' ? 'bg-white shadow-card text-primary-700 dark:bg-slate-900 dark:text-primary-300' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-white'}`}>
-          <BookOpen className="w-4 h-4" /> All Alumni{!loading && ` (${allMentors.length})`}
+          <BookOpen className="w-4 h-4" /> All Alumni{!mentorsList.loading && ` (${mentorsList.total})`}
         </button>
       </div>
 
@@ -132,6 +131,11 @@ export default function FindMentor() {
             <div className="col-span-full text-center py-12 text-slate-400">
               <Search className="w-10 h-10 mx-auto mb-3 text-slate-300" />
               <p>No alumni found for &quot;{search}&quot;</p>
+            </div>
+          )}
+          {mentorsList.hasMore && (
+            <div className="col-span-full">
+              <LoadMore onClick={mentorsList.loadMore} loading={mentorsList.loadingMore} shown={allMentors.length} total={mentorsList.total} />
             </div>
           )}
         </div>

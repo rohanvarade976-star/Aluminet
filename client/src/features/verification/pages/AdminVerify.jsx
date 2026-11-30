@@ -1,6 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle, XCircle, Eye, Shield, Clock, FileText, Users } from 'lucide-react';
 import { verificationApi } from '../api';
+import { verificationsQuery } from '../queries';
+import { qk } from '../../../lib/queryKeys';
 import PageHeader from '../../../components/ui/PageHeader';
 import TabBar from '../../../components/ui/TabBar';
 import toast from 'react-hot-toast';
@@ -27,21 +30,26 @@ async function openDocument(verifId, field) {
 }
 
 function ReviewModal({ verif, onClose, onDone }) {
+  const queryClient = useQueryClient();
   const [status, setStatus] = useState('approved');
   const [note, setNote] = useState('');
-  const [loading, setLoading] = useState(false);
-  const submit = async () => {
-    setLoading(true);
-    try {
-      await verificationApi.review(verif._id, { status, reviewNote: note });
+
+  // Approving or rejecting changes the queue (all three tabs), the "pending verifications" number, the person's
+  // verified badge on their profile, and who can be a mentor (matches and the alumni lists)
+  const review = useMutation({
+    mutationFn: () => verificationApi.review(verif._id, { status, reviewNote: note }),
+    onSuccess: () => {
       toast.success(`Request ${status}`);
+      queryClient.invalidateQueries({ queryKey: [...qk.admin.all(), 'verifications'] });
+      queryClient.invalidateQueries({ queryKey: qk.admin.stats() });
+      queryClient.invalidateQueries({ queryKey: qk.users.all() });
+      queryClient.invalidateQueries({ queryKey: qk.mentors.all() });
       onDone();
-    } catch {
-      toast.error('Failed');
-    } finally {
-      setLoading(false);
-    }
-  };
+    },
+    onError: () => toast.error('Failed'),
+  });
+  const loading = review.isPending;
+  const submit = () => review.mutate();
   return (
     <div className="modal-overlay">
       <div className="modal-panel max-w-md w-full">
@@ -105,19 +113,13 @@ function ReviewModal({ verif, onClose, onDone }) {
 }
 
 export default function AdminVerify() {
-  const [verifs, setVerifs] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState('pending');
   const [selected, setSelected] = useState(null);
 
-  const fetch = (s) => {
-    setLoading(true);
-    verificationApi.getAll(s)
-      .then(r => setVerifs(r.data.verifs || []))
-      .finally(() => setLoading(false));
-  };
-
-  useEffect(() => { fetch(tab); }, [tab]);
+  // Cached per tab: switching back to a tab you saw shows it at once and refreshes it quietly
+  const queue = useQuery(verificationsQuery(tab));
+  const verifs = queue.data?.verifs || [];
+  const loading = queue.isPending;
 
   const tabs = [
     { key: 'pending', label: 'Pending', icon: Clock },
@@ -188,7 +190,7 @@ export default function AdminVerify() {
         <ReviewModal
           verif={selected}
           onClose={() => setSelected(null)}
-          onDone={() => { setSelected(null); fetch(tab); }}
+          onDone={() => setSelected(null)}
         />
       )}
     </PageContainer>

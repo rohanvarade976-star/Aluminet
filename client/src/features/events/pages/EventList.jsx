@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { eventApi } from '../api';
 import useAuthStore from '../../auth/store';
 import PageSkeleton from '../../../components/ui/PageSkeleton';
 import LoadMore from '../../../components/ui/LoadMore';
 import usePagedList from '../../../lib/usePagedList';
+import { eventsListArgs } from '../queries';
 import { Calendar, Clock, Users, Plus, Search, Video, ExternalLink } from 'lucide-react';
 import { format } from 'date-fns';
 import AvatarImage from '../../../components/ui/AvatarImage';
@@ -24,10 +24,8 @@ export default function EventList() {
   const [filter, setFilter] = useState('all');
 
   // The type filter is applied on the server, so "Load more" always continues the filtered list
-  const list = usePagedList(async (page) => {
-    const { data } = await eventApi.getAll({ page, limit: 20, type: filter !== 'all' ? filter : undefined });
-    return { items: data.events || [], total: data.total, pages: data.pages };
-  }, [filter]);
+  const type = filter !== 'all' ? filter : undefined;
+  const list = usePagedList(...eventsListArgs({ type }));
 
   if (!list.loaded) return <PageSkeleton />;
 

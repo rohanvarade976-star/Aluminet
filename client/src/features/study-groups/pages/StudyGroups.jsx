@@ -1,15 +1,21 @@
 import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { studyGroupApi } from '../api';
+import { myStudyGroupsQuery, studyGroupsListArgs } from '../queries';
 import useAuthStore from '../../auth/store';
 import useSocketStore from '../../chat/socketStore';
 import PageSkeleton from '../../../components/ui/PageSkeleton';
+import LoadMore from '../../../components/ui/LoadMore';
+import usePagedList from '../../../lib/usePagedList';
+import { qk } from '../../../lib/queryKeys';
 import { Users, Search, Plus, BookOpen, Send, X, Hash, Lock, Globe } from 'lucide-react';
 import toast from 'react-hot-toast';
 import AvatarImage from '../../../components/ui/AvatarImage';
 import PageContainer from '../../../components/ui/PageContainer';
 import PageHeader from '../../../components/ui/PageHeader';
 
-function CreateGroupModal({ onClose, onCreated }) {
+function CreateGroupModal({ onClose }) {
+  const queryClient = useQueryClient();
   const [form, setForm] = useState({ name:'', description:'', subject:'', maxMembers:10, schedule:'', meetLink:'', tags:'', department:'', isPublic:true });
   const [loading, setLoading] = useState(false);
   const f = k => e => setForm(p => ({ ...p, [k]: e.target.value }));
@@ -19,9 +25,10 @@ function CreateGroupModal({ onClose, onCreated }) {
     setLoading(true);
     try {
       const payload = { ...form, tags: form.tags.split(',').map(t => t.trim()).filter(Boolean), maxMembers: Number(form.maxMembers) };
-      const { data } = await studyGroupApi.create(payload);
+      await studyGroupApi.create(payload);
       toast.success('Study group created!');
-      onCreated(data.group);
+      // a new group is in Discover and in My Groups (the creator is its first member)
+      queryClient.invalidateQueries({ queryKey: qk.studyGroups.all() });
       onClose();
     } catch (err) { toast.error(err.response?.data?.error || 'Failed'); }
     finally { setLoading(false); }
@@ -70,7 +77,7 @@ function GroupChat({ group, onClose }) {
   const { socket } = useSocketStore();
   const [messages, setMessages] = useState(group.messages || []);
   const [input, setInput] = useState('');
-  const [sending, setSending] = useState(false);
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     if (!socket) return;
@@ -84,16 +91,17 @@ function GroupChat({ group, onClose }) {
     };
   }, [socket, group._id]);
 
-  const send = async () => {
-    if (!input.trim()) return;
-    setSending(true);
-    try {
-      const { data } = await studyGroupApi.sendMessage(group._id, input.trim());
+  const sendMutation = useMutation({
+    mutationFn: (text) => studyGroupApi.sendMessage(group._id, text).then(r => r.data),
+    onSuccess: (data) => {
       setMessages(prev => [...prev, { ...data.message, sender: { _id: user._id, name: user.name, avatar: user.avatar } }]);
       setInput('');
-    } catch { toast.error('Failed to send'); }
-    finally { setSending(false); }
-  };
+      queryClient.invalidateQueries({ queryKey: qk.studyGroups.detail(group._id) }); // the cached group has the messages
+    },
+    onError: () => toast.error('Failed to send'),
+  });
+  const sending = sendMutation.isPending;
+  const send = () => { if (input.trim()) sendMutation.mutate(input.trim()); };
 
   return (
     <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-end justify-end z-50 p-4">
@@ -136,33 +144,39 @@ function GroupChat({ group, onClose }) {
 
 export default function StudyGroups() {
   const { user } = useAuthStore();
-  const [groups, setGroups] = useState([]);
-  const [myGroups, setMyGroups] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
   const [tab, setTab] = useState('discover');
   const [search, setSearch] = useState('');
   const [showCreate, setShowCreate] = useState(false);
   const [chatGroup, setChatGroup] = useState(null);
 
-  useEffect(() => {
-    Promise.all([
-      studyGroupApi.getAll().then(r => setGroups(r.data.groups || [])),
-      studyGroupApi.getMine().then(r => setMyGroups(r.data.groups || [])),
-    ]).finally(() => setLoading(false));
-  }, []);
+  // Discover is a cached list (12 at a time); My Groups is a cached query. Each shows the skeleton only on a first visit.
+  const discover = usePagedList(...studyGroupsListArgs());
+  const mineQ = useQuery(myStudyGroupsQuery());
+  const groups = discover.items;
+  const myGroups = mineQ.data || [];
+  const loading = tab === 'discover' ? discover.loading : mineQ.isPending;
 
-  const handleJoin = async (id) => {
-    const { data } = await studyGroupApi.join(id);
-    toast.success(data.message);
-    const refresh = await studyGroupApi.getAll();
-    setGroups(refresh.data.groups || []);
-    const myRefresh = await studyGroupApi.getMine();
-    setMyGroups(myRefresh.data.groups || []);
-  };
+  // Join / leave changes both lists (and the member counts), so both refetch
+  const joinMutation = useMutation({
+    mutationFn: (id) => studyGroupApi.join(id).then(r => r.data),
+    onSuccess: (data) => {
+      toast.success(data.message);
+      queryClient.invalidateQueries({ queryKey: qk.studyGroups.all() });
+    },
+    onError: (err) => toast.error(err.response?.data?.error || 'Failed'),
+  });
+  const handleJoin = (id) => joinMutation.mutate(id);
 
   const openChat = async (group) => {
-    const { data } = await studyGroupApi.getOne(group._id);
-    setChatGroup(data.group);
+    try {
+      const fresh = await queryClient.fetchQuery({
+        queryKey: qk.studyGroups.detail(group._id),
+        queryFn: () => studyGroupApi.getOne(group._id).then(r => r.data.group),
+        staleTime: 0, // opening a chat always wants the latest messages
+      });
+      setChatGroup(fresh);
+    } catch { toast.error('Could not open the chat'); }
   };
 
   const filtered = groups.filter(g =>
@@ -184,7 +198,7 @@ export default function StudyGroups() {
         {['discover','mine'].map(t => (
           <button key={t} onClick={() => setTab(t)}
             className={`px-4 py-2 rounded-xl text-sm font-semibold capitalize transition-all border ${tab === t ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300 dark:bg-slate-900 dark:text-slate-400 dark:border-slate-700 dark:hover:border-slate-600'}`}>
-            {t === 'discover' ? `Discover (${groups.length})` : `My Groups (${myGroups.length})`}
+            {t === 'discover' ? `Discover${discover.loading ? '' : ` (${discover.total})`}` : `My Groups${mineQ.isPending ? '' : ` (${myGroups.length})`}`}
           </button>
         ))}
       </div>
@@ -249,10 +263,15 @@ export default function StudyGroups() {
               </div>
             );
           })}
+          {tab === 'discover' && discover.hasMore && (
+            <div className="col-span-full">
+              <LoadMore onClick={discover.loadMore} loading={discover.loadingMore} shown={groups.length} total={discover.total} />
+            </div>
+          )}
         </div>
       )}
 
-      {showCreate && <CreateGroupModal onClose={() => setShowCreate(false)} onCreated={g => { setGroups(prev => [g, ...prev]); setMyGroups(prev => [g, ...prev]); }} />}
+      {showCreate && <CreateGroupModal onClose={() => setShowCreate(false)} />}
       {chatGroup && <GroupChat group={chatGroup} onClose={() => setChatGroup(null)} />}
     </PageContainer>
   );

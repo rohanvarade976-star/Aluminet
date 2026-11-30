@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { achievementApi } from '../api';
+import { useQuery } from '@tanstack/react-query';
+import { leaderboardQuery, myAchievementsQuery } from '../queries';
 import useAuthStore from '../../auth/store';
 import { Trophy, Star, TrendingUp, Zap, Target, Medal, Crown } from 'lucide-react';
 import AvatarImage from '../../../components/ui/AvatarImage';
@@ -27,22 +27,12 @@ const ALL_ACHIEVEMENTS = [
 
 export default function AchievementsPage() {
   const { user } = useAuthStore();
-  const [leaderboard, setLeaderboard] = useState([]);
-  const [myAchievements, setMyAchievements] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    achievementApi.getLeaderboard()
-      .then(r => setLeaderboard(r.data.leaderboard || []))
-      .catch(() => {})
-      .finally(() => setLoading(false));
-
-    if (user?._id) {
-      achievementApi.getUserAchievements(user._id)
-        .then(r => setMyAchievements(r.data.achievements || []))
-        .catch(() => {});
-    }
-  }, [user?._id]);
+  // Both are cached: the page shows the last leaderboard and badges at once and refreshes them quietly
+  const boardQ = useQuery(leaderboardQuery());
+  const mineQ = useQuery({ ...myAchievementsQuery(user?._id), enabled: !!user?._id });
+  const leaderboard = boardQ.data?.leaderboard || [];
+  const myAchievements = mineQ.data?.achievements || [];
+  const loading = boardQ.isPending;
 
   const userStats = calculateLevel(user?.points || 0);
   const progressPercent = Math.min(100, ((user?.points || 0) / userStats.next) * 100);

@@ -1,6 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle, Upload, Clock, XCircle, Shield, AlertTriangle, FileCheck } from 'lucide-react';
 import { verificationApi } from '../api';
+import { myVerificationQuery } from '../queries';
+import { qk } from '../../../lib/queryKeys';
 import useAuthStore from '../../auth/store';
 import toast from 'react-hot-toast';
 import PageContainer from '../../../components/ui/PageContainer';
@@ -8,24 +11,32 @@ import PageHeader from '../../../components/ui/PageHeader';
 
 export default function VerifyMe() {
   const { user } = useAuthStore();
-  const [verif, setVerif] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
+  const queryClient = useQueryClient();
   const [files, setFiles] = useState({});
 
-  useEffect(() => { verificationApi.getMyStatus().then(r=>setVerif(r.data.verif)).finally(()=>setLoading(false)); }, []);
+  // Cached: your status shows at once on a revisit and refreshes quietly
+  const statusQ = useQuery(myVerificationQuery());
+  const verif = statusQ.data || null;
+  const loading = statusQ.isPending;
 
-  const handleSubmit = async (e) => {
+  // Submitting puts you in the admin queue, so the admin lists and the pending count refetch
+  const submit = useMutation({
+    mutationFn: (form) => verificationApi.submit(form).then(r => r.data),
+    onSuccess: (data) => {
+      queryClient.setQueryData(qk.verification.mine(), data.verif);
+      queryClient.invalidateQueries({ queryKey: [...qk.admin.all(), 'verifications'] });
+      queryClient.invalidateQueries({ queryKey: qk.admin.stats() });
+      toast.success('Documents submitted! Admin will review within 24-48 hours.');
+    },
+    onError: (err) => toast.error(err.response?.data?.error || 'Submission failed'),
+  });
+  const submitting = submit.isPending;
+
+  const handleSubmit = (e) => {
     e.preventDefault();
-    setSubmitting(true);
     const form = new FormData();
     Object.entries(files).forEach(([k,v]) => form.append(k,v));
-    try {
-      const { data } = await verificationApi.submit(form);
-      setVerif(data.verif);
-      toast.success('Documents submitted! Admin will review within 24-48 hours.');
-    } catch (err) { toast.error(err.response?.data?.error || 'Submission failed'); }
-    finally { setSubmitting(false); }
+    submit.mutate(form);
   };
 
   const FileUpload = ({ name, label, required }) => (
