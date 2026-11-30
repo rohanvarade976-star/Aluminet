@@ -7,9 +7,9 @@ const { PUBLIC_USER_SELECT, FULL_USER_SELECT, OWNER_USER_SELECT } = require('./u
 const ApiError = require('../../utils/ApiError');
 const JobPosting = require('../jobs/jobs.model');
 const { awardAchievement } = require('../achievements/achievements.service');
-// Not modules yet: mentor sessions, the matching engine and avatar storage
-const MentorSession = require('../../models/MentorSession');
-const { findMatchesForStudent } = require('../../services/matchingEngine');
+// Avatar storage is shared infrastructure, not a module
+const MentorSession = require('../mentorship/mentorship.model');
+const { findMatchesForStudent } = require('../mentorship/matching.engine');
 const { saveAvatar, deleteAvatar, detectImageType } = require('../../services/storage');
 
 // What a user may change on their own profile (never email, role or password)

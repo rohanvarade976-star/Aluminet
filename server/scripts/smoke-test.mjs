@@ -86,6 +86,16 @@ const sess = await call('GET', '/api/mentors/sessions', tok.student, undefined, 
 await call('GET', '/api/mentors/sessions', tok.alumni, undefined, 'mentors sessions (alumni)');
 await call('PUT', '/api/mentors/sessions/000000000000000000000000', tok.student, { notes: 'x' }, 'mentors update session (unknown id)');
 
+// ── mentorship: validation (nothing here is accepted, so nothing is written) ──
+const soon = new Date(Date.now() + 3 * 86400000).toISOString();
+await call('PUT', '/api/mentors/sessions/not-an-id', tok.student, { notes: 'x' }, 'mentors update session (bad id)');
+await call('POST', '/api/mentors/sessions', tok.student, { mentorId: me.alumni._id, scheduledAt: soon }, 'mentors book (missing title -> 400)');
+await call('POST', '/api/mentors/sessions', tok.student, { mentorId: 'not-an-id', title: 'T', scheduledAt: soon }, 'mentors book (bad mentor id -> 400)');
+await call('POST', '/api/mentors/sessions', tok.student, { mentorId: me.alumni._id, title: 'T', scheduledAt: 'whenever' }, 'mentors book (bad date -> 400)');
+await call('POST', '/api/mentors/sessions', tok.student, { mentorId: me.alumni._id, title: 'T', scheduledAt: soon, duration: 5 }, 'mentors book (duration 5 -> 400)');
+await call('POST', '/api/mentors/sessions', tok.student, { mentorId: '000000000000000000000000', title: 'T', scheduledAt: soon }, 'mentors book (unknown mentor -> 404)');
+await call('POST', '/api/mentors/sessions', tok.alumni, { mentorId: me.alumni._id, title: 'T', scheduledAt: soon }, 'mentors book (alumni -> 403)');
+
 // ── jobs ──
 const jobs = await call('GET', '/api/jobs', tok.student, undefined, 'jobs list');
 const jobId = jobs.data?.jobs?.[0]?._id;
@@ -261,6 +271,23 @@ if (WRITE) {
   await call('POST', `/api/study-groups/${grpId}/messages`, tok.alumni, { content: '' }, 'study-groups message (empty -> 400) [write]');
   await call('GET', `/api/study-groups/${grpId}`, tok.student, undefined, 'study-groups detail [write]');
   await call('POST', `/api/study-groups/${grpId}/join`, tok.alumni, undefined, 'study-groups leave (alumni) [write]');
+
+  // mentorship: book -> rules -> confirm -> cancel
+  const booked = await call('POST', '/api/mentors/sessions', tok.student, { mentorId: me.alumni._id, title: 'Smoke Test Session', description: 'created by smoke test', scheduledAt: soon, duration: 45 }, 'mentors book (student) [write]');
+  const sid = booked.data?.session?._id;
+  rec('mentors book: duration saved, status pending [write]', booked.data?.session?.duration === 45 && booked.data?.session?.status === 'pending');
+  await call('PUT', `/api/mentors/sessions/${sid}`, tok.admin, { notes: 'x' }, 'mentors update session (non-participant -> 403) [write]');
+  await call('PUT', `/api/mentors/sessions/${sid}`, tok.student, { meetLink: 'https://meet.example/x' }, 'mentors update session (mentee sets link -> 403) [write]');
+  await call('PUT', `/api/mentors/sessions/${sid}`, tok.alumni, { status: 'bogus' }, 'mentors update session (invalid status -> 400) [write]');
+  await call('PUT', `/api/mentors/sessions/${sid}`, tok.student, { rating: 5 }, 'mentors rate before completion (-> 400) [write]');
+  await call('PUT', `/api/mentors/sessions/${sid}`, tok.alumni, { status: 'completed' }, 'mentors complete a pending session (-> 403) [write]');
+  await call('PUT', `/api/mentors/sessions/${sid}`, tok.alumni, { status: 'confirmed', meetLink: 'https://meet.example/x', notes: 'see you' }, 'mentors confirm with link (mentor) [write]');
+  await call('PUT', `/api/mentors/sessions/${sid}`, tok.alumni, { status: 'completed' }, 'mentors complete before the time (-> 400) [write]');
+  await call('PUT', `/api/mentors/sessions/${sid}`, tok.student, { status: 'cancelled' }, 'mentors cancel (mentee) [write]');
+  await call('PUT', `/api/mentors/sessions/${sid}`, tok.student, { status: 'confirmed' }, 'mentors reopen a cancelled session (-> 403) [write]');
+  const mineAfter = await call('GET', '/api/mentors/sessions', tok.student, undefined, 'mentors sessions after booking [write]');
+  rec('mentors sessions: the booked session is listed as cancelled [write]',
+    (mineAfter.data?.sessions || []).some((x) => x._id === sid && x.status === 'cancelled'));
 
   // notifications
   const notes = await call('GET', '/api/notifications', tok.student, undefined, 'notifications list [write]');

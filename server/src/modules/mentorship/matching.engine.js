@@ -61,7 +61,7 @@ function matchMentors(student, mentors) {
  * Shared by GET /mentors/matches and the student dashboard summary.
  */
 async function findMatchesForStudent(student) {
-  const User = require('../modules/users/users.model'); // required lazily: matchMentors itself stays DB-free
+  const User = require('../users/users.model'); // required lazily: matchMentors itself stays DB-free
   const mentors = await User.find({ role: 'alumni', verificationStatus: 'approved', isActive: true, isFlagged: false })
     .select('name avatar department currentCompany currentRole skills interests bio graduationYear location');
   return matchMentors(student, mentors);
