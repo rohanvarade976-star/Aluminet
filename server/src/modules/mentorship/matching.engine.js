@@ -60,11 +60,28 @@ function matchMentors(student, mentors) {
  * Matches a student against every available mentor (verified, active, unflagged alumni).
  * Shared by GET /mentors/matches and the student dashboard summary.
  */
+// The result is kept for 60 seconds per student (every dashboard load asks for it). It is cleared when that
+// student's profile changes (users.service updateProfile). A newly approved alumnus can take up to a minute to appear.
+const MATCH_TTL_MS = 60 * 1000;
+const matchCache = new Map(); // student id -> { matches, expiresAt }
+
+const clearMatchCache = (studentId) => {
+  if (studentId === undefined) matchCache.clear();
+  else matchCache.delete(String(studentId));
+};
+
 async function findMatchesForStudent(student) {
+  const key = String(student._id);
+  const hit = matchCache.get(key);
+  if (hit && hit.expiresAt > Date.now()) return hit.matches;
+
   const User = require('../users/users.model'); // required lazily: matchMentors itself stays DB-free
   const mentors = await User.find({ role: 'alumni', verificationStatus: 'approved', isActive: true, isFlagged: false })
-    .select('name avatar department currentCompany currentRole skills interests bio graduationYear location');
-  return matchMentors(student, mentors);
+    .select('name avatar department currentCompany currentRole skills interests bio graduationYear location')
+    .lean();
+  const matches = matchMentors(student, mentors);
+  matchCache.set(key, { matches, expiresAt: Date.now() + MATCH_TTL_MS });
+  return matches;
 }
 
-module.exports = { matchMentors, findMatchesForStudent };
+module.exports = { matchMentors, findMatchesForStudent, clearMatchCache, MATCH_TTL_MS };

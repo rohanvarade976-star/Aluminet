@@ -16,8 +16,7 @@ const SESSION_STATUSES = ['pending', 'confirmed', 'completed', 'cancelled'];
 
 // Mentors that match the student's skills and interests at 70% or more
 async function getMatches(user) {
-  const student = await User.findById(user._id);
-  return { matches: await findMatchesForStudent(student) };
+  return { matches: await findMatchesForStudent(user) }; // req.user already has the skills and interests
 }
 
 async function listMentors(query) {
@@ -28,10 +27,12 @@ async function listMentors(query) {
   if (skills) filter.skills = { $in: skills.split(',') };
   if (department) filter.department = department;
 
-  const mentors = await User.find(filter)
-    .select('name avatar department currentCompany currentRole skills bio location graduationYear')
-    .skip(skip).limit(limit);
-  const total = await User.countDocuments(filter);
+  const [mentors, total] = await Promise.all([
+    User.find(filter)
+      .select('name avatar department currentCompany currentRole skills bio location graduationYear')
+      .skip(skip).limit(limit),
+    User.countDocuments(filter),
+  ]);
   return { mentors, ...pageInfo({ total, page, limit }) };
 }
 

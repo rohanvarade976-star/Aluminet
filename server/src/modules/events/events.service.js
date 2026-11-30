@@ -41,12 +41,14 @@ async function listEvents(query) {
   // upcoming=true: only events that haven't started yet (the sort below is already soonest first)
   if (upcoming === 'true') filter.scheduledAt = { $gte: new Date() };
 
-  const events = await Event.find(filter)
-    .populate('host', 'name avatar currentRole currentCompany')
-    .populate('speakers', 'name avatar currentRole')
-    .sort({ scheduledAt: 1 })
-    .skip(skip).limit(limit);
-  const total = await Event.countDocuments(filter);
+  const [events, total] = await Promise.all([
+    Event.find(filter)
+      .populate('host', 'name avatar currentRole currentCompany')
+      .populate('speakers', 'name avatar currentRole')
+      .sort({ scheduledAt: 1 })
+      .skip(skip).limit(limit),
+    Event.countDocuments(filter),
+  ]);
   return { events, ...pageInfo({ total, page, limit }) };
 }
 

@@ -38,12 +38,14 @@ async function listGroups(query) {
     const re = new RegExp(escapeRegex(search), 'i'); // plain text, not a pattern
     filter.$or = [{ name: re }, { subject: re }, { tags: re }];
   }
-  const groups = await StudyGroup.find(filter)
-    .populate('creator', 'name avatar')
-    .populate('members', 'name avatar')
-    .sort({ createdAt: -1 })
-    .skip(skip).limit(limit);
-  const total = await StudyGroup.countDocuments(filter);
+  const [groups, total] = await Promise.all([
+    StudyGroup.find(filter)
+      .populate('creator', 'name avatar')
+      .populate('members', 'name avatar')
+      .sort({ createdAt: -1 })
+      .skip(skip).limit(limit),
+    StudyGroup.countDocuments(filter),
+  ]);
   return { groups, ...pageInfo({ total, page, limit }) };
 }
 

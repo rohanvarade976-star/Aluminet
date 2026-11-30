@@ -8,15 +8,20 @@ const { parsePagination, pageInfo } = require('../../utils/paginate');
 
 async function listNotifications(user, query) {
   const { page, limit, skip } = parsePagination(query);
-  const notifications = await Notification.find({ recipient: user._id })
-    .populate('sender', 'name avatar role')
-    .sort({ createdAt: -1 })
-    .skip(skip).limit(limit);
-  const [total, unreadCount] = await Promise.all([
+  const [notifications, total, unreadCount] = await Promise.all([
+    Notification.find({ recipient: user._id })
+      .populate('sender', 'name avatar role')
+      .sort({ createdAt: -1 })
+      .skip(skip).limit(limit),
     Notification.countDocuments({ recipient: user._id }),
     Notification.countDocuments({ recipient: user._id, isRead: false }),
   ]);
   return { notifications, unreadCount, ...pageInfo({ total, page, limit }) };
+}
+
+// Just the number for the bell: one count on the {recipient, isRead} index
+async function unreadCount(user) {
+  return { unreadCount: await Notification.countDocuments({ recipient: user._id, isRead: false }) };
 }
 
 async function markAllRead(user) {
@@ -46,4 +51,4 @@ async function createNotification({ recipient, sender, type, title, message, lin
   } catch (err) { console.error('Notif create error:', err.message); }
 }
 
-module.exports = { listNotifications, markAllRead, markOneRead, deleteNotification, createNotification };
+module.exports = { listNotifications, unreadCount, markAllRead, markOneRead, deleteNotification, createNotification };

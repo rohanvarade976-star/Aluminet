@@ -31,12 +31,14 @@ async function listPosts(query) {
     const re = new RegExp(escapeRegex(search), 'i'); // plain text, not a pattern
     filter.$or = [{ title: re }, { content: re }, { tags: re }];
   }
-  const posts = await ForumPost.find(filter)
-    .populate('author', 'name avatar role currentRole')
-    .select('-replies')
-    .sort({ isPinned: -1, createdAt: -1 })
-    .skip(skip).limit(limit);
-  const total = await ForumPost.countDocuments(filter);
+  const [posts, total] = await Promise.all([
+    ForumPost.find(filter)
+      .populate('author', 'name avatar role currentRole')
+      .select('-replies')
+      .sort({ isPinned: -1, createdAt: -1 })
+      .skip(skip).limit(limit),
+    ForumPost.countDocuments(filter),
+  ]);
   return { posts, ...pageInfo({ total, page, limit }) };
 }
 

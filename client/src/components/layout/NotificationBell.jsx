@@ -22,7 +22,7 @@ export default function NotificationBell() {
   const navigate = useNavigate();
 
   const fetchUnreadCount = () => {
-    notificationApi.getAll({ limit: 1 }).then(r => setUnread(r.data.unreadCount || 0)).catch(() => {});
+    notificationApi.unreadCount().then(r => setUnread(r.data.unreadCount || 0)).catch(() => {});
   };
 
   const fetchNotifications = async () => {

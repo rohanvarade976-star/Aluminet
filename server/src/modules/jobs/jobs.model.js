@@ -22,5 +22,7 @@ const jobPostingSchema = new mongoose.Schema({
 // Indexes (each one serves a real query)
 // job board: find({ isActive: true, ... }).sort({ createdAt: -1 }), and the dashboard's open jobs
 jobPostingSchema.index({ isActive: 1, createdAt: -1 });
+// the dashboard's recommended jobs: find({ isActive: true, skills: { $in: [...] } })
+jobPostingSchema.index({ skills: 1 });
 
 module.exports = mongoose.model('JobPosting', jobPostingSchema);

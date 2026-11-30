@@ -33,6 +33,18 @@ export default function ChatPage() {
   const roomRef = useRef(activeRoom);
   roomRef.current = activeRoom;
 
+  // The room list: fetched once when the page opens, not every time you switch room
+  useEffect(() => {
+    chatApi.getRooms().then(r => {
+      const fetchedRooms = r.data.rooms || [];
+      setMyRooms(fetchedRooms);
+      // Auto-select first room if no active room is specified and rooms exist
+      if (!roomRef.current && fetchedRooms.length > 0) {
+        setActiveRoom(fetchedRooms[0]._id);
+      }
+    }).catch(e => console.error(e)).finally(() => setRoomsLoaded(true));
+  }, []);
+
   // Load messages for room
   useEffect(() => {
     setLoading(true);
@@ -49,15 +61,6 @@ export default function ChatPage() {
 
     joinRoom(activeRoom);
     navigate(`/chat/${activeRoom}`, { replace: true });
-
-    chatApi.getRooms().then(r => {
-      const fetchedRooms = r.data.rooms || [];
-      setMyRooms(fetchedRooms);
-      // Auto-select first room if no active room is specified and rooms exist
-      if (!activeRoom && fetchedRooms.length > 0) {
-        setActiveRoom(fetchedRooms[0]._id);
-      }
-    }).catch(e => console.error(e)).finally(() => setRoomsLoaded(true));
 
     if (activeRoom.includes('_')) {
       const otherId = activeRoom.split('_').find(id => id !== user?._id);

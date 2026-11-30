@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { mentorApi } from '../../mentorship/api';
 import { eventApi } from '../../events/api';
 import { forumApi } from '../../forum/api';
 import { userApi } from '../../profile/api';
@@ -63,7 +62,6 @@ function Empty({ text, to, cta }) {
 export default function StudentDashboard() {
   const { user } = useAuthStore();
   const [summary, setSummary] = useState(null);
-  const [matches, setMatches] = useState([]);
   const [events, setEvents] = useState([]);
   const [posts, setPosts] = useState([]);
   const [failed, setFailed] = useState(false);
@@ -77,11 +75,11 @@ export default function StudentDashboard() {
 
   useEffect(() => {
     loadSummary().finally(done('summary'));
-    mentorApi.getMatches().then(r => setMatches(r.data.matches || [])).catch(() => {}).finally(done('matches'));
     eventApi.getAll({ upcoming: true, limit: 3 }).then(r => setEvents(r.data.events || [])).catch(() => {}).finally(done('events'));
     forumApi.getPosts({ limit: 3 }).then(r => setPosts(r.data.posts || [])).catch(() => {}).finally(done('posts'));
   }, [loadSummary]);
 
+  const matches = summary?.topMatches || []; // the summary carries the top matches: one request, not two
   const next = summary?.nextSession;
   const completeness = summary?.profileCompleteness;
   const jobs = summary?.recommendedJobs || [];
@@ -173,7 +171,7 @@ export default function StudentDashboard() {
 
       {/* ── Matches + jobs ── */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <Section icon={Users} title="Top mentor matches" to="/mentors" className="lg:col-span-7" loading={!ready.matches}>
+        <Section icon={Users} title="Top mentor matches" to="/mentors" className="lg:col-span-7" loading={!ready.summary}>
           {matches.length === 0 ? (
             <Empty text="No matches above 70% yet. Add more skills and interests to your profile." to="/profile/edit" cta="Edit profile" />
           ) : (

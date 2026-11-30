@@ -9,7 +9,8 @@ const JobPosting = require('../jobs/jobs.model');
 const { awardAchievement } = require('../achievements/achievements.service');
 // Avatar storage is shared infrastructure, not a module
 const MentorSession = require('../mentorship/mentorship.model');
-const { findMatchesForStudent } = require('../mentorship/matching.engine');
+const { findMatchesForStudent, clearMatchCache } = require('../mentorship/matching.engine');
+const escapeRegex = require('../../utils/escapeRegex');
 const { saveAvatar, deleteAvatar, detectImageType } = require('../../services/storage');
 
 // What a user may change on their own profile (never email, role or password)
@@ -32,6 +33,22 @@ async function getProfile(viewer, id) {
   return user;
 }
 
+// Open jobs that list at least one of the student's skills (case-insensitive), newest first. Only the newest
+// JOB_CANDIDATES are looked at, so a board with thousands of jobs is not loaded for every dashboard visit.
+const JOB_CANDIDATES = 100;
+function findJobsSharingSkills(student, now) {
+  const skills = (student.skills || []).map((s) => s.trim()).filter(Boolean);
+  if (!skills.length) return Promise.resolve([]);
+  return JobPosting.find({
+    isActive: true,
+    $or: [{ deadline: { $exists: false } }, { deadline: null }, { deadline: { $gte: now } }],
+    skills: { $in: skills.map((s) => new RegExp(`^\\s*${escapeRegex(s)}\\s*$`, 'i')) },
+  })
+    .select('title company location type skills salary deadline applyLink applyEmail experienceLevel createdAt')
+    .sort({ createdAt: -1 })
+    .limit(JOB_CANDIDATES);
+}
+
 // Dashboard numbers for the logged-in student
 async function getMySummary(student) {
   const now = new Date();
@@ -44,8 +61,7 @@ async function getMySummary(student) {
     MentorSession.findOne({ ...mine, status: 'confirmed', scheduledAt: { $gte: now } })
       .sort({ scheduledAt: 1 })
       .populate('mentor', 'name avatar currentRole currentCompany'),
-    JobPosting.find({ isActive: true, $or: [{ deadline: { $exists: false } }, { deadline: null }, { deadline: { $gte: now } }] })
-      .select('title company location type skills salary deadline applyLink applyEmail experienceLevel createdAt'),
+    findJobsSharingSkills(student, now),
   ]);
 
   // Profile completeness
@@ -77,7 +93,8 @@ async function getMySummary(student) {
     .map(({ job, shared }) => ({ ...job.toObject(), matchingSkills: shared }));
 
   return {
-    upcomingSessions, completedSessions, matchCount: matches.length, points: student.points || 0,
+    upcomingSessions, completedSessions, matchCount: matches.length, topMatches: matches.slice(0, 3),
+    points: student.points || 0,
     profileCompleteness, nextSession: nextSession || null, recommendedJobs,
   };
 }
@@ -91,6 +108,7 @@ async function updateProfile(user, input, io) {
   PROFILE_UPDATE_FIELDS.forEach((key) => { if (input[key] !== undefined) updates[key] = input[key]; });
 
   const updatedUser = await User.findByIdAndUpdate(user._id, updates, { new: true }).select(OWNER_USER_SELECT);
+  clearMatchCache(user._id); // skills or interests may have changed
 
   // Award profile_complete if all key fields are filled
   const updated = await User.findById(user._id);
