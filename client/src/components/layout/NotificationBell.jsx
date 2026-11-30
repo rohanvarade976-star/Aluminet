@@ -1,8 +1,8 @@
 import { useEffect, useState, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Bell, CheckCircle, MessageSquare, Calendar, Star, Info, Check } from 'lucide-react';
-import { notificationApi } from '../../api/services';
-import useSocketStore from '../../store/socketStore';
+import { notificationApi } from '../../features/notifications/api';
+import useSocketStore from '../../features/chat/socketStore';
 import { formatDistanceToNow } from 'date-fns';
 
 const typeConfig = {

@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import { GraduationCap, ChevronDown, Menu, Moon, Sun } from 'lucide-react';
-import useAuthStore from '../../store/authStore';
+import useAuthStore from '../../features/auth/store';
 import useThemeStore from '../../store/themeStore';
 import NotificationBell from './NotificationBell';
 import GlobalSearch from './GlobalSearch';

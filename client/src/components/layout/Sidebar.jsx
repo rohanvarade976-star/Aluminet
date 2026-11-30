@@ -1,8 +1,8 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { GraduationCap, Users, LogOut, CheckCircle, ChevronRight } from 'lucide-react';
 import toast from 'react-hot-toast';
-import useAuthStore from '../../store/authStore';
-import useSocketStore from '../../store/socketStore';
+import useAuthStore from '../../features/auth/store';
+import useSocketStore from '../../features/chat/socketStore';
 import { navGroups } from '../../constants/navItems';
 import { ROLES } from '../../constants/roles';
 import AvatarImage from '../ui/AvatarImage';

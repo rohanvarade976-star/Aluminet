@@ -5,13 +5,11 @@ import { X } from 'lucide-react';
 import AnimatedPage from '../ui/AnimatedPage';
 import Sidebar from './Sidebar';
 import Header from './Header';
-import { getRouteMeta } from '../../constants/routeMeta';
 
 // The app shell: sidebar (a slide-in drawer on phones), header, and the page being shown.
 export default function Layout() {
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const pageMeta = getRouteMeta(location.pathname);
 
   return (
     <div className="flex h-screen bg-[#F8FAFC] dark:bg-slate-950 text-slate-900 dark:text-white overflow-hidden relative">

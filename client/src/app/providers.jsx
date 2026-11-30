@@ -2,8 +2,8 @@ import { useEffect } from "react";
 import { Toaster } from "react-hot-toast";
 import ErrorBoundary from "../components/layout/ErrorBoundary";
 import Spinner from "../components/ui/Spinner";
-import useAuthStore from "../store/authStore";
-import useSocketStore from "../store/socketStore";
+import useAuthStore from "../features/auth/store";
+import useSocketStore from "../features/chat/socketStore";
 import useThemeStore from "../store/themeStore";
 
 // Everything the app needs around the router: error boundary, toast notifications, the theme,

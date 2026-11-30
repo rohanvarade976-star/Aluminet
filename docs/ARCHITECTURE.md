@@ -93,3 +93,38 @@ To add a feature: create `modules/<name>/`, write the five files above, and moun
 
 `node scripts/smoke-test.mjs <baseUrl> --write` (see the header of that file) logs in with the demo accounts, calls an
 endpoint of every module and exercises the socket events. Run it before and after a change and compare the output.
+
+## Client folder layout
+
+The client mirrors the server: pages, data access and state are grouped by **feature**, and everything shared lives
+in a few small folders.
+
+```
+client/src/
+  main.jsx             Mounts <App />
+  App.jsx              <Providers><AppRouter /></Providers>
+  app/
+    providers.jsx      Error boundary, toasts, theme, login session restore and the socket that follows it
+    router.jsx         Every route, ProtectedRoute (login + role check), the per-role dashboard
+  features/<feature>/  auth, dashboard, mentorship, jobs, events, forum, chat, study-groups, ai,
+                       profile, verification, notifications, achievements, search
+    pages/             One file per screen (what a route renders)
+    components/        Pieces that belong to the feature and are reused across pages
+                       (for example mentorship/components/BookModal.jsx, ai/components/ChatBot.jsx)
+    api.js             The feature's backend calls, for example jobsApi (all built on lib/axios.js)
+    store.js           Feature state where there is some: auth/store.js (login), chat/socketStore.js (socket)
+  components/
+    ui/                Small generic pieces: Avatar, Spinner, StatCard, TabBar, EmptyState, ...
+    layout/            The app shell: Layout, Sidebar, Header, NotificationBell, GlobalSearch, ErrorBoundary
+  lib/                 axios.js (API client with token refresh), tokenRefresh.js, assetUrl.js
+  constants/           roles.js, navItems.js (sidebar menu per role)
+  store/               themeStore.js (app-wide state that belongs to no feature)
+  styles/index.css     Tailwind and the shared component classes
+```
+
+Rules of thumb:
+
+- A page only talks to the backend through a feature `api.js` function, never through `axios` directly.
+- A component used by more than one page moves out of the page into `components/` (the feature's own, or `components/ui`
+  when it is generic). Features may import from other features' `api.js` and `components/`, but not from their pages.
+- Page-level data fetching stays in the page for now; shared UI pieces never fetch.
