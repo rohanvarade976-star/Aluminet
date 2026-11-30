@@ -59,6 +59,14 @@ await call('POST', '/api/auth/refresh', null, {}, 'auth refresh (missing token)'
 await call('POST', '/api/auth/forgot-password', null, { email: accounts.student }, 'auth forgot-password (demo user)');
 await call('POST', '/api/auth/register', null, { email: 'x@y.z' }, 'auth register (invalid body)');
 await call('POST', '/api/auth/reset-password/badtoken', null, { password: 'abcdef' }, 'auth reset-password (bad token)');
+// validation only: nothing here is accepted, so no account is created and no email is sent
+await call('POST', '/api/auth/register', null, { name: 'X', email: 'not-an-email', password: 'abcdef' }, 'auth register (bad email -> 400)');
+await call('POST', '/api/auth/register', null, { name: 'X', email: 'x@example.com', password: '123' }, 'auth register (short password -> 400)');
+await call('POST', '/api/auth/register', null, { name: 'X', email: 'x@example.com', password: 'abcdef', role: 'superuser' }, 'auth register (bad role -> 400)');
+await call('POST', '/api/auth/login', null, { email: 12345, password: 'x' }, 'auth login (email not text -> 400)');
+await call('POST', '/api/auth/forgot-password', null, {}, 'auth forgot-password (no email -> 400)');
+await call('POST', '/api/auth/reset-password/sometoken', null, { password: '123' }, 'auth reset-password (short password -> 400)');
+await call('GET', '/api/auth/verify-email/not-a-real-token', null, undefined, 'auth verify-email (bad token -> 400)');
 
 // after the refresh call the student's stored refresh token rotated: log in again for a clean token
 { const r = await call('POST', '/api/auth/login', null, { email: accounts.student, password: PW }, 'auth login (student, again)'); tok.student = r.data.accessToken; }
@@ -303,6 +311,22 @@ if (WRITE) {
   const mineAfter = await call('GET', '/api/mentors/sessions', tok.student, undefined, 'mentors sessions after booking [write]');
   rec('mentors sessions: the booked session is listed as cancelled [write]',
     (mineAfter.data?.sessions || []).some((x) => x._id === sid && x.status === 'cancelled'));
+
+  // failed-login lockout (writes one fraud log; an unknown address is used so no real account is affected)
+  {
+    const who = `lockout-${Date.now()}@example.com`;
+    const codes = [];
+    let retryAfter = null;
+    for (let i = 0; i < 6; i += 1) {
+      const r = await fetch(BASE + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: who, password: 'wrong-password' }) });
+      codes.push(r.status);
+      if (r.status === 429) retryAfter = r.headers.get('retry-after');
+    }
+    const guarded = await fetch(BASE + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: who, password: 'wrong-password' }) });
+    rec('auth login lockout: five 401s then a 429 [write]', codes.join(',') === '401,401,401,401,401,429');
+    rec('auth login lockout: the 429 carries Retry-After 900 [write]', retryAfter === '900');
+    rec('auth login lockout: further attempts are refused by the guard [write]', guarded.status === 429 && !!guarded.headers.get('retry-after'));
+  }
 
   // verification review (admin decides, then flips it back so the demo data stays sensible)
   const pendingVerifs = await call('GET', '/api/verification/all?status=pending', tok.admin, undefined, 'verification all pending [write]');

@@ -12,7 +12,7 @@ const { AVATARS_DIR } = require('./utils/uploadPaths');
 const errorHandler = require('./middleware/errorHandler');
 
 // Routes
-const authRoutes         = require('./routes/auth.routes');
+const authRoutes         = require('./modules/auth/auth.routes');
 const userRoutes         = require('./modules/users/users.routes');
 const mentorRoutes       = require('./modules/mentorship/mentorship.routes');
 const eventRoutes        = require('./modules/events/events.routes');
