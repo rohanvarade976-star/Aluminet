@@ -5,8 +5,8 @@ import useAuthStore from '../store';
 import { GraduationCap, Mail, Lock, Eye, EyeOff, ArrowRight, Sparkles, Users, Star, Zap } from 'lucide-react';
 
 const features = [
-  { icon: Sparkles, label: 'AI Mentor Matching',  desc: 'Get paired with alumni via TF-IDF cosine similarity', color: 'text-violet-300', bg: 'bg-violet-400/10' },
-  { icon: Users,    label: 'Real-time Community', desc: 'Live chat, forums, study groups & events',             color: 'text-blue-300',   bg: 'bg-blue-400/10'   },
+  { icon: Sparkles, label: 'AI Mentor Matching',  desc: 'Get paired with alumni via TF-IDF cosine similarity', color: 'text-primary-300', bg: 'bg-primary-400/10' },
+  { icon: Users,    label: 'Real-time Community', desc: 'Live chat, forums, study groups & events',             color: 'text-primary-300',   bg: 'bg-primary-400/10'   },
   { icon: Star,     label: 'Career Growth',        desc: 'Resume analysis, job recs & interview prep',          color: 'text-amber-300',  bg: 'bg-amber-400/10'  },
   { icon: Zap,      label: 'Groq AI Powered',      desc: 'llama-3.3-70b-versatile for instant guidance',        color: 'text-green-300',  bg: 'bg-green-400/10'  },
 ];
@@ -14,9 +14,9 @@ const features = [
 const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true';
 
 const demoRoles = [
-  { label: '🎓 Student', email: '202201049026@mitaoe.ac.in', gradient: 'from-blue-500 to-indigo-600' },
-  { label: '👨‍💼 Alumni',  email: '201501049001@mitaoe.ac.in', gradient: 'from-violet-500 to-purple-600' },
-  { label: '🛡️ Admin',    email: 'aluminet.admin@mitaoe.ac.in', gradient: 'from-slate-500 to-slate-700' },
+  { label: '🎓 Student', email: '202201049026@mitaoe.ac.in', tone: 'bg-primary-600 hover:bg-primary-700' },
+  { label: '👨‍💼 Alumni',  email: '201501049001@mitaoe.ac.in', tone: 'bg-primary-600 hover:bg-primary-700' },
+  { label: '🛡️ Admin',    email: 'aluminet.admin@mitaoe.ac.in', tone: 'bg-slate-600 hover:bg-slate-700' },
 ];
 
 export default function Login() {
@@ -43,13 +43,13 @@ export default function Login() {
     <div className="min-h-screen flex">
       {/* ── Left Panel ── */}
       <div className="hidden lg:flex lg:w-[55%] relative overflow-hidden"
-        style={{ background: 'linear-gradient(145deg, #0f172a 0%, #1e1b4b 40%, #0f172a 100%)' }}>
+        style={{ background: 'linear-gradient(145deg, #0f172a 0%, #172554 40%, #0f172a 100%)' }}>
 
         {/* Decorative orbs */}
         <div className="absolute top-[-100px] left-[-100px] w-[500px] h-[500px] rounded-full opacity-20 blur-3xl"
-          style={{ background: 'radial-gradient(circle, #4f46e5, transparent)' }} />
+          style={{ background: 'radial-gradient(circle, #2563eb, transparent)' }} />
         <div className="absolute bottom-[-150px] right-[-100px] w-[600px] h-[600px] rounded-full opacity-15 blur-3xl"
-          style={{ background: 'radial-gradient(circle, #7c3aed, transparent)' }} />
+          style={{ background: 'radial-gradient(circle, #3b82f6, transparent)' }} />
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] rounded-full opacity-10 blur-2xl"
           style={{ background: 'radial-gradient(circle, #0ea5e9, transparent)' }} />
 
@@ -60,7 +60,7 @@ export default function Login() {
           {/* Brand */}
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl flex items-center justify-center shadow-glow-sm"
-              style={{ background: 'linear-gradient(135deg, #4f46e5, #7c3aed)' }}>
+              style={{ background: '#2563eb' }}>
               <GraduationCap className="w-6 h-6 text-white" />
             </div>
             <span className="text-white font-bold text-lg tracking-tight">AlumiNet</span>
@@ -74,7 +74,7 @@ export default function Login() {
             </div>
             <h2 className="text-5xl font-bold text-white leading-tight mb-4">
               Connect.<br />
-              <span className="bg-gradient-to-r from-indigo-400 to-violet-400 bg-clip-text text-transparent">Learn.</span><br />
+              <span className="text-primary-400">Learn.</span><br />
               Grow.
             </h2>
             <p className="text-slate-400 text-lg leading-relaxed max-w-sm">
@@ -108,7 +108,7 @@ export default function Login() {
           {/* Mobile brand */}
           <div className="lg:hidden flex items-center gap-3 mb-8">
             <div className="w-10 h-10 rounded-xl flex items-center justify-center shadow-sm dark:shadow-[0_0_20px_rgba(139,92,246,0.4)]"
-              style={{ background: 'linear-gradient(135deg, #4f46e5, #7c3aed)' }}>
+              style={{ background: '#2563eb' }}>
               <GraduationCap className="w-5 h-5 text-white" />
             </div>
             <span className="font-extrabold text-2xl text-slate-900 dark:text-white tracking-tight">AlumiNet</span>
@@ -151,7 +151,7 @@ export default function Login() {
                 </div>
               </div>
 
-              <button type="submit" disabled={loggingIn} className="btn-primary w-full py-3 text-sm mt-2">
+              <button type="submit" disabled={loggingIn} className="btn-primary w-full mt-2">
                 {loggingIn
                   ? <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />Signing in…</>
                   : <><span>Sign In</span><ArrowRight className="w-4 h-4" /></>}
@@ -160,7 +160,7 @@ export default function Login() {
 
             <p className="text-center text-sm text-slate-600 dark:text-slate-300 mt-6">
               Don&apos;t have an account?{' '}
-              <Link to="/register" className="text-fuchsia-600 dark:text-fuchsia-400 font-bold hover:text-fuchsia-700 dark:hover:text-fuchsia-300 transition-colors">
+              <Link to="/register" className="text-primary-600 dark:text-primary-400 font-bold hover:text-primary-700 dark:hover:text-primary-300 transition-colors">
                 Create account
               </Link>
             </p>
@@ -174,11 +174,11 @@ export default function Login() {
               <div className="flex-1 h-px bg-slate-200 dark:bg-white/10" />
             </div>
             <div className="grid grid-cols-3 gap-2">
-              {demoRoles.map(({ label, email, gradient }) => (
+              {demoRoles.map(({ label, email, tone }) => (
                 <button key={label}
                   onClick={() => setForm({ email, password: 'demo123' })}
                   className={`text-xs py-2.5 px-2 rounded-xl font-semibold text-white
-                              bg-gradient-to-br ${gradient} hover:opacity-90 active:scale-95
+                              ${tone} active:scale-95
                               transition-all shadow-sm`}>
                   {label}
                 </button>

@@ -5,9 +5,11 @@ export default {
   theme: {
     extend: {
       colors: {
-        primary: { 50:'#f0f4ff', 100:'#e0e9ff', 200:'#c7d6fe', 300:'#a5b9fc', 400:'#8196f8', 500:'#6071f1', 600:'#4f46e5', 700:'#4338ca', 800:'#3730a3', 900:'#312e81', 950:'#1e1b5e' },
-        violet:  { 50:'#f5f3ff', 100:'#ede9fe', 500:'#8b5cf6', 600:'#7c3aed', 700:'#6d28d9' },
-        indigo:  { 50:'#eef2ff', 500:'#6366f1', 600:'#4f46e5' },
+        // The single accent colour (the blue of the active sidebar item and the main buttons).
+        // Use primary-* everywhere; do not use blue-*, indigo-*, purple-* or fuchsia-* for UI accents.
+        primary: { 50:'#eff6ff', 100:'#dbeafe', 200:'#bfdbfe', 300:'#93c5fd', 400:'#60a5fa', 500:'#3b82f6', 600:'#2563eb', 700:'#1d4ed8', 800:'#1e40af', 900:'#1e3a8a', 950:'#172554' },
+        // AI features only (the AI bot, AI match icons): a deliberate, subtle violet.
+        ai:      { 50:'#f5f3ff', 100:'#ede9fe', 200:'#ddd6fe', 300:'#c4b5fd', 400:'#a78bfa', 500:'#8b5cf6', 600:'#7c3aed', 700:'#6d28d9', 800:'#5b21b6', 900:'#4c1d95' },
         success: { 50:'#f0fdf4', 100:'#dcfce7', 300:'#86efac', 500:'#22c55e', 600:'#16a34a', 700:'#15803d', 800:'#166534', 900:'#14532d' },
         warning: { 50:'#fffbeb', 100:'#fef3c7', 300:'#fcd34d', 500:'#f59e0b', 600:'#d97706', 700:'#b45309', 800:'#92400e', 900:'#78350f' },
         danger:  { 50:'#fef2f2', 100:'#fee2e2', 300:'#fca5a5', 500:'#ef4444', 600:'#dc2626', 700:'#b91c1c', 800:'#991b1b', 900:'#7f1d1d' },
@@ -20,21 +22,16 @@ export default {
       boxShadow: {
         'card':       '0 1px 3px 0 rgb(0 0 0 / 0.08), 0 1px 2px -1px rgb(0 0 0 / 0.06)',
         'card-hover': '0 8px 25px -5px rgb(0 0 0 / 0.12), 0 4px 10px -6px rgb(0 0 0 / 0.08)',
-        'glow':       '0 0 40px -10px rgb(79 70 229 / 0.4)',
-        'glow-sm':    '0 0 20px -5px rgb(79 70 229 / 0.3)',
-        'primary':    '0 4px 14px 0 rgb(79 70 229 / 0.35)',
-        'primary-lg': '0 8px 30px 0 rgb(79 70 229 / 0.4)',
+        'glow':       '0 0 40px -10px rgb(37 99 235 / 0.4)',
+        'glow-sm':    '0 0 20px -5px rgb(37 99 235 / 0.3)',
+        'primary':    '0 4px 14px 0 rgb(37 99 235 / 0.35)',
+        'primary-lg': '0 8px 30px 0 rgb(37 99 235 / 0.4)',
         'glass':      '0 8px 32px 0 rgb(31 38 135 / 0.15)',
         'float':      '0 20px 60px -10px rgb(0 0 0 / 0.2)',
         'inner-glow': 'inset 0 1px 0 rgb(255 255 255 / 0.1)',
       },
       backgroundImage: {
         'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
-        'gradient-mesh':   'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-        'gradient-aurora': 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #ec4899 100%)',
-        'gradient-ocean':  'linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%)',
-        'gradient-sunset': 'linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)',
-        'gradient-forest': 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
       },
       backdropBlur: { xs: '2px' },
       animation: {

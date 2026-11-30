@@ -7,6 +7,7 @@ import useAuthStore from '../../auth/store';
 import Spinner from '../../../components/ui/Spinner';
 import { MapPin, Briefcase, GraduationCap, Edit, Github, Linkedin, CalendarDays, Award, MessageSquare } from 'lucide-react';
 import AvatarImage from '../../../components/ui/AvatarImage';
+import PageContainer from '../../../components/ui/PageContainer';
 
 export default function ViewProfile() {
   const { id } = useParams();
@@ -27,41 +28,41 @@ export default function ViewProfile() {
   }, [id]);
 
   if (loading) return <Spinner full />;
-  if (!profile) return <div className="page-container text-center text-slate-500 dark:text-slate-400">User not found.</div>;
+  if (!profile) return <PageContainer className="text-center text-slate-500 dark:text-slate-400">User not found.</PageContainer>;
 
   const isOwnProfile = currentUser?._id === id;
 
   return (
-    <div className="page-container animate-fade-in max-w-5xl">
+    <PageContainer>
       <div className="grid lg:grid-cols-3 gap-6">
         
         {/* ── Left Column: Main Profile Info ── */}
         <div className="lg:col-span-2 space-y-6">
           <div className="card overflow-hidden">
             {/* Banner */}
-            <div className="h-36 relative" style={{ background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)' }}>
+            <div className="h-36 relative" style={{ background: 'linear-gradient(135deg, #2563eb 0%, #3b82f6 100%)' }}>
               <div className="absolute inset-0 bg-dot-pattern opacity-20" />
             </div>
             
             <div className="px-6 pb-6 relative z-10">
               {/* Avatar & Actions */}
               <div className="flex items-end justify-between -mt-12 mb-5">
-                <div className="w-24 h-24 rounded-2xl border-4 border-white dark:border-slate-800 bg-gradient-to-br from-primary-100 to-violet-100 flex items-center justify-center overflow-hidden shadow-lg ring-4 ring-primary-500/10">
+                <div className="w-24 h-24 rounded-2xl border-4 border-white dark:border-slate-800 bg-primary-100 flex items-center justify-center overflow-hidden shadow-lg ring-4 ring-primary-500/10">
                   <AvatarImage src={profile.avatar} name={profile.name} fallbackClassName="text-primary-700 font-bold text-3xl dark:text-primary-300" />
                 </div>
                 <div className="flex gap-2 pb-2">
                   {isOwnProfile && (
-                    <Link to="/profile/edit" className="btn-secondary text-xs px-4 py-2">
+                    <Link to="/profile/edit" className="btn-secondary btn-sm">
                       <Edit className="w-3.5 h-3.5" /> Edit Profile
                     </Link>
                   )}
                   {!isOwnProfile && profile.role === 'alumni' && currentUser?.role === 'student' && (
-                    <button onClick={() => setBookingMentor(profile)} className="btn-primary text-xs px-4 py-2 shadow-primary">
+                    <button onClick={() => setBookingMentor(profile)} className="btn-primary btn-sm">
                       Book Session
                     </button>
                   )}
                   {!isOwnProfile && (
-                    <button onClick={handleMessage} className="btn-secondary text-xs px-4 py-2 shadow-sm">
+                    <button onClick={handleMessage} className="btn-secondary btn-sm">
                       <MessageSquare className="w-3.5 h-3.5" /> Message
                     </button>
                   )}
@@ -91,7 +92,7 @@ export default function ViewProfile() {
                   )}
                   {profile.department && (
                     <p className="flex items-center gap-2">
-                      <GraduationCap className="w-4 h-4 text-violet-500 dark:text-violet-400" />
+                      <GraduationCap className="w-4 h-4 text-primary-500 dark:text-primary-400" />
                       {profile.department}{profile.graduationYear && ` · Class of ${profile.graduationYear}`}
                     </p>
                   )}
@@ -115,8 +116,8 @@ export default function ViewProfile() {
           <div className="grid grid-cols-2 gap-4">
              {profile.linkedIn && (
               <a href={profile.linkedIn} target="_blank" rel="noreferrer" className="card-hover p-4 flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center">
-                  <Linkedin className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                <div className="w-10 h-10 rounded-xl bg-primary-50 dark:bg-primary-900/20 flex items-center justify-center">
+                  <Linkedin className="w-5 h-5 text-primary-600 dark:text-primary-400" />
                 </div>
                 <div>
                   <p className="text-sm font-bold text-slate-800 dark:text-white">LinkedIn</p>
@@ -179,6 +180,6 @@ export default function ViewProfile() {
 
       </div>
       {bookingMentor && <BookModal mentor={bookingMentor} onClose={() => setBookingMentor(null)} />}
-    </div>
+    </PageContainer>
   );
 }

@@ -9,6 +9,8 @@ import { BookOpen, Calendar, CheckCircle, Clock, Plus, Users, Star } from 'lucid
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 import AvatarImage from '../../../components/ui/AvatarImage';
+import PageContainer from '../../../components/ui/PageContainer';
+import PageHeader from '../../../components/ui/PageHeader';
 
 export default function AlumniDashboard() {
   const { user } = useAuthStore();
@@ -41,19 +43,14 @@ export default function AlumniDashboard() {
   const avgRating = completed.filter(s => s.rating).reduce((a, b, _, arr) => a + b.rating / arr.length, 0);
 
   return (
-    <div className="page-container max-w-6xl animate-fade-in">
-      <div className="page-header">
-        <h1 className="page-title">
-          Welcome back, <span className="bg-gradient-to-r from-violet-600 to-fuchsia-600 dark:from-violet-400 dark:to-fuchsia-400 bg-clip-text text-transparent">{user?.name?.split(' ')[0]}</span> 👋
-        </h1>
-        <p className="page-subtitle">Manage your mentorship sessions and make an impact.</p>
-      </div>
+    <PageContainer>
+      <PageHeader title={<>Welcome back, <span className="text-primary-600 dark:text-primary-400">{user?.name?.split(' ')[0]}</span> 👋</>} subtitle="Manage your mentorship sessions and make an impact." />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-7">
         <StatCard icon={Clock}       label="Pending"   value={pending.length}   color="amber" />
-        <StatCard icon={BookOpen}    label="Confirmed" value={confirmed.length} color="blue" />
+        <StatCard icon={BookOpen}    label="Confirmed" value={confirmed.length} color="primary" />
         <StatCard icon={CheckCircle} label="Completed" value={completed.length} color="green" />
-        <StatCard icon={Star}        label="Avg Rating" value={avgRating ? avgRating.toFixed(1) : '—'} color="purple" />
+        <StatCard icon={Star}        label="Avg Rating" value={avgRating ? avgRating.toFixed(1) : '—'} color="primary" />
       </div>
 
       <div className="grid lg:grid-cols-2 gap-5 mb-5">
@@ -125,7 +122,7 @@ export default function AlumniDashboard() {
       </div>
 
       {/* Create event CTA */}
-      <div className="rounded-2xl overflow-hidden bg-gradient-to-r from-primary-600 to-indigo-600 p-6 shadow-lg">
+      <div className="rounded-2xl overflow-hidden bg-primary-600 p-6 shadow-lg">
         <div className="flex items-center justify-between gap-4">
           <div className="text-white">
             <h3 className="text-xl font-bold mb-1">Share your expertise 🎤</h3>
@@ -137,6 +134,6 @@ export default function AlumniDashboard() {
           </Link>
         </div>
       </div>
-    </div>
+    </PageContainer>
   );
 }

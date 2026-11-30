@@ -3,6 +3,8 @@ import { achievementApi } from '../api';
 import useAuthStore from '../../auth/store';
 import { Trophy, Star, TrendingUp, Zap, Target, Medal, Crown } from 'lucide-react';
 import AvatarImage from '../../../components/ui/AvatarImage';
+import PageContainer from '../../../components/ui/PageContainer';
+import PageHeader from '../../../components/ui/PageHeader';
 
 const calculateLevel = (points) => {
   if (points < 100) return { level: 1, next: 100, title: 'Novice' };
@@ -46,13 +48,8 @@ export default function AchievementsPage() {
   const progressPercent = Math.min(100, ((user?.points || 0) / userStats.next) * 100);
 
   return (
-    <div className="page-container animate-fade-in">
-      <div className="page-header">
-        <h1 className="page-title flex items-center gap-2">
-          <Trophy className="w-8 h-8 text-amber-500 dark:text-amber-400" /> Achievements & Rankings
-        </h1>
-        <p className="page-subtitle">Track your engagement and see how you stack up against the community.</p>
-      </div>
+    <PageContainer>
+      <PageHeader icon={Trophy} title="Achievements & Rankings" subtitle="Track your engagement and see how you stack up against the community." />
 
       <div className="grid lg:grid-cols-3 gap-6">
         
@@ -63,7 +60,7 @@ export default function AchievementsPage() {
             <div className="absolute top-0 right-0 w-32 h-32 bg-primary-500/10 rounded-full blur-3xl" />
             
             <div className="flex items-center gap-4 mb-6 relative z-10">
-              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary-500 to-violet-600 flex items-center justify-center shadow-glow">
+              <div className="w-16 h-16 rounded-2xl bg-primary-500 flex items-center justify-center shadow-glow">
                 <Crown className="w-8 h-8 text-white" />
               </div>
               <div>
@@ -79,7 +76,7 @@ export default function AchievementsPage() {
               </div>
               <div className="h-3 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
                 <div 
-                  className="h-full bg-gradient-to-r from-primary-500 to-violet-500 rounded-full transition-all duration-1000 ease-out"
+                  className="h-full bg-primary-500 rounded-full transition-all duration-1000 ease-out"
                   style={{ width: `${progressPercent}%` }}
                 />
               </div>
@@ -171,7 +168,7 @@ export default function AchievementsPage() {
                         {i + 1}
                       </div>
 
-                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-slate-200 to-slate-300 dark:from-slate-700 dark:to-slate-600 flex items-center justify-center overflow-hidden shadow-sm flex-shrink-0 ring-2 ring-white dark:ring-slate-800">
+                      <div className="w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center overflow-hidden shadow-sm flex-shrink-0 ring-2 ring-white dark:ring-slate-800">
                         <AvatarImage src={u.avatar} name={u.name} fallbackClassName="font-bold text-slate-500 dark:text-slate-300" />
                       </div>
 
@@ -195,6 +192,6 @@ export default function AchievementsPage() {
           </div>
         </div>
       </div>
-    </div>
+    </PageContainer>
   );
 }

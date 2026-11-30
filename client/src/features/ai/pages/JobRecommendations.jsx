@@ -4,6 +4,8 @@ import Spinner from '../../../components/ui/Spinner';
 import { Briefcase, TrendingUp, Building, Star, RefreshCw, ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import useAuthStore from '../../auth/store';
+import PageContainer from '../../../components/ui/PageContainer';
+import PageHeader from '../../../components/ui/PageHeader';
 
 export default function JobRecommendations() {
   const [jobs, setJobs] = useState([]);
@@ -21,24 +23,17 @@ export default function JobRecommendations() {
   if (loading) return <Spinner full />;
 
   return (
-    <div className="p-6 max-w-5xl mx-auto animate-fade-in">
-      <div className="flex items-start justify-between mb-7">
-        <div>
-          <h1 className="page-title flex items-center gap-2">
-            <Briefcase className="w-6 h-6 text-primary-600 dark:text-primary-400" /> AI Job Recommendations
-          </h1>
-          <p className="page-subtitle">Personalized roles based on your profile and skills</p>
-        </div>
-        <button onClick={() => fetchJobs(true)} disabled={refreshing} className="btn-secondary">
+    <PageContainer>
+      <PageHeader icon={Briefcase} iconTone="ai" title="AI Job Recommendations" subtitle="Personalized roles based on your profile and skills"
+        actions={<button onClick={() => fetchJobs(true)} disabled={refreshing} className="btn-secondary">
           <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} /> Refresh
-        </button>
-      </div>
+        </button>} />
 
       {(!user?.skills?.length) && (
         <div className="card p-5 mb-6 border-l-4 border-warning-500 bg-warning-50/50">
           <p className="font-semibold text-warning-800">💡 Add skills for better matches</p>
           <p className="text-warning-700 text-sm mt-1">Update your profile with skills and interests to get personalized job suggestions.</p>
-          <Link to="/profile/edit" className="btn-primary mt-3 text-sm">Update Profile</Link>
+          <Link to="/profile/edit" className="btn-primary mt-3">Update Profile</Link>
         </div>
       )}
 
@@ -57,7 +52,7 @@ export default function JobRecommendations() {
             </div>
 
             <div className="w-full bg-slate-100 rounded-full h-1.5 mb-4 dark:bg-slate-800">
-              <div className="bg-gradient-to-r from-primary-500 to-primary-600 h-1.5 rounded-full" style={{ width: `${job.match}%` }} />
+              <div className="bg-primary-500 h-1.5 rounded-full" style={{ width: `${job.match}%` }} />
             </div>
 
             <div className="space-y-3">
@@ -85,6 +80,6 @@ export default function JobRecommendations() {
           </div>
         ))}
       </div>
-    </div>
+    </PageContainer>
   );
 }

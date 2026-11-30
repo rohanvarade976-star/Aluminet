@@ -10,19 +10,21 @@ import { ROLES } from '../../../constants/roles';
 import AvatarImage from '../../../components/ui/AvatarImage';
 import LoadMore from '../../../components/ui/LoadMore';
 import usePagedList from '../../../lib/usePagedList';
+import PageContainer from '../../../components/ui/PageContainer';
+import PageHeader from '../../../components/ui/PageHeader';
 
 const TYPE_COLORS = {
   'full-time':  'badge-primary',
   'internship': 'bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-300',
   'part-time':  'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
-  'contract':   'bg-purple-50 text-purple-700 dark:bg-purple-500/10 dark:text-purple-300',
+  'contract':   'bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300',
   'freelance':  'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
 };
 const LEVEL_COLORS = {
-  fresher: 'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300',
+  fresher: 'bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300',
   junior:  'bg-teal-50 text-teal-700 dark:bg-teal-500/10 dark:text-teal-300',
-  mid:     'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300',
-  senior:  'bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300',
+  mid:     'bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300',
+  senior:  'bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300',
 };
 
 function PostJobModal({ onClose, onCreated }) {
@@ -131,16 +133,9 @@ export default function JobsBoard() {
   };
 
   return (
-    <div className="p-6 max-w-6xl mx-auto animate-fade-in">
-      <div className="flex items-start justify-between mb-6">
-        <div>
-          <h1 className="page-title flex items-center gap-2"><Briefcase className="w-6 h-6 text-primary-600 dark:text-primary-400" /> Alumni Job Board</h1>
-          <p className="page-subtitle">Exclusive opportunities posted by AlumiNet alumni</p>
-        </div>
-        {canPost && (
-          <button onClick={() => setShowPost(true)} className="btn-primary"><Plus className="w-4 h-4" /> Post a Job</button>
-        )}
-      </div>
+    <PageContainer>
+      <PageHeader icon={Briefcase} title="Alumni Job Board" subtitle="Exclusive opportunities posted by AlumiNet alumni"
+        actions={canPost && <button onClick={() => setShowPost(true)} className="btn-primary"><Plus className="w-4 h-4" /> Post a Job</button>} />
 
       {/* Filters */}
       <form onSubmit={handleSearch} className="card p-4 mb-5 flex flex-wrap gap-3 items-end">
@@ -174,7 +169,7 @@ export default function JobsBoard() {
         <div className="card p-14 text-center">
           <Briefcase className="w-12 h-12 text-slate-200 mx-auto mb-3" />
           <p className="font-semibold text-slate-400">No jobs found</p>
-          {canPost && <button onClick={() => setShowPost(true)} className="btn-primary mt-4 text-sm">Post the first job</button>}
+          {canPost && <button onClick={() => setShowPost(true)} className="btn-primary mt-4">Post the first job</button>}
         </div>
       ) : (
         <div className="grid md:grid-cols-2 gap-4">
@@ -203,7 +198,7 @@ export default function JobsBoard() {
 
                 <p className="text-sm text-slate-500 dark:text-slate-400 line-clamp-2 mb-3">{job.description}</p>
 
-                <div className="flex flex-wrap gap-2 mb-3 text-xs text-slate-500 dark:text-slate-400">
+                <div className="flex flex-wrap gap-x-3 gap-y-1.5 mb-3 text-xs text-slate-500 dark:text-slate-400 [&>*]:whitespace-nowrap">
                   <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{job.location}</span>
                   {job.salary && <span className="flex items-center gap-1"><Star className="w-3 h-3 text-amber-500 dark:text-amber-400" />{job.salary}</span>}
                   <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{formatDistanceToNow(new Date(job.createdAt), { addSuffix: true })}</span>
@@ -227,9 +222,9 @@ export default function JobsBoard() {
                     </div>
                   )}
                   <div className="flex gap-2">
-                    <Link to={`/jobs/${job._id}`} className="btn-secondary text-xs py-1.5 px-3">Details</Link>
+                    <Link to={`/jobs/${job._id}`} className="btn-secondary btn-sm">Details</Link>
                     {canApply && job.applyLink && (
-                      <a href={job.applyLink} target="_blank" rel="noreferrer" className="btn-secondary text-xs py-1.5 px-3">
+                      <a href={job.applyLink} target="_blank" rel="noreferrer" className="btn-secondary btn-sm">
                         <ExternalLink className="w-3 h-3" /> Apply
                       </a>
                     )}
@@ -249,6 +244,6 @@ export default function JobsBoard() {
       )}
 
       {showPost && <PostJobModal onClose={() => setShowPost(false)} onCreated={job => setJobs(prev => [job, ...prev])} />}
-    </div>
+    </PageContainer>
   );
 }

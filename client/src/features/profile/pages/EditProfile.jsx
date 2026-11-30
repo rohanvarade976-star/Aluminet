@@ -2,9 +2,11 @@ import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { userApi } from '../api';
 import useAuthStore from '../../auth/store';
-import { Camera, Save, X, Trash2, Check } from 'lucide-react';
+import { Camera, Save, X, Trash2, Check, User } from 'lucide-react';
 import toast from 'react-hot-toast';
 import AvatarImage from '../../../components/ui/AvatarImage';
+import PageContainer from '../../../components/ui/PageContainer';
+import PageHeader from '../../../components/ui/PageHeader';
 
 const AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
@@ -141,11 +143,8 @@ export default function EditProfile() {
   };
 
   return (
-    <div className="p-6 max-w-2xl mx-auto">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Edit Profile</h1>
-        <p className="text-gray-500 mt-1 dark:text-slate-400">Keep your profile updated to get better mentor matches</p>
-      </div>
+    <PageContainer>
+      <PageHeader icon={User} title="Edit Profile" subtitle="Keep your profile updated to get better mentor matches" />
 
       {/* Avatar */}
       <div className="card p-5 mb-5 flex flex-col sm:flex-row sm:items-center gap-5">
@@ -167,14 +166,14 @@ export default function EditProfile() {
 
           {pendingPhoto ? (
             <div className="flex flex-wrap items-center gap-2 mt-3">
-              <button type="button" onClick={savePhoto} disabled={avatarLoading} className="btn-primary text-sm inline-flex items-center gap-1.5">
+              <button type="button" onClick={savePhoto} disabled={avatarLoading} className="btn-primary">
                 <Check className="w-4 h-4" /> {avatarLoading ? 'Uploading…' : 'Save photo'}
               </button>
-              <button type="button" onClick={clearPending} disabled={avatarLoading} className="btn-secondary text-sm">Cancel</button>
+              <button type="button" onClick={clearPending} disabled={avatarLoading} className="btn-secondary">Cancel</button>
             </div>
           ) : (
             <div className="flex flex-wrap items-center gap-2 mt-3">
-              <button type="button" onClick={() => fileRef.current?.click()} disabled={avatarLoading} className="btn-secondary text-sm inline-flex items-center gap-1.5">
+              <button type="button" onClick={() => fileRef.current?.click()} disabled={avatarLoading} className="btn-secondary">
                 <Camera className="w-4 h-4" /> {user?.avatar ? 'Change photo' : 'Upload photo'}
               </button>
               {user?.avatar && (
@@ -264,14 +263,14 @@ export default function EditProfile() {
         </div>
 
         <div className="flex gap-3 pt-2">
-          <button type="button" onClick={() => navigate(-1)} className="btn-secondary flex-1 flex items-center justify-center gap-2">
+          <button type="button" onClick={() => navigate(-1)} className="btn-secondary flex-1 flex justify-center gap-2">
             <X className="w-4 h-4" /> Cancel
           </button>
-          <button type="submit" disabled={loading} className="btn-primary flex-1 flex items-center justify-center gap-2">
+          <button type="submit" disabled={loading} className="btn-primary flex-1 flex justify-center gap-2">
             <Save className="w-4 h-4" /> {loading ? 'Saving…' : 'Save Changes'}
           </button>
         </div>
       </form>
-    </div>
+    </PageContainer>
   );
 }

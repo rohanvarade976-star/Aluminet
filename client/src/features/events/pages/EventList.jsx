@@ -8,10 +8,12 @@ import usePagedList from '../../../lib/usePagedList';
 import { Calendar, Clock, Users, Plus, Search, Video, ExternalLink } from 'lucide-react';
 import { format } from 'date-fns';
 import AvatarImage from '../../../components/ui/AvatarImage';
+import PageContainer from '../../../components/ui/PageContainer';
+import PageHeader from '../../../components/ui/PageHeader';
 
 const TYPE_STYLES = {
-  webinar:    'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300',
-  workshop:   'bg-purple-50 text-purple-700 dark:bg-purple-500/10 dark:text-purple-300',
+  webinar:    'bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300',
+  workshop:   'bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300',
   talk:       'bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-300',
   networking: 'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
   other:      'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
@@ -33,16 +35,9 @@ export default function EventList() {
   const types = ['all','webinar','workshop','talk','networking'];
 
   return (
-    <div className="p-6 max-w-5xl mx-auto animate-fade-in">
-      <div className="flex items-start justify-between mb-6">
-        <div>
-          <h1 className="page-title">Events & Webinars</h1>
-          <p className="page-subtitle">Attend sessions hosted by alumni and industry experts</p>
-        </div>
-        {['alumni','admin'].includes(user?.role) && (
-          <Link to="/events/create" className="btn-primary"><Plus className="w-4 h-4" /> Create Event</Link>
-        )}
-      </div>
+    <PageContainer>
+      <PageHeader icon={Calendar} title="Events & Webinars" subtitle="Attend sessions hosted by alumni and industry experts"
+        actions={['alumni','admin'].includes(user?.role) && <Link to="/events/create" className="btn-primary"><Plus className="w-4 h-4" /> Create Event</Link>} />
 
       {/* Filter */}
       <div className="flex gap-2 mb-6 flex-wrap">
@@ -99,7 +94,7 @@ export default function EventList() {
                   </div>
                 </div>
               )}
-              <Link to={`/events/${ev._id}`} className="btn-primary w-full text-sm">
+              <Link to={`/events/${ev._id}`} className="btn-primary w-full">
                 <ExternalLink className="w-4 h-4" /> View Details & RSVP
               </Link>
             </div>
@@ -107,6 +102,6 @@ export default function EventList() {
           {list.hasMore && <div className="md:col-span-2"><LoadMore onClick={list.loadMore} loading={list.loadingMore} shown={filtered.length} total={list.total} /></div>}
         </div>
       )}
-    </div>
+    </PageContainer>
   );
 }

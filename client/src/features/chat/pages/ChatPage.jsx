@@ -174,7 +174,7 @@ export default function ChatPage() {
             return (
               <button key={room._id} onClick={() => setActiveRoom(room._id)}
                 className={`w-full text-left px-3 py-2.5 rounded-lg mb-1 transition-all ${
-                  activeRoom === room._id ? 'bg-gradient-to-r from-violet-600/90 to-fuchsia-600/90 dark:from-violet-600/80 dark:to-fuchsia-600/80 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10'}`}>
+                  activeRoom === room._id ? 'bg-primary-600/90 dark:bg-primary-600/80 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10'}`}>
                 <div className="flex items-center gap-2">
                   <div className="w-6 h-6 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden flex items-center justify-center flex-shrink-0">
                     <AvatarImage src={otherUser?.avatar} name={otherUser?.name} fallbackClassName="text-[10px] font-bold text-slate-500 dark:text-slate-400" />
@@ -253,14 +253,14 @@ export default function ChatPage() {
                   )}
                   <div className={`px-4 py-2.5 rounded-2xl text-sm leading-relaxed break-words shadow-sm flex items-end gap-2 ${
                     isMine
-                      ? 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white rounded-br-sm'
+                      ? 'bg-primary-600 text-white rounded-br-sm'
                       : 'bg-white/90 dark:bg-white/10 border border-slate-200 dark:border-white/20 text-slate-900 dark:text-white rounded-bl-sm backdrop-blur-md'
                   } ${msg.isDeleted ? 'opacity-50 italic' : ''}`}>
                     <span>{msg.content}</span>
                     {isMine && !msg.isDeleted && (
                       <div className="flex items-center gap-0.5 mb-[-2px] ml-1">
                         {msg.readBy?.length > 0 
-                          ? <CheckCheck className="w-3.5 h-3.5 text-blue-300" />
+                          ? <CheckCheck className="w-3.5 h-3.5 text-primary-300" />
                           : <Check className="w-3.5 h-3.5 text-white/60" />
                         }
                       </div>
@@ -306,7 +306,7 @@ export default function ChatPage() {
               disabled={!activeRoom}
             />
             <button type="submit" disabled={!input.trim()}
-              className="w-10 h-10 flex items-center justify-center bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white rounded-xl hover:from-violet-500 hover:to-fuchsia-500 disabled:opacity-40 disabled:cursor-not-allowed transition-all flex-shrink-0 shadow-md">
+              className="w-10 h-10 flex items-center justify-center bg-primary-600 text-white rounded-xl hover:bg-primary-500 disabled:opacity-40 disabled:cursor-not-allowed transition-all flex-shrink-0 shadow-md">
               <Send className="w-4 h-4 ml-0.5" />
             </button>
           </form>

@@ -6,7 +6,7 @@ import useSocketStore from '../../features/chat/socketStore';
 import { formatDistanceToNow } from 'date-fns';
 
 const typeConfig = {
-  message: { icon: MessageSquare, color: 'text-blue-500 dark:text-blue-400', bg: 'bg-blue-100 dark:bg-blue-900/30' },
+  message: { icon: MessageSquare, color: 'text-primary-500 dark:text-primary-400', bg: 'bg-primary-100 dark:bg-primary-900/30' },
   session: { icon: Calendar, color: 'text-green-500 dark:text-green-400', bg: 'bg-green-100 dark:bg-green-900/30' },
   system: { icon: Info, color: 'text-primary-500 dark:text-primary-400', bg: 'bg-primary-100 dark:bg-primary-900/30' },
   achievement: { icon: Star, color: 'text-amber-500 dark:text-amber-400', bg: 'bg-amber-100 dark:bg-amber-900/30' }
@@ -91,7 +91,10 @@ export default function NotificationBell() {
       >
         <Bell className="w-5 h-5" />
         {unread > 0 && (
-          <span className="absolute -top-1 -right-1 w-4.5 h-4.5 bg-fuchsia-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center leading-none shadow-[0_0_10px_rgba(217,70,239,0.8)] animate-bounce-in ring-2 ring-slate-100 dark:ring-slate-900/50">
+          <span
+            aria-label={`${unread} unread notifications`}
+            className="absolute top-0.5 right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-danger-500 text-white text-[10px] font-bold leading-none flex items-center justify-center ring-2 ring-white dark:ring-slate-900 pointer-events-none"
+          >
             {unread > 9 ? '9+' : unread}
           </span>
         )}
@@ -105,7 +108,7 @@ export default function NotificationBell() {
               {unread > 0 && <span className="badge-primary text-[10px] py-0.5">{unread} new</span>}
             </div>
             {unread > 0 && (
-              <button onClick={handleMarkAllRead} className="text-xs font-bold text-fuchsia-600 dark:text-fuchsia-400 hover:text-fuchsia-700 dark:hover:text-fuchsia-300 flex items-center gap-1 transition-colors">
+              <button onClick={handleMarkAllRead} className="text-xs font-bold text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 flex items-center gap-1 transition-colors">
                 <Check className="w-3.5 h-3.5" /> Mark all read
               </button>
             )}
@@ -132,7 +135,7 @@ export default function NotificationBell() {
                   const Icon = conf.icon;
                   return (
                     <button key={n._id} onClick={() => handleNotificationClick(n)}
-                      className={`w-full text-left p-4 flex items-start gap-4 hover:bg-slate-50 dark:hover:bg-white/10 transition-colors ${!n.isRead ? 'bg-fuchsia-50 dark:bg-fuchsia-500/10' : ''}`}>
+                      className={`w-full text-left p-4 flex items-start gap-4 hover:bg-slate-50 dark:hover:bg-white/10 transition-colors ${!n.isRead ? 'bg-primary-50 dark:bg-primary-500/10' : ''}`}>
                       <div className={`w-10 h-10 rounded-xl ${conf.bg} flex items-center justify-center flex-shrink-0 border border-slate-200 dark:border-white/10 mt-0.5`}>
                         <Icon className={`w-5 h-5 ${conf.color}`} />
                       </div>
@@ -147,7 +150,7 @@ export default function NotificationBell() {
                           {formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })}
                         </p>
                       </div>
-                      {!n.isRead && <div className="w-2.5 h-2.5 rounded-full bg-fuchsia-500 flex-shrink-0 mt-2 shadow-[0_0_8px_rgba(217,70,239,0.8)]" />}
+                      {!n.isRead && <div className="w-2.5 h-2.5 rounded-full bg-primary-500 flex-shrink-0 mt-2 shadow-[0_0_8px_rgba(217,70,239,0.8)]" />}
                     </button>
                   );
                 })}

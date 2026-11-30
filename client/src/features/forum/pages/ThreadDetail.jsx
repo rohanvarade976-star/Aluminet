@@ -7,6 +7,7 @@ import { ArrowLeft, ThumbsUp, Send, Trash2, CheckCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 import AvatarImage from '../../../components/ui/AvatarImage';
+import PageContainer from '../../../components/ui/PageContainer';
 
 export default function ThreadDetail() {
   const { id } = useParams();
@@ -51,15 +52,15 @@ export default function ThreadDetail() {
   };
 
   if (loading) return <Spinner full />;
-  if (!post) return <div className="p-6 text-gray-500 dark:text-slate-400">Post not found.</div>;
+  if (!post) return <PageContainer><p className="text-slate-500 dark:text-slate-400">Post not found.</p></PageContainer>;
 
   const CATEGORY_COLORS = {
-    career:'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300', technical:'bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-300',
+    career:'bg-primary-100 text-primary-700 dark:bg-primary-500/20 dark:text-primary-300', technical:'bg-primary-100 text-primary-700 dark:bg-primary-500/20 dark:text-primary-300',
     campus:'bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-300', general:'bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-slate-300', mentorship:'bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300'
   };
 
   return (
-    <div className="p-6 max-w-3xl mx-auto">
+    <PageContainer>
       <Link to="/forum" className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 mb-6 dark:text-slate-400 dark:hover:text-white">
         <ArrowLeft className="w-4 h-4" /> Back to Forum
       </Link>
@@ -88,7 +89,7 @@ export default function ThreadDetail() {
               {post.tags?.map(tag => <span key={tag} className="badge bg-gray-50 text-gray-500 text-xs dark:bg-slate-800/50 dark:text-slate-400">#{tag}</span>)}
             </div>
             <p className="text-gray-700 mt-4 leading-relaxed whitespace-pre-wrap dark:text-slate-200">{post.content}</p>
-            <div className="flex items-center gap-4 mt-5 pt-4 border-t border-gray-50">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 [&>*]:whitespace-nowrap">
               <button onClick={handleUpvote}
                 className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-primary-600 transition-colors dark:text-slate-400 dark:hover:text-primary-300">
                 <ThumbsUp className="w-4 h-4" /> {post.upvotes?.length || 0} upvotes
@@ -145,7 +146,7 @@ export default function ThreadDetail() {
               placeholder="Share your thoughts, experience or answer…"
               value={reply} onChange={e => setReply(e.target.value)} />
             <button type="submit" disabled={submitting}
-              className="btn-primary flex items-center gap-2">
+              className="btn-primary flex gap-2">
               <Send className="w-4 h-4" /> {submitting ? 'Posting…' : 'Post Reply'}
             </button>
           </form>
@@ -153,6 +154,6 @@ export default function ThreadDetail() {
       ) : (
         <div className="card p-4 text-center text-gray-400 text-sm">This thread is closed.</div>
       )}
-    </div>
+    </PageContainer>
   );
 }

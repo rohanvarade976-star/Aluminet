@@ -3,12 +3,14 @@ import { mentorApi } from '../api';
 import useAuthStore from '../../auth/store';
 import Spinner from '../../../components/ui/Spinner';
 import { format } from 'date-fns';
-import { CheckCircle, Clock, XCircle, Video, Star, MessageSquare } from 'lucide-react';
+import { CheckCircle, Clock, XCircle, Video, Star, MessageSquare, BookOpen } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { ROLES } from '../../../constants/roles';
 import AvatarImage from '../../../components/ui/AvatarImage';
 import LoadMore from '../../../components/ui/LoadMore';
 import usePagedList from '../../../lib/usePagedList';
+import PageContainer from '../../../components/ui/PageContainer';
+import PageHeader from '../../../components/ui/PageHeader';
 
 const STATUS = {
   pending:   { style: 'badge-warning', icon: Clock },
@@ -93,11 +95,8 @@ export default function MySessions() {
   const counts = tabs.reduce((acc, t) => ({ ...acc, [t]: t === 'all' ? sessions.length : sessions.filter(s => s.status === t).length }), {});
 
   return (
-    <div className="p-6 max-w-4xl mx-auto animate-fade-in">
-      <div className="page-header">
-        <h1 className="page-title">My Sessions</h1>
-        <p className="page-subtitle">Track and manage all your mentorship sessions</p>
-      </div>
+    <PageContainer>
+      <PageHeader icon={BookOpen} title="My Sessions" subtitle="Track and manage all your mentorship sessions" />
 
       {/* Tabs */}
       <div className="flex gap-2 mb-6 flex-wrap">
@@ -143,7 +142,7 @@ export default function MySessions() {
                       </span>
                     </div>
                     {session.description && <p className="text-sm text-slate-400 mt-2">{session.description}</p>}
-                    <div className="flex items-center gap-4 mt-3 text-xs text-slate-400">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-3 text-xs text-slate-400 [&>*]:whitespace-nowrap">
                       <span>📅 {format(new Date(session.scheduledAt), 'MMM d, yyyy · h:mm a')}</span>
                       <span>⏱ {session.duration} min</span>
                     </div>
@@ -168,17 +167,17 @@ export default function MySessions() {
                 {canCancel || canComplete || canRate ? (
                   <div className="flex gap-2 mt-4 pt-4 border-t border-slate-50">
                     {canComplete && (
-                      <button onClick={() => handleMarkComplete(session._id)} className="btn-secondary text-sm">
+                      <button onClick={() => handleMarkComplete(session._id)} className="btn-secondary">
                         <CheckCircle className="w-3.5 h-3.5" /> Mark Complete
                       </button>
                     )}
                     {canRate && (
-                      <button onClick={() => setRatingSession(session)} className="btn-primary text-sm">
+                      <button onClick={() => setRatingSession(session)} className="btn-primary">
                         <Star className="w-3.5 h-3.5" /> Rate Session
                       </button>
                     )}
                     {canCancel && (
-                      <button onClick={() => handleCancel(session)} className="btn-secondary text-sm text-rose-600 dark:text-rose-400">
+                      <button onClick={() => handleCancel(session)} className="btn-secondary text-rose-600 dark:text-rose-400">
                         <XCircle className="w-3.5 h-3.5" /> Cancel
                       </button>
                     )}
@@ -192,6 +191,6 @@ export default function MySessions() {
       )}
 
       {ratingSession && <RatingModal session={ratingSession} onClose={() => setRatingSession(null)} onSubmit={handleRate} />}
-    </div>
+    </PageContainer>
   );
 }

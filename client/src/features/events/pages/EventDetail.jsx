@@ -7,6 +7,7 @@ import { Calendar, Users, Clock, Video, ArrowLeft, Trash2, Edit } from 'lucide-r
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 import AvatarImage from '../../../components/ui/AvatarImage';
+import PageContainer from '../../../components/ui/PageContainer';
 
 export default function EventDetail() {
   const { id } = useParams();
@@ -48,14 +49,14 @@ export default function EventDetail() {
   };
 
   if (loading) return <Spinner full />;
-  if (!event) return <div className="p-6 text-gray-500 dark:text-slate-400">Event not found.</div>;
+  if (!event) return <PageContainer><p className="text-slate-500 dark:text-slate-400">Event not found.</p></PageContainer>;
 
   const isAttending = event.attendees?.some(a => a._id === user?._id || a === user?._id);
   const isHost = event.host?._id === user?._id || event.host === user?._id;
   const isFull = event.attendees?.length >= event.maxAttendees;
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
+    <PageContainer>
       <Link to="/events" className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 mb-6 dark:text-slate-400 dark:hover:text-white">
         <ArrowLeft className="w-4 h-4" /> Back to Events
       </Link>
@@ -80,7 +81,7 @@ export default function EventDetail() {
               )}
             </div>
             <div className="flex flex-wrap gap-2 mt-3">
-              <span className="badge bg-blue-100 text-blue-700 capitalize dark:bg-blue-500/20 dark:text-blue-300">{event.type}</span>
+              <span className="badge bg-primary-100 text-primary-700 capitalize dark:bg-primary-500/20 dark:text-primary-300">{event.type}</span>
               <span className={`badge capitalize ${event.status === 'live' ? 'bg-red-100 text-red-600 dark:bg-red-500/20 dark:text-red-400' : 'bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-slate-300'}`}>
                 {event.status === 'live' ? '● Live Now' : event.status}
               </span>
@@ -181,6 +182,6 @@ export default function EventDetail() {
           )}
         </div>
       </div>
-    </div>
+    </PageContainer>
   );
 }

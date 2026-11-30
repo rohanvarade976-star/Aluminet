@@ -6,6 +6,7 @@ import TabBar from '../../../components/ui/TabBar';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 import AvatarImage from '../../../components/ui/AvatarImage';
+import PageContainer from '../../../components/ui/PageContainer';
 
 // Documents are private: a plain link can't send the auth token, so fetch the file
 // with the token and open it as a blob URL in a new tab.
@@ -56,17 +57,17 @@ function ReviewModal({ verif, onClose, onDone }) {
             <p className="text-sm text-slate-500 dark:text-slate-400">No documents uploaded.</p>
           )}
           {verif.collegeIdUrl && (
-            <button type="button" onClick={() => openDocument(verif._id, 'collegeId')} className="flex items-center gap-2 text-sm text-violet-600 dark:text-violet-400 hover:underline font-medium">
+            <button type="button" onClick={() => openDocument(verif._id, 'collegeId')} className="flex items-center gap-2 text-sm text-primary-600 dark:text-primary-400 hover:underline font-medium">
               <FileText className="w-4 h-4 flex-shrink-0" /> College ID Card
             </button>
           )}
           {verif.degreeUrl && (
-            <button type="button" onClick={() => openDocument(verif._id, 'degree')} className="flex items-center gap-2 text-sm text-violet-600 dark:text-violet-400 hover:underline font-medium">
+            <button type="button" onClick={() => openDocument(verif._id, 'degree')} className="flex items-center gap-2 text-sm text-primary-600 dark:text-primary-400 hover:underline font-medium">
               <FileText className="w-4 h-4 flex-shrink-0" /> Degree Certificate
             </button>
           )}
           {verif.offerLetterUrl && (
-            <button type="button" onClick={() => openDocument(verif._id, 'offerLetter')} className="flex items-center gap-2 text-sm text-violet-600 dark:text-violet-400 hover:underline font-medium">
+            <button type="button" onClick={() => openDocument(verif._id, 'offerLetter')} className="flex items-center gap-2 text-sm text-primary-600 dark:text-primary-400 hover:underline font-medium">
               <FileText className="w-4 h-4 flex-shrink-0" /> Offer Letter
             </button>
           )}
@@ -125,7 +126,7 @@ export default function AdminVerify() {
   ];
 
   return (
-    <div className="page-container max-w-5xl animate-fade-in">
+    <PageContainer>
       <PageHeader
         title="Verification Queue"
         subtitle="Review and approve user verification requests"
@@ -150,13 +151,13 @@ export default function AdminVerify() {
           {verifs.map(v => (
             <div key={v._id} className="card-glass p-5 flex flex-col sm:flex-row sm:items-center gap-4">
               <div className="flex items-center gap-4 flex-1 min-w-0">
-                <div className="w-12 h-12 rounded-full bg-violet-100 dark:bg-violet-500/20 flex items-center justify-center overflow-hidden flex-shrink-0 ring-2 ring-slate-200 dark:ring-white/10">
-                  <AvatarImage src={v.user?.avatar} name={v.user?.name} fallbackClassName="text-violet-700 dark:text-violet-200 font-bold text-lg" />
+                <div className="w-12 h-12 rounded-full bg-primary-100 dark:bg-primary-500/20 flex items-center justify-center overflow-hidden flex-shrink-0 ring-2 ring-slate-200 dark:ring-white/10">
+                  <AvatarImage src={v.user?.avatar} name={v.user?.name} fallbackClassName="text-primary-700 dark:text-primary-200 font-bold text-lg" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <p className="font-bold text-slate-900 dark:text-white">{v.user?.name}</p>
-                    <span className={`badge capitalize ${v.user?.role === 'alumni' ? 'badge-violet' : 'badge-primary'}`}>
+                    <span className={`badge capitalize ${v.user?.role === 'alumni' ? 'badge-gray' : 'badge-primary'}`}>
                       {v.user?.role}
                     </span>
                   </div>
@@ -171,7 +172,7 @@ export default function AdminVerify() {
               </div>
               <div className="flex sm:flex-col items-stretch sm:items-end gap-2 flex-shrink-0 sm:min-w-[120px]">
                 {tab === 'pending' ? (
-                  <button type="button" onClick={() => setSelected(v)} className="btn-primary text-sm w-full sm:w-auto justify-center">
+                  <button type="button" onClick={() => setSelected(v)} className="btn-primary w-full sm:w-auto justify-center">
                     <Eye className="w-4 h-4" /> Review
                   </button>
                 ) : (
@@ -190,6 +191,6 @@ export default function AdminVerify() {
           onDone={() => { setSelected(null); fetch(tab); }}
         />
       )}
-    </div>
+    </PageContainer>
   );
 }

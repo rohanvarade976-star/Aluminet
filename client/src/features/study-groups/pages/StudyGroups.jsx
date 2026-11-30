@@ -6,6 +6,8 @@ import Spinner from '../../../components/ui/Spinner';
 import { Users, Search, Plus, BookOpen, Send, X, Hash, Lock, Globe } from 'lucide-react';
 import toast from 'react-hot-toast';
 import AvatarImage from '../../../components/ui/AvatarImage';
+import PageContainer from '../../../components/ui/PageContainer';
+import PageHeader from '../../../components/ui/PageHeader';
 
 function CreateGroupModal({ onClose, onCreated }) {
   const [form, setForm] = useState({ name:'', description:'', subject:'', maxMembers:10, schedule:'', meetLink:'', tags:'', department:'', isPublic:true });
@@ -174,14 +176,9 @@ export default function StudyGroups() {
   const display = tab === 'discover' ? filtered : myGroups;
 
   return (
-    <div className="p-6 max-w-5xl mx-auto animate-fade-in">
-      <div className="flex items-start justify-between mb-6">
-        <div>
-          <h1 className="page-title flex items-center gap-2"><BookOpen className="w-6 h-6 text-primary-600 dark:text-primary-400" /> Study Groups</h1>
-          <p className="page-subtitle">Find peers to study with and ace your exams together</p>
-        </div>
-        <button onClick={() => setShowCreate(true)} className="btn-primary"><Plus className="w-4 h-4" /> Create Group</button>
-      </div>
+    <PageContainer>
+      <PageHeader icon={BookOpen} title="Study Groups" subtitle="Find peers to study with and ace your exams together"
+        actions={<button onClick={() => setShowCreate(true)} className="btn-primary"><Plus className="w-4 h-4" /> Create Group</button>} />
 
       <div className="flex gap-2 mb-5">
         {['discover','mine'].map(t => (
@@ -204,7 +201,7 @@ export default function StudyGroups() {
         <div className="card p-14 text-center">
           <BookOpen className="w-12 h-12 text-slate-200 mx-auto mb-3" />
           <p className="font-semibold text-slate-400">{tab === 'mine' ? 'You haven\'t joined any groups yet' : 'No groups found'}</p>
-          <button onClick={() => setShowCreate(true)} className="btn-primary mt-4 text-sm">Create the first group</button>
+          <button onClick={() => setShowCreate(true)} className="btn-primary mt-4">Create the first group</button>
         </div>
       ) : (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -225,7 +222,7 @@ export default function StudyGroups() {
                 <h3 className="font-bold text-slate-900 mb-0.5 dark:text-white">{group.name}</h3>
                 <p className="text-sm text-primary-600 font-medium mb-1 dark:text-primary-400">{group.subject}</p>
                 {group.description && <p className="text-sm text-slate-500 dark:text-slate-400 line-clamp-2 mb-3">{group.description}</p>}
-                <div className="flex items-center gap-3 mb-3 text-xs text-slate-400">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mb-3 text-xs text-slate-400 [&>*]:whitespace-nowrap">
                   <span className="flex items-center gap-1"><Users className="w-3.5 h-3.5" />{group.members?.length}/{group.maxMembers}</span>
                   {group.schedule && <span>📅 {group.schedule}</span>}
                 </div>
@@ -236,7 +233,7 @@ export default function StudyGroups() {
                 )}
                 <div className="flex gap-2 pt-3 border-t border-slate-50">
                   {isMember && (
-                    <button onClick={() => openChat(group)} className="btn-primary flex-1 text-sm">
+                    <button onClick={() => openChat(group)} className="btn-primary flex-1">
                       <Send className="w-3.5 h-3.5" /> Open Chat
                     </button>
                   )}
@@ -257,6 +254,6 @@ export default function StudyGroups() {
 
       {showCreate && <CreateGroupModal onClose={() => setShowCreate(false)} onCreated={g => { setGroups(prev => [g, ...prev]); setMyGroups(prev => [g, ...prev]); }} />}
       {chatGroup && <GroupChat group={chatGroup} onClose={() => setChatGroup(null)} />}
-    </div>
+    </PageContainer>
   );
 }

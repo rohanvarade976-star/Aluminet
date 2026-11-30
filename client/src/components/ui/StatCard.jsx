@@ -1,18 +1,19 @@
-export default function StatCard({ label, title, value, icon: Icon, color = 'blue', trend, subtitle }) {
+// Colours: primary (the accent) for most numbers, ai for AI-related numbers; green / amber / red / cyan only
+// where the colour means something (success, waiting, danger).
+export default function StatCard({ label, title, value, icon: Icon, color = 'primary', trend, subtitle }) {
   const displayLabel = label || title;
   const colorMap = {
-    blue:    { bg: 'bg-blue-50 dark:bg-blue-500/10',    text: 'text-blue-600 dark:text-blue-400' },
-    indigo:  { bg: 'bg-indigo-50 dark:bg-indigo-500/10',text: 'text-indigo-600 dark:text-indigo-400' },
-    cyan:    { bg: 'bg-cyan-50 dark:bg-cyan-500/10',    text: 'text-cyan-600 dark:text-cyan-400' },
-    amber:   { bg: 'bg-amber-50 dark:bg-amber-500/10',  text: 'text-amber-600 dark:text-amber-400' },
+    primary: { bg: 'bg-primary-50 dark:bg-primary-500/10', text: 'text-primary-600 dark:text-primary-400' },
+    ai:      { bg: 'bg-ai-50 dark:bg-ai-500/10',           text: 'text-ai-600 dark:text-ai-400' },
+    cyan:    { bg: 'bg-cyan-50 dark:bg-cyan-500/10',       text: 'text-cyan-600 dark:text-cyan-400' },
+    amber:   { bg: 'bg-amber-50 dark:bg-amber-500/10',     text: 'text-amber-600 dark:text-amber-400' },
     green:   { bg: 'bg-emerald-50 dark:bg-emerald-500/10', text: 'text-emerald-600 dark:text-emerald-400' },
-    fuchsia: { bg: 'bg-fuchsia-50 dark:bg-fuchsia-500/10', text: 'text-fuchsia-600 dark:text-fuchsia-400' },
-    primary: { bg: 'bg-blue-50 dark:bg-blue-500/10',    text: 'text-blue-600 dark:text-blue-400' },
+    red:     { bg: 'bg-rose-50 dark:bg-rose-500/10',       text: 'text-rose-600 dark:text-rose-400' },
   };
-  const theme = colorMap[color] || colorMap.blue;
+  const theme = colorMap[color] || colorMap.primary;
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm p-5 transition-all duration-200 hover:shadow-md hover:border-slate-200 dark:hover:border-slate-700">
+    <div className="card p-5 hover:shadow-md hover:border-slate-300 dark:hover:border-slate-700">
       <div className="flex items-center justify-between mb-3">
         <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${theme.bg} ${theme.text}`}>
           <Icon className="w-5 h-5" />

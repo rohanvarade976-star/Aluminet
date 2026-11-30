@@ -7,6 +7,7 @@ import TabBar from '../../../components/ui/TabBar';
 import Spinner from '../../../components/ui/Spinner';
 import EmptyState from '../../../components/ui/EmptyState';
 import { buildGroups, ResultIcon } from '../../../components/layout/GlobalSearch';
+import PageContainer from '../../../components/ui/PageContainer';
 
 const TABS = [
   { key: 'users', label: 'People', icon: Users },
@@ -47,7 +48,7 @@ export default function SearchPage() {
   const total = tabs.reduce((sum, t) => sum + t.count, 0);
 
   return (
-    <div className="page-container max-w-4xl animate-fade-in">
+    <PageContainer>
       <PageHeader
         title="Search"
         subtitle={q.length >= MIN_CHARS ? `Results for “${q}”` : 'Search people, jobs, events and discussions'}
@@ -86,6 +87,6 @@ export default function SearchPage() {
           )}
         </>
       )}
-    </div>
+    </PageContainer>
   );
 }

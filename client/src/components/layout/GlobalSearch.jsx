@@ -33,7 +33,7 @@ const ICONS = { job: Briefcase, event: Calendar, post: MessageSquare };
 export function ResultIcon({ item }) {
   if (item.kind === 'user') {
     return (
-      <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 flex items-center justify-center overflow-hidden flex-shrink-0 font-bold text-xs">
+      <div className="w-8 h-8 rounded-full bg-primary-100 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300 flex items-center justify-center overflow-hidden flex-shrink-0 font-bold text-xs">
         <AvatarImage src={item.avatar} name={item.name} letters={2} />
       </div>
     );
@@ -152,7 +152,7 @@ export default function GlobalSearch() {
   const showPanel = open && q.length >= MIN_CHARS;
   const fresh = searched === q; // the data on screen belongs to what is typed now
   const rowClass = (on) => `w-full flex items-center gap-3 px-3 py-2 text-left transition-colors ${
-    on ? 'bg-blue-50 dark:bg-blue-500/15' : 'hover:bg-slate-50 dark:hover:bg-slate-700/40'}`;
+    on ? 'bg-primary-50 dark:bg-primary-500/15' : 'hover:bg-slate-50 dark:hover:bg-slate-700/40'}`;
 
   let rowIndex = -1;
   return (
@@ -171,7 +171,7 @@ export default function GlobalSearch() {
         onChange={(e) => { setQuery(e.target.value); setOpen(true); setActive(-1); }}
         onFocus={() => setOpen(true)}
         onKeyDown={onKeyDown}
-        className="w-full pl-9 pr-14 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all dark:placeholder-slate-500"
+        className="w-full pl-9 pr-14 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500 transition-all dark:placeholder-slate-500"
       />
       <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-slate-400 bg-slate-200/70 dark:bg-slate-700 px-1.5 py-0.5 rounded pointer-events-none">
         {isMac ? '⌘ K' : 'Ctrl K'}
@@ -217,7 +217,7 @@ export default function GlobalSearch() {
 
           {fresh && !error && groups.length > 0 && (
             <button type="button" data-row={seeAllIndex} role="option" aria-selected={active === seeAllIndex}
-              className={`${rowClass(active === seeAllIndex)} border-t border-slate-100 dark:border-slate-700 mt-1 text-xs font-semibold text-blue-600 dark:text-blue-400`}
+              className={`${rowClass(active === seeAllIndex)} border-t border-slate-100 dark:border-slate-700 mt-1 text-xs font-semibold text-primary-600 dark:text-primary-400`}
               onMouseEnter={() => setActive(seeAllIndex)} onClick={seeAll}>
               See all results for “{q}” <ArrowRight className="w-3.5 h-3.5 ml-auto" />
             </button>

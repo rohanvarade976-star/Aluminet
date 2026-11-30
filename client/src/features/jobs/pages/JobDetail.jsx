@@ -12,19 +12,20 @@ import Spinner from '../../../components/ui/Spinner';
 import EmptyState from '../../../components/ui/EmptyState';
 import AvatarImage from '../../../components/ui/AvatarImage';
 import { ROLES } from '../../../constants/roles';
+import PageContainer from '../../../components/ui/PageContainer';
 
 const TYPE_COLORS = {
   'full-time':  'badge-primary',
   'internship': 'bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-300',
   'part-time':  'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
-  'contract':   'bg-purple-50 text-purple-700 dark:bg-purple-500/10 dark:text-purple-300',
+  'contract':   'bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300',
   'freelance':  'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
 };
 const LEVEL_COLORS = {
-  fresher: 'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300',
+  fresher: 'bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300',
   junior:  'bg-teal-50 text-teal-700 dark:bg-teal-500/10 dark:text-teal-300',
-  mid:     'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300',
-  senior:  'bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300',
+  mid:     'bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300',
+  senior:  'bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300',
 };
 
 function Section({ title, children }) {
@@ -56,10 +57,10 @@ export default function JobDetail() {
   if (loading) return <Spinner full />;
   if (notFound || !job) {
     return (
-      <div className="page-container max-w-4xl">
+      <PageContainer>
         <EmptyState icon={Briefcase} title="Job not found" description="It may have been removed, or the link is wrong."
           actionLabel="Back to jobs" actionTo="/jobs" />
-      </div>
+      </PageContainer>
     );
   }
 
@@ -98,7 +99,7 @@ export default function JobDetail() {
   };
 
   return (
-    <div className="page-container max-w-5xl animate-fade-in">
+    <PageContainer>
       <Link to="/jobs" className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white mb-5">
         <ArrowLeft className="w-4 h-4" /> All jobs
       </Link>
@@ -242,9 +243,9 @@ export default function JobDetail() {
                 </span>
               </Link>
               <div className="flex gap-2 mt-4">
-                <Link to={`/profile/${job.postedBy._id}`} className="btn-secondary flex-1 text-sm justify-center">View profile</Link>
+                <Link to={`/profile/${job.postedBy._id}`} className="btn-secondary flex-1 justify-center">View profile</Link>
                 {job.postedBy.linkedIn && (
-                  <a href={job.postedBy.linkedIn} target="_blank" rel="noreferrer" className="btn-secondary text-sm px-3" title="LinkedIn">
+                  <a href={job.postedBy.linkedIn} target="_blank" rel="noreferrer" className="btn-secondary" title="LinkedIn">
                     <Linkedin className="w-4 h-4" />
                   </a>
                 )}
@@ -253,6 +254,6 @@ export default function JobDetail() {
           )}
         </aside>
       </div>
-    </div>
+    </PageContainer>
   );
 }

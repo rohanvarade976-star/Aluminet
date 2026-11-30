@@ -7,6 +7,8 @@ import Spinner from '../../../components/ui/Spinner';
 import LoadMore from '../../../components/ui/LoadMore';
 import usePagedList from '../../../lib/usePagedList';
 import toast from 'react-hot-toast';
+import PageContainer from '../../../components/ui/PageContainer';
+import PageHeader from '../../../components/ui/PageHeader';
 
 const TYPE_ICONS = {
   session_request:'📅', session_confirmed:'✅', session_cancelled:'❌',
@@ -48,21 +50,10 @@ export default function NotificationsPage() {
   if (loading) return <Spinner full />;
 
   return (
-    <div className="p-6 max-w-3xl mx-auto animate-fade-in">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="page-title flex items-center gap-2">
-            <Bell className="w-6 h-6 text-primary-600 dark:text-primary-400" /> Notifications
-            {unread > 0 && <span className="ml-1 badge bg-primary-600 text-white">{unread}</span>}
-          </h1>
-          <p className="page-subtitle">Stay updated on all your activity</p>
-        </div>
-        {unread > 0 && (
-          <button onClick={markAll} className="btn-secondary text-sm">
-            <Check className="w-4 h-4" /> Mark all read
-          </button>
-        )}
-      </div>
+    <PageContainer>
+      <PageHeader icon={Bell} subtitle="Stay updated on all your activity"
+        title={<span className="inline-flex items-center gap-2">Notifications {unread > 0 && <span className="badge bg-primary-600 text-white border-primary-600">{unread}</span>}</span>}
+        actions={unread > 0 && <button onClick={markAll} className="btn-secondary"><Check className="w-4 h-4" /> Mark all read</button>} />
 
       {notifications.length === 0 ? (
         <div className="card p-14 text-center">
@@ -98,6 +89,6 @@ export default function NotificationsPage() {
           {list.hasMore && <LoadMore onClick={list.loadMore} loading={list.loadingMore} shown={notifications.length} total={list.total} />}
         </div>
       )}
-    </div>
+    </PageContainer>
   );
 }

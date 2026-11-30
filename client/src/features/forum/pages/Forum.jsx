@@ -10,11 +10,12 @@ import toast from 'react-hot-toast';
 import AvatarImage from '../../../components/ui/AvatarImage';
 import LoadMore from '../../../components/ui/LoadMore';
 import usePagedList from '../../../lib/usePagedList';
+import PageContainer from '../../../components/ui/PageContainer';
 
 const CATEGORIES = ['all','career','technical','campus','general','mentorship'];
 const CAT_STYLES = {
-  career:     'bg-blue-50 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 border-blue-100 dark:border-blue-500/30',
-  technical:  'bg-purple-50 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300 border-purple-100 dark:border-purple-500/30',
+  career:     'bg-primary-50 dark:bg-primary-500/20 text-primary-700 dark:text-primary-300 border-primary-100 dark:border-primary-500/30',
+  technical:  'bg-primary-50 dark:bg-primary-500/20 text-primary-700 dark:text-primary-300 border-primary-100 dark:border-primary-500/30',
   campus:     'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-100 dark:border-emerald-500/30',
   general:    'bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/10',
   mentorship: 'bg-orange-50 dark:bg-orange-500/20 text-orange-700 dark:text-orange-300 border-orange-100 dark:border-orange-500/30',
@@ -93,7 +94,7 @@ export default function Forum() {
   };
 
   return (
-    <div className="page-container max-w-4xl animate-fade-in">
+    <PageContainer>
       <PageHeader
         title="Community Forum"
         subtitle="Ask questions, share knowledge, connect with peers"
@@ -110,7 +111,7 @@ export default function Forum() {
         <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
         <input className="input pl-10 pr-20" placeholder="Search discussions…"
           value={search} onChange={e => setSearch(e.target.value)} />
-        <button type="submit" className="absolute right-2 top-1/2 -translate-y-1/2 btn-primary text-xs px-3 py-1.5">Search</button>
+        <button type="submit" className="absolute right-2 top-1/2 -translate-y-1/2 btn-primary btn-sm">Search</button>
       </form>
 
       {/* Category tabs */}
@@ -119,8 +120,8 @@ export default function Forum() {
           <button key={c} onClick={() => setCategory(c)}
             className={`px-3.5 py-1.5 rounded-xl text-sm font-semibold capitalize transition-all border ${
               category === c
-                ? 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white border-transparent shadow-sm'
-                : 'bg-white/80 dark:bg-white/5 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:border-violet-300 dark:hover:border-violet-500/40'}`}>
+                ? 'bg-primary-600 text-white border-transparent shadow-sm'
+                : 'bg-white/80 dark:bg-white/5 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-white/10 hover:border-primary-300 dark:hover:border-primary-500/40'}`}>
             {c}
           </button>
         ))}
@@ -153,10 +154,10 @@ export default function Forum() {
                     )}
                     <span className={`badge border ${CAT_STYLES[post.category] || 'badge-gray'} capitalize`}>{post.category}</span>
                   </div>
-                  <h3 className="font-bold text-slate-900 dark:text-white text-base leading-snug hover:text-violet-600 dark:hover:text-violet-400 transition-colors">{post.title}</h3>
+                  <h3 className="font-bold text-slate-900 dark:text-white text-base leading-snug hover:text-primary-600 dark:hover:text-primary-400 transition-colors">{post.title}</h3>
                   <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">{post.content}</p>
-                  <div className="flex items-center gap-4 mt-3 text-xs text-slate-500 dark:text-slate-400">
-                    <div className="flex items-center gap-1">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-3 text-xs text-slate-500 dark:text-slate-400 [&>*]:whitespace-nowrap">
+                    <div className="flex items-center gap-1 min-w-0">
                       <div className="w-5 h-5 rounded-full bg-primary-100 flex items-center justify-center overflow-hidden dark:bg-primary-500/20">
                         <AvatarImage src={post.author?.avatar} name={post.author?.name} fallbackClassName="text-primary-700 font-bold text-xs dark:text-primary-300" />
                       </div>
@@ -182,6 +183,6 @@ export default function Forum() {
       )}
 
       {showModal && <NewPostModal onClose={() => setShowModal(false)} onCreated={post => list.setItems(prev => [post, ...prev])} />}
-    </div>
+    </PageContainer>
   );
 }

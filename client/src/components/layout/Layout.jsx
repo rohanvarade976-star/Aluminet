@@ -5,10 +5,15 @@ import { X } from 'lucide-react';
 import AnimatedPage from '../ui/AnimatedPage';
 import Sidebar from './Sidebar';
 import Header from './Header';
+import useAuthStore from '../../features/auth/store';
+import { isBotVisible } from '../../features/ai/botVisibility';
 
 // The app shell: sidebar (a slide-in drawer on phones), header, and the page being shown.
 export default function Layout() {
   const location = useLocation();
+  const { user } = useAuthStore();
+  // leave room under the content for the floating AI bot, so it never covers anything
+  const botPadding = isBotVisible(user, location.pathname) ? 'pb-20 sm:pb-24' : '';
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
@@ -36,7 +41,7 @@ export default function Layout() {
       <div className="flex-1 flex flex-col overflow-hidden relative z-10">
         <Header onOpenMenu={() => setMobileOpen(true)} />
 
-        <main className="flex-1 flex flex-col relative z-10 overflow-y-auto min-h-0 bg-[#F8FAFC] dark:bg-slate-950">
+        <main className={`flex-1 flex flex-col relative z-10 overflow-y-auto min-h-0 bg-[#F8FAFC] dark:bg-slate-950 ${botPadding}`}>
           <AnimatePresence mode="wait">
             <AnimatedPage key={location.pathname}>
               <Outlet />

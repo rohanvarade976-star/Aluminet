@@ -53,8 +53,6 @@ const DashboardRouter = () => {
 };
 
 export default function AppRouter() {
-  const { user } = useAuthStore();
-
   return (
     <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <Routes>
@@ -92,7 +90,7 @@ export default function AppRouter() {
         </Route>
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
-      {user && [ROLES.STUDENT, ROLES.ALUMNI].includes(user.role) && <ChatBot />}
+      <ChatBot />
     </BrowserRouter>
   );
 }

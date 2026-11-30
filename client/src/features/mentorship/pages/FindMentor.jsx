@@ -3,9 +3,11 @@ import { Link } from 'react-router-dom';
 import { mentorApi } from '../api';
 import BookModal from '../components/BookModal';
 import Spinner from '../../../components/ui/Spinner';
-import { Star, Search, Sparkles, MapPin, Briefcase, BookOpen } from 'lucide-react';
+import { Star, Search, Sparkles, MapPin, Briefcase, BookOpen, Users } from 'lucide-react';
 import toast from 'react-hot-toast';
 import AvatarImage from '../../../components/ui/AvatarImage';
+import PageContainer from '../../../components/ui/PageContainer';
+import PageHeader from '../../../components/ui/PageHeader';
 
 function MentorCard({ mentor, matchScore, commonSkills, onBook }) {
   return (
@@ -48,8 +50,8 @@ function MentorCard({ mentor, matchScore, commonSkills, onBook }) {
         </div>
       </div>
       <div className="flex gap-2 mt-4 pt-4 border-t border-slate-50">
-        <Link to={`/profile/${mentor._id}`} className="btn-secondary flex-1 text-sm">View Profile</Link>
-        <button onClick={() => onBook(mentor)} className="btn-primary flex-1 text-sm">Book Session</button>
+        <Link to={`/profile/${mentor._id}`} className="btn-secondary flex-1">View Profile</Link>
+        <button onClick={() => onBook(mentor)} className="btn-primary flex-1">Book Session</button>
       </div>
     </div>
   );
@@ -80,11 +82,8 @@ export default function FindMentor() {
   if (loading) return <Spinner full />;
 
   return (
-    <div className="p-6 max-w-6xl mx-auto animate-fade-in">
-      <div className="page-header">
-        <h1 className="page-title">Find an Alumni</h1>
-        <p className="page-subtitle">Connect with experienced alumni who can guide your career</p>
-      </div>
+    <PageContainer>
+      <PageHeader icon={Users} title="Find an Alumni" subtitle="Connect with experienced alumni who can guide your career" />
 
       {/* Tabs */}
       <div className="flex gap-2 mb-6 bg-slate-100 p-1 rounded-xl w-fit dark:bg-slate-800">
@@ -138,6 +137,6 @@ export default function FindMentor() {
       )}
 
       {bookingMentor && <BookModal mentor={bookingMentor} onClose={() => setBookingMentor(null)} />}
-    </div>
+    </PageContainer>
   );
 }
