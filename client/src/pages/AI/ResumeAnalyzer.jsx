@@ -26,13 +26,13 @@ export default function ResumeAnalyzer() {
     finally { setLoading(false); }
   };
 
-  const scoreColor = (s) => s >= 80 ? 'text-success-600' : s >= 60 ? 'text-warning-600' : 'text-danger-600';
+  const scoreColor = (s) => s >= 80 ? 'text-success-600 dark:text-success-400' : s >= 60 ? 'text-warning-600' : 'text-danger-600';
   const scoreRing = (s) => s >= 80 ? '#16a34a' : s >= 60 ? '#d97706' : '#dc2626';
 
   return (
     <div className="p-6 max-w-4xl mx-auto animate-fade-in">
       <div className="mb-7">
-        <h1 className="page-title flex items-center gap-2"><FileText className="w-6 h-6 text-primary-600" /> AI Resume Analyzer</h1>
+        <h1 className="page-title flex items-center gap-2"><FileText className="w-6 h-6 text-primary-600 dark:text-primary-400" /> AI Resume Analyzer</h1>
         <p className="page-subtitle">Upload your resume for instant AI-powered feedback and improvement tips</p>
       </div>
 
@@ -41,15 +41,15 @@ export default function ResumeAnalyzer() {
           <div onDragOver={e=>{e.preventDefault();setDrag(true)}} onDragLeave={()=>setDrag(false)}
             onDrop={e=>{e.preventDefault();setDrag(false);handleFile(e.dataTransfer.files[0])}}
             onClick={()=>fileRef.current?.click()}
-            className={`card border-2 border-dashed p-14 text-center cursor-pointer transition-all ${drag ? 'border-primary-400 bg-primary-50' : 'border-slate-200 hover:border-primary-300 hover:bg-slate-50'}`}>
+            className={`card border-2 border-dashed p-14 text-center cursor-pointer transition-all ${drag ? 'border-primary-400 bg-primary-50 dark:bg-primary-500/10' : 'border-slate-200 hover:border-primary-300 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800'}`}>
             <input ref={fileRef} type="file" accept=".pdf,.txt" className="hidden" onChange={e=>handleFile(e.target.files[0])} />
-            <div className={`w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 ${file ? 'bg-primary-50' : 'bg-slate-100'}`}>
-              <Upload className={`w-8 h-8 ${file ? 'text-primary-600' : 'text-slate-400'}`} />
+            <div className={`w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 ${file ? 'bg-primary-50 dark:bg-primary-500/10' : 'bg-slate-100 dark:bg-slate-800'}`}>
+              <Upload className={`w-8 h-8 ${file ? 'text-primary-600 dark:text-primary-400' : 'text-slate-400'}`} />
             </div>
             {file ? (
-              <div><p className="font-semibold text-slate-900">{file.name}</p><p className="text-slate-400 text-sm mt-1">{(file.size/1024).toFixed(0)} KB · Click to change</p></div>
+              <div><p className="font-semibold text-slate-900 dark:text-white">{file.name}</p><p className="text-slate-400 text-sm mt-1">{(file.size/1024).toFixed(0)} KB · Click to change</p></div>
             ) : (
-              <div><p className="font-semibold text-slate-700">Drop your resume here or click to browse</p><p className="text-slate-400 text-sm mt-1">Supports PDF and TXT files up to 10MB</p></div>
+              <div><p className="font-semibold text-slate-700 dark:text-slate-200">Drop your resume here or click to browse</p><p className="text-slate-400 text-sm mt-1">Supports PDF and TXT files up to 10MB</p></div>
             )}
           </div>
           {file && (
@@ -76,8 +76,8 @@ export default function ResumeAnalyzer() {
               </div>
             </div>
             <div className="flex-1">
-              <h2 className="text-xl font-bold text-slate-900 mb-1">Resume Score</h2>
-              <p className="text-slate-500 text-sm leading-relaxed">{analysis.summary}</p>
+              <h2 className="text-xl font-bold text-slate-900 mb-1 dark:text-white">Resume Score</h2>
+              <p className="text-slate-500 text-sm leading-relaxed dark:text-slate-400">{analysis.summary}</p>
               <button onClick={()=>{setAnalysis(null);setFile(null);}} className="btn-secondary mt-3 text-xs">
                 <RefreshCw className="w-3.5 h-3.5" /> Analyze Another
               </button>
@@ -86,29 +86,29 @@ export default function ResumeAnalyzer() {
 
           <div className="grid md:grid-cols-2 gap-4">
             <div className="card p-5">
-              <h3 className="font-semibold text-slate-800 mb-3 flex items-center gap-2"><CheckCircle className="w-4 h-4 text-success-600" /> Strengths</h3>
+              <h3 className="font-semibold text-slate-800 mb-3 flex items-center gap-2 dark:text-slate-100"><CheckCircle className="w-4 h-4 text-success-600 dark:text-success-400" /> Strengths</h3>
               <ul className="space-y-2">
-                {analysis.strengths?.map((s,i)=><li key={i} className="flex items-start gap-2 text-sm text-slate-600"><span className="w-1.5 h-1.5 bg-success-500 rounded-full mt-1.5 flex-shrink-0"/>{s}</li>)}
+                {analysis.strengths?.map((s,i)=><li key={i} className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300"><span className="w-1.5 h-1.5 bg-success-500 rounded-full mt-1.5 flex-shrink-0"/>{s}</li>)}
               </ul>
             </div>
             <div className="card p-5">
-              <h3 className="font-semibold text-slate-800 mb-3 flex items-center gap-2"><AlertCircle className="w-4 h-4 text-danger-500" /> Areas to Improve</h3>
+              <h3 className="font-semibold text-slate-800 mb-3 flex items-center gap-2 dark:text-slate-100"><AlertCircle className="w-4 h-4 text-danger-500" /> Areas to Improve</h3>
               <ul className="space-y-2">
-                {analysis.weaknesses?.map((w,i)=><li key={i} className="flex items-start gap-2 text-sm text-slate-600"><span className="w-1.5 h-1.5 bg-danger-500 rounded-full mt-1.5 flex-shrink-0"/>{w}</li>)}
+                {analysis.weaknesses?.map((w,i)=><li key={i} className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300"><span className="w-1.5 h-1.5 bg-danger-500 rounded-full mt-1.5 flex-shrink-0"/>{w}</li>)}
               </ul>
             </div>
             <div className="card p-5">
-              <h3 className="font-semibold text-slate-800 mb-3 flex items-center gap-2"><Lightbulb className="w-4 h-4 text-warning-500" /> Actionable Suggestions</h3>
+              <h3 className="font-semibold text-slate-800 mb-3 flex items-center gap-2 dark:text-slate-100"><Lightbulb className="w-4 h-4 text-warning-500" /> Actionable Suggestions</h3>
               <ul className="space-y-2">
-                {analysis.suggestions?.map((s,i)=><li key={i} className="flex items-start gap-2 text-sm text-slate-600"><span className="text-primary-600 font-bold flex-shrink-0 text-xs w-4">{i+1}.</span>{s}</li>)}
+                {analysis.suggestions?.map((s,i)=><li key={i} className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300"><span className="text-primary-600 font-bold flex-shrink-0 text-xs w-4 dark:text-primary-400">{i+1}.</span>{s}</li>)}
               </ul>
             </div>
             <div className="card p-5">
-              <h3 className="font-semibold text-slate-800 mb-3 flex items-center gap-2"><Target className="w-4 h-4 text-purple-600" /> Skills to Learn</h3>
+              <h3 className="font-semibold text-slate-800 mb-3 flex items-center gap-2 dark:text-slate-100"><Target className="w-4 h-4 text-purple-600 dark:text-purple-400" /> Skills to Learn</h3>
               <div className="flex flex-wrap gap-1.5 mb-4">
-                {analysis.missingSkills?.map(s=><span key={s} className="badge bg-purple-50 text-purple-700">{s}</span>)}
+                {analysis.missingSkills?.map(s=><span key={s} className="badge bg-purple-50 text-purple-700 dark:bg-purple-500/10 dark:text-purple-300">{s}</span>)}
               </div>
-              <h3 className="font-semibold text-slate-800 mb-2 flex items-center gap-2"><TrendingUp className="w-4 h-4 text-primary-600" /> Recommended Roles</h3>
+              <h3 className="font-semibold text-slate-800 mb-2 flex items-center gap-2 dark:text-slate-100"><TrendingUp className="w-4 h-4 text-primary-600 dark:text-primary-400" /> Recommended Roles</h3>
               <div className="flex flex-wrap gap-1.5">
                 {analysis.recommendedRoles?.map(r=><span key={r} className="badge-primary">{r}</span>)}
               </div>

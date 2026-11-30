@@ -29,13 +29,13 @@ export default function VerifyMe() {
   const FileUpload = ({ name, label, required }) => (
     <div>
       <label className="label">{label}{required && <span className="text-danger-500 ml-0.5">*</span>}</label>
-      <div className={`relative border-2 border-dashed rounded-xl p-4 transition-all cursor-pointer ${files[name] ? 'border-success-400 bg-success-50' : 'border-slate-200 hover:border-primary-300 hover:bg-primary-50/30'}`}>
+      <div className={`relative border-2 border-dashed rounded-xl p-4 transition-all cursor-pointer ${files[name] ? 'border-success-400 bg-success-50 dark:bg-success-500/10' : 'border-slate-200 hover:border-primary-300 hover:bg-primary-50/30 dark:border-slate-700'}`}>
         <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="absolute inset-0 opacity-0 cursor-pointer"
           onChange={e => setFiles(f => ({ ...f, [name]: e.target.files[0] }))} />
         <div className="flex items-center gap-3">
-          {files[name] ? <FileCheck className="w-5 h-5 text-success-600 flex-shrink-0" /> : <Upload className="w-5 h-5 text-slate-400 flex-shrink-0" />}
+          {files[name] ? <FileCheck className="w-5 h-5 text-success-600 flex-shrink-0 dark:text-success-400" /> : <Upload className="w-5 h-5 text-slate-400 flex-shrink-0" />}
           <div>
-            <p className={`text-sm font-medium ${files[name] ? 'text-success-700' : 'text-slate-600'}`}>{files[name] ? files[name].name : 'Click to upload or drag here'}</p>
+            <p className={`text-sm font-medium ${files[name] ? 'text-success-700 dark:text-success-300' : 'text-slate-600 dark:text-slate-300'}`}>{files[name] ? files[name].name : 'Click to upload or drag here'}</p>
             <p className="text-xs text-slate-400 mt-0.5">PDF, JPG, PNG · Max 10MB</p>
           </div>
         </div>
@@ -53,9 +53,9 @@ export default function VerifyMe() {
 
   const status = verif?.status || 'none';
   const statusConfig = {
-    none:     { icon: Shield,       color: 'bg-slate-50 border-slate-200',   iconColor: 'text-slate-400',   title: 'Not submitted yet',   desc: 'Submit your documents to get verified' },
-    pending:  { icon: Clock,        color: 'bg-blue-50 border-blue-200',     iconColor: 'text-blue-500',    title: 'Under Review',        desc: 'Admin is reviewing your documents (24-48 hours)' },
-    approved: { icon: CheckCircle,  color: 'bg-success-50 border-success-200', iconColor: 'text-success-600', title: 'Verified Account ✅', desc: 'You have full access to all AlumiNet features' },
+    none:     { icon: Shield,       color: 'bg-slate-50 border-slate-200 dark:bg-slate-800/50 dark:border-slate-700',   iconColor: 'text-slate-400',   title: 'Not submitted yet',   desc: 'Submit your documents to get verified' },
+    pending:  { icon: Clock,        color: 'bg-blue-50 border-blue-200 dark:bg-blue-500/10 dark:border-blue-500/30',     iconColor: 'text-blue-500 dark:text-blue-400',    title: 'Under Review',        desc: 'Admin is reviewing your documents (24-48 hours)' },
+    approved: { icon: CheckCircle,  color: 'bg-success-50 border-success-200 dark:bg-success-500/10 dark:border-success-500/30', iconColor: 'text-success-600 dark:text-success-400', title: 'Verified Account ✅', desc: 'You have full access to all AlumiNet features' },
     rejected: { icon: XCircle,      color: 'bg-danger-50 border-danger-200',  iconColor: 'text-danger-600',  title: 'Verification Rejected', desc: verif?.reviewNote || 'Please resubmit with correct documents' },
   };
   const sc = statusConfig[status];
@@ -63,7 +63,7 @@ export default function VerifyMe() {
   return (
     <div className="p-6 max-w-2xl mx-auto animate-fade-in">
       <div className="page-header">
-        <h1 className="page-title flex items-center gap-2"><Shield className="w-6 h-6 text-primary-600" /> Account Verification</h1>
+        <h1 className="page-title flex items-center gap-2"><Shield className="w-6 h-6 text-primary-600 dark:text-primary-400" /> Account Verification</h1>
         <p className="page-subtitle">Verify your identity to unlock all platform features</p>
       </div>
 
@@ -74,8 +74,8 @@ export default function VerifyMe() {
             <sc.icon className={`w-6 h-6 ${sc.iconColor}`} />
           </div>
           <div>
-            <p className="font-bold text-slate-900 text-lg">{sc.title}</p>
-            <p className="text-slate-500 text-sm mt-0.5">{sc.desc}</p>
+            <p className="font-bold text-slate-900 text-lg dark:text-white">{sc.title}</p>
+            <p className="text-slate-500 text-sm mt-0.5 dark:text-slate-400">{sc.desc}</p>
           </div>
         </div>
       </div>
@@ -83,11 +83,11 @@ export default function VerifyMe() {
       {/* Benefits */}
       {status === 'none' && (
         <div className="card p-5 mb-6">
-          <h3 className="font-semibold text-slate-800 mb-4 flex items-center gap-2"><AlertTriangle className="w-4 h-4 text-warning-500" /> Why verify your account?</h3>
+          <h3 className="font-semibold text-slate-800 mb-4 flex items-center gap-2 dark:text-slate-100"><AlertTriangle className="w-4 h-4 text-warning-500" /> Why verify your account?</h3>
           <div className="grid grid-cols-2 gap-3">
             {['Access all mentorship features','Post in the forum','RSVP to events','Get AI mentor matches','Verified badge on profile','Direct messaging with alumni'].map(b => (
-              <div key={b} className="flex items-center gap-2 text-sm text-slate-600">
-                <CheckCircle className="w-4 h-4 text-primary-500 flex-shrink-0" />{b}
+              <div key={b} className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+                <CheckCircle className="w-4 h-4 text-primary-500 flex-shrink-0 dark:text-primary-400" />{b}
               </div>
             ))}
           </div>

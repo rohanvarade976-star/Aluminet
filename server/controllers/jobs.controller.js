@@ -1,6 +1,26 @@
+const mongoose = require('mongoose');
 const JobPosting = require('../models/JobPosting');
 const { createNotification } = require('./notification.controller');
 const User = require('../models/User');
+
+// Who may see the applicant list: the poster and admins. Everyone else only gets a count plus
+// whether they applied / saved, so one student can't see who else applied.
+const canSeeApplicants = (job, user) => {
+  const poster = job.postedBy?._id || job.postedBy;
+  return user.role === 'admin' || (!!poster && poster.toString() === user._id.toString());
+};
+
+const shapeJob = (job, user) => {
+  const out = job.toObject();
+  const applicants = (job.applicants || []).map((a) => (a._id || a).toString());
+  const me = user._id.toString();
+  out.applicantCount = applicants.length;
+  out.applied = applicants.includes(me);
+  out.savedByMe = (job.saved || []).some((id) => id.toString() === me);
+  delete out.saved;
+  if (!canSeeApplicants(job, user)) delete out.applicants;
+  return out;
+};
 
 exports.createJob = async (req, res) => {
   try {
@@ -14,11 +34,11 @@ exports.createJob = async (req, res) => {
         recipient: s._id, sender: req.user._id, type: 'job_posted',
         title: `New ${job.type} at ${job.company}`,
         message: `${req.user.name} posted: ${job.title}`,
-        link: '/jobs', io: req.io
+        link: `/jobs/${job._id}`, io: req.io
       })
     ));
 
-    res.status(201).json({ job });
+    res.status(201).json({ job: shapeJob(job, req.user) });
   } catch (err) { res.status(500).json({ error: err.message }); }
 };
 
@@ -39,17 +59,19 @@ exports.getJobs = async (req, res) => {
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit).limit(Number(limit));
     const total = await JobPosting.countDocuments(filter);
-    res.json({ jobs, total, pages: Math.ceil(total / limit) });
+    res.json({ jobs: jobs.map((j) => shapeJob(j, req.user)), total, pages: Math.ceil(total / limit) });
   } catch (err) { res.status(500).json({ error: err.message }); }
 };
 
 exports.getJob = async (req, res) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ error: 'Job not found' });
     const job = await JobPosting.findById(req.params.id)
       .populate('postedBy', 'name avatar currentRole currentCompany linkedIn')
-      .populate('applicants', 'name avatar');
-    if (!job) return res.status(404).json({ error: 'Job not found' });
-    res.json({ job });
+      .populate('applicants', 'name avatar department graduationYear');
+    // Closed postings are only visible to their poster and admins
+    if (!job || (!job.isActive && !canSeeApplicants(job, req.user))) return res.status(404).json({ error: 'Job not found' });
+    res.json({ job: shapeJob(job, req.user) });
   } catch (err) { res.status(500).json({ error: err.message }); }
 };
 

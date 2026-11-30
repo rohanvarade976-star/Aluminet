@@ -59,12 +59,12 @@ export default function AlumniDashboard() {
         {/* Pending requests */}
         <div className="card-glass p-5">
           <div className="flex items-center gap-2 mb-4">
-            <div className="w-7 h-7 bg-amber-50 rounded-lg flex items-center justify-center">
-              <Clock className="w-4 h-4 text-amber-600" />
+            <div className="w-7 h-7 bg-amber-50 rounded-lg flex items-center justify-center dark:bg-amber-500/10">
+              <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
             </div>
             <h2 className="section-title mb-0">Pending Requests</h2>
             {pending.length > 0 && (
-              <span className="badge bg-amber-100 text-amber-700 ml-auto">{pending.length} new</span>
+              <span className="badge bg-amber-100 text-amber-700 ml-auto dark:bg-amber-500/20 dark:text-amber-300">{pending.length} new</span>
             )}
           </div>
           {pending.length === 0 ? (
@@ -73,20 +73,20 @@ export default function AlumniDashboard() {
               <p className="text-sm text-slate-400">No pending requests</p>
             </div>
           ) : pending.map(s => (
-            <div key={s._id} className="flex items-start gap-3 p-3.5 rounded-xl border border-amber-100 bg-amber-50/50 mb-3 last:mb-0">
-              <div className="w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center overflow-hidden flex-shrink-0">
-                <AvatarImage src={s.mentee?.avatar} name={s.mentee?.name} fallbackClassName="text-primary-700 font-bold text-sm" />
+            <div key={s._id} className="flex items-start gap-3 p-3.5 rounded-xl border border-amber-100 bg-amber-50/50 mb-3 last:mb-0 dark:border-amber-500/30">
+              <div className="w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center overflow-hidden flex-shrink-0 dark:bg-primary-500/20">
+                <AvatarImage src={s.mentee?.avatar} name={s.mentee?.name} fallbackClassName="text-primary-700 font-bold text-sm dark:text-primary-300" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-slate-800">{s.mentee?.name}</p>
-                <p className="text-xs text-slate-600 mt-0.5 truncate">{s.title}</p>
-                <p className="text-xs text-primary-600 font-medium mt-0.5">{format(new Date(s.scheduledAt), 'MMM d, h:mm a')}</p>
+                <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{s.mentee?.name}</p>
+                <p className="text-xs text-slate-600 mt-0.5 truncate dark:text-slate-300">{s.title}</p>
+                <p className="text-xs text-primary-600 font-medium mt-0.5 dark:text-primary-400">{format(new Date(s.scheduledAt), 'MMM d, h:mm a')}</p>
               </div>
               <div className="flex gap-1.5">
                 <button onClick={() => respond(s, 'confirmed', 'Failed to accept session')}
                   className="text-xs bg-success-600 text-white px-2.5 py-1.5 rounded-lg hover:bg-success-700 font-medium transition-all">Accept</button>
                 <button onClick={() => respond(s, 'cancelled', 'Failed to decline session')}
-                  className="text-xs bg-slate-100 text-slate-600 px-2.5 py-1.5 rounded-lg hover:bg-slate-200 font-medium transition-all">Decline</button>
+                  className="text-xs bg-slate-100 text-slate-600 px-2.5 py-1.5 rounded-lg hover:bg-slate-200 font-medium transition-all dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700">Decline</button>
               </div>
             </div>
           ))}
@@ -95,8 +95,8 @@ export default function AlumniDashboard() {
         {/* Confirmed sessions */}
         <div className="card-glass p-5">
           <div className="flex items-center gap-2 mb-4">
-            <div className="w-7 h-7 bg-green-50 rounded-lg flex items-center justify-center">
-              <CheckCircle className="w-4 h-4 text-success-600" />
+            <div className="w-7 h-7 bg-green-50 rounded-lg flex items-center justify-center dark:bg-green-500/10">
+              <CheckCircle className="w-4 h-4 text-success-600 dark:text-success-400" />
             </div>
             <h2 className="section-title mb-0">Upcoming Sessions</h2>
           </div>
@@ -106,11 +106,11 @@ export default function AlumniDashboard() {
               <p className="text-sm text-slate-400">No confirmed sessions yet</p>
             </div>
           ) : confirmed.map(s => (
-            <div key={s._id} className="flex items-center gap-3 p-3.5 rounded-xl bg-success-50 border border-success-100 mb-3 last:mb-0">
-              <CheckCircle className="w-5 h-5 text-success-600 flex-shrink-0" />
+            <div key={s._id} className="flex items-center gap-3 p-3.5 rounded-xl bg-success-50 border border-success-100 mb-3 last:mb-0 dark:bg-success-500/10 dark:border-success-500/30">
+              <CheckCircle className="w-5 h-5 text-success-600 flex-shrink-0 dark:text-success-400" />
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-slate-800 truncate">{s.title}</p>
-                <p className="text-xs text-slate-500">with {s.mentee?.name} · {format(new Date(s.scheduledAt), 'MMM d, h:mm a')}</p>
+                <p className="text-sm font-semibold text-slate-800 truncate dark:text-slate-100">{s.title}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">with {s.mentee?.name} · {format(new Date(s.scheduledAt), 'MMM d, h:mm a')}</p>
               </div>
               {s.meetLink && (
                 <a href={s.meetLink} target="_blank" rel="noreferrer"
@@ -131,7 +131,7 @@ export default function AlumniDashboard() {
             <p className="text-primary-100 text-sm">Host a webinar, workshop or talk for students on AlumiNet</p>
           </div>
           <Link to="/events/create"
-            className="flex-shrink-0 flex items-center gap-2 bg-white text-primary-700 font-semibold px-5 py-2.5 rounded-xl hover:bg-primary-50 transition-all shadow-sm text-sm">
+            className="flex-shrink-0 flex items-center gap-2 bg-white text-primary-700 font-semibold px-5 py-2.5 rounded-xl hover:bg-primary-50 transition-all shadow-sm text-sm dark:bg-slate-900 dark:text-primary-300 dark:hover:bg-primary-500/15">
             <Plus className="w-4 h-4" /> Create Event
           </Link>
         </div>

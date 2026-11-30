@@ -109,8 +109,8 @@ function GroupChat({ group, onClose }) {
             const isMe = m.sender?._id === user._id || m.sender === user._id;
             return (
               <div key={i} className={`flex gap-2 ${isMe ? 'flex-row-reverse' : ''}`}>
-                <div className="w-7 h-7 rounded-full bg-primary-100 flex items-center justify-center flex-shrink-0 overflow-hidden">
-                  <AvatarImage src={m.sender?.avatar} name={m.sender?.name} fallbackClassName="text-primary-700 font-bold text-xs" />
+                <div className="w-7 h-7 rounded-full bg-primary-100 flex items-center justify-center flex-shrink-0 overflow-hidden dark:bg-primary-500/20">
+                  <AvatarImage src={m.sender?.avatar} name={m.sender?.name} fallbackClassName="text-primary-700 font-bold text-xs dark:text-primary-300" />
                 </div>
                 <div className={`max-w-[75%] px-3 py-2 rounded-2xl text-sm ${isMe ? 'bg-primary-600 text-white rounded-tr-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 rounded-tl-sm'}`}>
                   {!isMe && <p className="text-xs font-semibold mb-0.5 opacity-70">{m.sender?.name}</p>}
@@ -177,7 +177,7 @@ export default function StudyGroups() {
     <div className="p-6 max-w-5xl mx-auto animate-fade-in">
       <div className="flex items-start justify-between mb-6">
         <div>
-          <h1 className="page-title flex items-center gap-2"><BookOpen className="w-6 h-6 text-primary-600" /> Study Groups</h1>
+          <h1 className="page-title flex items-center gap-2"><BookOpen className="w-6 h-6 text-primary-600 dark:text-primary-400" /> Study Groups</h1>
           <p className="page-subtitle">Find peers to study with and ace your exams together</p>
         </div>
         <button onClick={() => setShowCreate(true)} className="btn-primary"><Plus className="w-4 h-4" /> Create Group</button>
@@ -186,7 +186,7 @@ export default function StudyGroups() {
       <div className="flex gap-2 mb-5">
         {['discover','mine'].map(t => (
           <button key={t} onClick={() => setTab(t)}
-            className={`px-4 py-2 rounded-xl text-sm font-semibold capitalize transition-all border ${tab === t ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'}`}>
+            className={`px-4 py-2 rounded-xl text-sm font-semibold capitalize transition-all border ${tab === t ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300 dark:bg-slate-900 dark:text-slate-400 dark:border-slate-700 dark:hover:border-slate-600'}`}>
             {t === 'discover' ? `Discover (${groups.length})` : `My Groups (${myGroups.length})`}
           </button>
         ))}
@@ -214,16 +214,16 @@ export default function StudyGroups() {
             return (
               <div key={group._id} className="card-hover p-5">
                 <div className="flex items-start justify-between mb-3">
-                  <div className="w-10 h-10 bg-primary-50 rounded-xl flex items-center justify-center flex-shrink-0">
-                    <BookOpen className="w-5 h-5 text-primary-600" />
+                  <div className="w-10 h-10 bg-primary-50 rounded-xl flex items-center justify-center flex-shrink-0 dark:bg-primary-500/10">
+                    <BookOpen className="w-5 h-5 text-primary-600 dark:text-primary-400" />
                   </div>
                   <div className="flex items-center gap-1">
                     {group.isPublic ? <Globe className="w-3.5 h-3.5 text-slate-400" /> : <Lock className="w-3.5 h-3.5 text-slate-400" />}
                     {isMember && <span className="badge-success text-xs">Joined</span>}
                   </div>
                 </div>
-                <h3 className="font-bold text-slate-900 mb-0.5">{group.name}</h3>
-                <p className="text-sm text-primary-600 font-medium mb-1">{group.subject}</p>
+                <h3 className="font-bold text-slate-900 mb-0.5 dark:text-white">{group.name}</h3>
+                <p className="text-sm text-primary-600 font-medium mb-1 dark:text-primary-400">{group.subject}</p>
                 {group.description && <p className="text-sm text-slate-500 dark:text-slate-400 line-clamp-2 mb-3">{group.description}</p>}
                 <div className="flex items-center gap-3 mb-3 text-xs text-slate-400">
                   <span className="flex items-center gap-1"><Users className="w-3.5 h-3.5" />{group.members?.length}/{group.maxMembers}</span>
@@ -243,8 +243,8 @@ export default function StudyGroups() {
                   <button onClick={() => handleJoin(group._id)}
                     disabled={isFull && !isMember}
                     className={`flex-1 text-sm font-semibold py-2 rounded-xl transition-all border ${
-                      isMember ? 'bg-red-50 text-red-600 border-red-100 hover:bg-red-100'
-                      : isFull ? 'bg-slate-50 text-slate-400 border-slate-200 cursor-not-allowed'
+                      isMember ? 'bg-red-50 text-red-600 border-red-100 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-400 dark:border-red-500/30 dark:hover:bg-red-500/15'
+                      : isFull ? 'bg-slate-50 text-slate-400 border-slate-200 cursor-not-allowed dark:bg-slate-800/50 dark:border-slate-700'
                       : 'btn-secondary'}`}>
                     {isMember ? 'Leave' : isFull ? 'Full' : 'Join Group'}
                   </button>

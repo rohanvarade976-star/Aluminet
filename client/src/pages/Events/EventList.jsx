@@ -8,11 +8,11 @@ import { format } from 'date-fns';
 import AvatarImage from '../../components/common/AvatarImage';
 
 const TYPE_STYLES = {
-  webinar:    'bg-blue-50 text-blue-700',
-  workshop:   'bg-purple-50 text-purple-700',
-  talk:       'bg-green-50 text-green-700',
-  networking: 'bg-orange-50 text-orange-700',
-  other:      'bg-slate-100 text-slate-600',
+  webinar:    'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300',
+  workshop:   'bg-purple-50 text-purple-700 dark:bg-purple-500/10 dark:text-purple-300',
+  talk:       'bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-300',
+  networking: 'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
+  other:      'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
 };
 
 export default function EventList() {
@@ -49,7 +49,7 @@ export default function EventList() {
         {types.map(t => (
           <button key={t} onClick={() => setFilter(t)}
             className={`px-3.5 py-1.5 rounded-xl text-sm font-semibold capitalize transition-all border ${
-              filter === t ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'}`}>
+              filter === t ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300 dark:bg-slate-900 dark:text-slate-400 dark:border-slate-700 dark:hover:border-slate-600'}`}>
             {t}
           </button>
         ))}
@@ -70,32 +70,32 @@ export default function EventList() {
                     <span className={`badge capitalize ${TYPE_STYLES[ev.type] || 'badge-gray'}`}>{ev.type}</span>
                     {new Date(ev.scheduledAt) > new Date() && <span className="badge-success">Upcoming</span>}
                   </div>
-                  <h3 className="font-bold text-slate-900 text-base leading-snug">{ev.title}</h3>
+                  <h3 className="font-bold text-slate-900 text-base leading-snug dark:text-white">{ev.title}</h3>
                 </div>
               </div>
-              <p className="text-sm text-slate-500 line-clamp-2 mb-4">{ev.description}</p>
+              <p className="text-sm text-slate-500 line-clamp-2 mb-4 dark:text-slate-400">{ev.description}</p>
               <div className="space-y-2 mb-4">
-                <div className="flex items-center gap-2 text-sm text-slate-500">
-                  <Calendar className="w-4 h-4 text-primary-500 flex-shrink-0" />
+                <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+                  <Calendar className="w-4 h-4 text-primary-500 flex-shrink-0 dark:text-primary-400" />
                   <span>{format(new Date(ev.scheduledAt), 'MMMM d, yyyy')}</span>
                 </div>
-                <div className="flex items-center gap-2 text-sm text-slate-500">
-                  <Clock className="w-4 h-4 text-primary-500 flex-shrink-0" />
+                <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+                  <Clock className="w-4 h-4 text-primary-500 flex-shrink-0 dark:text-primary-400" />
                   <span>{format(new Date(ev.scheduledAt), 'h:mm a')} · {ev.duration} minutes</span>
                 </div>
-                <div className="flex items-center gap-2 text-sm text-slate-500">
-                  <Users className="w-4 h-4 text-primary-500 flex-shrink-0" />
+                <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+                  <Users className="w-4 h-4 text-primary-500 flex-shrink-0 dark:text-primary-400" />
                   <span>{ev.attendees?.length || 0} / {ev.maxAttendees} registered</span>
                 </div>
               </div>
               {ev.host && (
-                <div className="flex items-center gap-2 p-3 bg-slate-50 rounded-xl mb-4">
-                  <div className="w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center overflow-hidden flex-shrink-0">
-                    <AvatarImage src={ev.host.avatar} name={ev.host.name} fallbackClassName="text-primary-700 font-bold text-xs" />
+                <div className="flex items-center gap-2 p-3 bg-slate-50 rounded-xl mb-4 dark:bg-slate-800/50">
+                  <div className="w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center overflow-hidden flex-shrink-0 dark:bg-primary-500/20">
+                    <AvatarImage src={ev.host.avatar} name={ev.host.name} fallbackClassName="text-primary-700 font-bold text-xs dark:text-primary-300" />
                   </div>
                   <div>
                     <p className="text-xs text-slate-400">Hosted by</p>
-                    <p className="text-sm font-semibold text-slate-700">{ev.host.name}</p>
+                    <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">{ev.host.name}</p>
                   </div>
                 </div>
               )}

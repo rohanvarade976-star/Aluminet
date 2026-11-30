@@ -6,7 +6,7 @@ export default function Avatar({ src, name, size = 'md', className = '', onClick
     ? <img src={src} alt={name} onClick={onClick}
         className={`${sizes[size]} rounded-full object-cover flex-shrink-0 ${className}`} />
     : <div onClick={onClick}
-        className={`${sizes[size]} rounded-full bg-primary-100 text-primary-700 flex items-center justify-center font-semibold flex-shrink-0 ${className}`}>
+        className={`${sizes[size]} rounded-full bg-primary-100 text-primary-700 flex items-center justify-center font-semibold flex-shrink-0 dark:bg-primary-500/20 dark:text-primary-300 ${className}`}>
         {initials}
       </div>;
 }

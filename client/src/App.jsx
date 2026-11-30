@@ -29,6 +29,7 @@ import ResumeAnalyzer from "./pages/AI/ResumeAnalyzer";
 import VerifyMe from "./pages/Verification/VerifyMe";
 import AdminVerify from "./pages/Verification/AdminVerify";
 import JobsBoard from "./pages/Jobs/JobsBoard";
+import JobDetail from './pages/Jobs/JobDetail';
 import SearchPage from './pages/Search/SearchPage';
 import StudyGroups from "./pages/StudyGroups/StudyGroups";
 import NotificationsPage from "./pages/Notifications/NotificationsPage";
@@ -111,6 +112,7 @@ export default function App() {
           <Route path="admin/verify" element={<ProtectedRoute roles={["admin"]}><AdminVerify /></ProtectedRoute>} />
           <Route path="search" element={<SearchPage />} />
           <Route path="jobs" element={<JobsBoard />} />
+          <Route path="jobs/:id" element={<JobDetail />} />
           <Route path="study-groups" element={<StudyGroups />} />
           <Route path="notifications" element={<NotificationsPage />} />
           <Route path="achievements" element={<AchievementsPage />} />

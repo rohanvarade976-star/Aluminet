@@ -8,25 +8,25 @@ import AvatarImage from '../../components/common/AvatarImage';
 
 function MentorCard({ mentor, matchScore, commonSkills, onBook }) {
   return (
-    <div className="card p-5 hover:shadow-card-hover hover:border-slate-200 transition-all duration-200">
+    <div className="card p-5 hover:shadow-card-hover hover:border-slate-200 transition-all duration-200 dark:hover:border-slate-700">
       <div className="flex items-start gap-4">
-        <div className="w-14 h-14 rounded-2xl bg-primary-50 flex items-center justify-center overflow-hidden flex-shrink-0 ring-2 ring-primary-100">
-          <AvatarImage src={mentor.avatar} name={mentor.name} fallbackClassName="text-primary-700 font-bold text-xl" />
+        <div className="w-14 h-14 rounded-2xl bg-primary-50 flex items-center justify-center overflow-hidden flex-shrink-0 ring-2 ring-primary-100 dark:bg-primary-500/10">
+          <AvatarImage src={mentor.avatar} name={mentor.name} fallbackClassName="text-primary-700 font-bold text-xl dark:text-primary-300" />
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <Link to={`/profile/${mentor._id}`} className="font-bold text-slate-900 hover:text-primary-600 transition-colors">{mentor.name}</Link>
+              <Link to={`/profile/${mentor._id}`} className="font-bold text-slate-900 hover:text-primary-600 transition-colors dark:text-white dark:hover:text-primary-300">{mentor.name}</Link>
               {matchScore && (
                 <div className="flex items-center gap-1 mt-0.5">
-                  <Star className="w-3 h-3 text-amber-500 fill-amber-500" />
-                  <span className="text-xs font-bold text-amber-600">{matchScore}% match</span>
+                  <Star className="w-3 h-3 text-amber-500 fill-amber-500 dark:text-amber-400" />
+                  <span className="text-xs font-bold text-amber-600 dark:text-amber-400">{matchScore}% match</span>
                 </div>
               )}
             </div>
           </div>
           {(mentor.currentRole || mentor.currentCompany) && (
-            <p className="flex items-center gap-1.5 text-sm text-slate-500 mt-1">
+            <p className="flex items-center gap-1.5 text-sm text-slate-500 mt-1 dark:text-slate-400">
               <Briefcase className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
               <span className="truncate">{mentor.currentRole}{mentor.currentCompany && ` @ ${mentor.currentCompany}`}</span>
             </p>
@@ -78,7 +78,7 @@ export function BookModal({ mentor, onClose }) {
             <h2 className="text-lg font-bold text-slate-900 dark:text-white">Book a Session</h2>
             <p className="text-sm text-slate-500 dark:text-slate-400">with {mentor.name} · {mentor.currentRole}</p>
           </div>
-          <button onClick={onClose} className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-slate-400 hover:text-slate-600 transition-all">
+          <button onClick={onClose} className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-slate-400 hover:text-slate-600 transition-all dark:hover:text-slate-200">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -153,13 +153,13 @@ export default function FindMentor() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 mb-6 bg-slate-100 p-1 rounded-xl w-fit">
+      <div className="flex gap-2 mb-6 bg-slate-100 p-1 rounded-xl w-fit dark:bg-slate-800">
         <button onClick={() => setTab('ai')}
-          className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${tab === 'ai' ? 'bg-white shadow-card text-primary-700' : 'text-slate-500 hover:text-slate-700'}`}>
+          className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${tab === 'ai' ? 'bg-white shadow-card text-primary-700 dark:bg-slate-900 dark:text-primary-300' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-white'}`}>
           <Sparkles className="w-4 h-4" /> AI Matches {matches.length > 0 && `(${matches.length})`}
         </button>
         <button onClick={() => setTab('all')}
-          className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${tab === 'all' ? 'bg-white shadow-card text-primary-700' : 'text-slate-500 hover:text-slate-700'}`}>
+          className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${tab === 'all' ? 'bg-white shadow-card text-primary-700 dark:bg-slate-900 dark:text-primary-300' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-white'}`}>
           <BookOpen className="w-4 h-4" /> All Alumni ({allMentors.length})
         </button>
       </div>
@@ -175,10 +175,10 @@ export default function FindMentor() {
       {tab === 'ai' ? (
         matches.length === 0 ? (
           <div className="card p-12 text-center">
-            <div className="w-16 h-16 bg-primary-50 rounded-2xl flex items-center justify-center mx-auto mb-4">
+            <div className="w-16 h-16 bg-primary-50 rounded-2xl flex items-center justify-center mx-auto mb-4 dark:bg-primary-500/10">
               <Sparkles className="w-8 h-8 text-primary-400" />
             </div>
-            <h3 className="font-bold text-slate-700 mb-2">No AI matches yet</h3>
+            <h3 className="font-bold text-slate-700 mb-2 dark:text-slate-200">No AI matches yet</h3>
             <p className="text-slate-400 text-sm">Add skills and interests to your profile to get matched with the perfect alumni</p>
             <Link to="/profile/edit" className="btn-primary mt-5">Update My Profile</Link>
           </div>

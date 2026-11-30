@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { jobsApi } from '../../api/services';
 import useAuthStore from '../../store/authStore';
 import Spinner from '../../components/common/Spinner';
@@ -10,16 +11,16 @@ import AvatarImage from '../../components/common/AvatarImage';
 
 const TYPE_COLORS = {
   'full-time':  'badge-primary',
-  'internship': 'bg-green-50 text-green-700',
-  'part-time':  'bg-amber-50 text-amber-700',
-  'contract':   'bg-purple-50 text-purple-700',
-  'freelance':  'bg-orange-50 text-orange-700',
+  'internship': 'bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-300',
+  'part-time':  'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
+  'contract':   'bg-purple-50 text-purple-700 dark:bg-purple-500/10 dark:text-purple-300',
+  'freelance':  'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
 };
 const LEVEL_COLORS = {
-  fresher: 'bg-blue-50 text-blue-700',
-  junior:  'bg-teal-50 text-teal-700',
-  mid:     'bg-indigo-50 text-indigo-700',
-  senior:  'bg-violet-50 text-violet-700',
+  fresher: 'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300',
+  junior:  'bg-teal-50 text-teal-700 dark:bg-teal-500/10 dark:text-teal-300',
+  mid:     'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300',
+  senior:  'bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300',
 };
 
 function PostJobModal({ onClose, onCreated }) {
@@ -45,7 +46,7 @@ function PostJobModal({ onClose, onCreated }) {
       <div className="bg-white dark:bg-slate-900 dark:border dark:border-slate-800 dark:text-slate-100 rounded-2xl p-6 w-full max-w-xl shadow-xl my-4 animate-scale-in">
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-lg font-bold text-slate-900 dark:text-white">Post a Job</h2>
-          <button onClick={onClose} className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-slate-400 hover:text-slate-600"><X className="w-4 h-4" /></button>
+          <button onClick={onClose} className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"><X className="w-4 h-4" /></button>
         </div>
         <form onSubmit={submit} className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
@@ -100,7 +101,13 @@ export default function JobsBoard() {
 
   const fetchJobs = (params = {}) => {
     setLoading(true);
-    jobsApi.getAll(params).then(r => setJobs(r.data.jobs || [])).finally(() => setLoading(false));
+    jobsApi.getAll(params)
+      .then(r => {
+        const list = r.data.jobs || [];
+        setJobs(list);
+        setSavedJobs(new Set(list.filter(j => j.savedByMe).map(j => j._id)));
+      })
+      .finally(() => setLoading(false));
   };
 
   useEffect(() => { fetchJobs(); }, []);
@@ -113,7 +120,7 @@ export default function JobsBoard() {
   const handleApply = async (id) => {
     const { data } = await jobsApi.apply(id);
     toast.success(data.applied ? 'Application registered!' : 'Application withdrawn');
-    setJobs(prev => prev.map(j => j._id === id ? { ...j, applicants: data.applied ? [...(j.applicants||[]), {_id: user._id}] : (j.applicants||[]).filter(a => a._id !== user._id) } : j));
+    setJobs(prev => prev.map(j => j._id === id ? { ...j, applied: data.applied, applicantCount: data.count } : j));
   };
 
   const handleSave = async (id) => {
@@ -126,7 +133,7 @@ export default function JobsBoard() {
     <div className="p-6 max-w-6xl mx-auto animate-fade-in">
       <div className="flex items-start justify-between mb-6">
         <div>
-          <h1 className="page-title flex items-center gap-2"><Briefcase className="w-6 h-6 text-primary-600" /> Alumni Job Board</h1>
+          <h1 className="page-title flex items-center gap-2"><Briefcase className="w-6 h-6 text-primary-600 dark:text-primary-400" /> Alumni Job Board</h1>
           <p className="page-subtitle">Exclusive opportunities posted by AlumiNet alumni</p>
         </div>
         {canPost && (
@@ -171,7 +178,7 @@ export default function JobsBoard() {
       ) : (
         <div className="grid md:grid-cols-2 gap-4">
           {jobs.map(job => {
-            const isApplied = job.applicants?.some(a => a._id === user?._id || a === user?._id);
+            const isApplied = !!job.applied;
             const isSaved = savedJobs.has(job._id);
             return (
               <div key={job._id} className="card-hover p-5">
@@ -181,21 +188,23 @@ export default function JobsBoard() {
                       <span className={`badge capitalize ${TYPE_COLORS[job.type] || 'badge-gray'}`}>{job.type}</span>
                       <span className={`badge capitalize ${LEVEL_COLORS[job.experienceLevel] || 'badge-gray'}`}>{job.experienceLevel}</span>
                     </div>
-                    <h3 className="font-bold text-slate-900 text-base leading-tight">{job.title}</h3>
-                    <p className="flex items-center gap-1.5 text-sm text-slate-600 mt-1">
+                    <h3 className="font-bold text-slate-900 text-base leading-tight dark:text-white">
+                      <Link to={`/jobs/${job._id}`} className="hover:text-primary-600 dark:hover:text-primary-400 transition-colors">{job.title}</Link>
+                    </h3>
+                    <p className="flex items-center gap-1.5 text-sm text-slate-600 mt-1 dark:text-slate-300">
                       <Building className="w-3.5 h-3.5 text-slate-400" /> {job.company}
                     </p>
                   </div>
-                  <button onClick={() => handleSave(job._id)} className="p-2 hover:bg-slate-100 rounded-xl transition-all flex-shrink-0">
-                    {isSaved ? <BookmarkCheck className="w-5 h-5 text-primary-600" /> : <Bookmark className="w-5 h-5 text-slate-300" />}
+                  <button onClick={() => handleSave(job._id)} className="p-2 hover:bg-slate-100 rounded-xl transition-all flex-shrink-0 dark:hover:bg-slate-800">
+                    {isSaved ? <BookmarkCheck className="w-5 h-5 text-primary-600 dark:text-primary-400" /> : <Bookmark className="w-5 h-5 text-slate-300" />}
                   </button>
                 </div>
 
                 <p className="text-sm text-slate-500 dark:text-slate-400 line-clamp-2 mb-3">{job.description}</p>
 
-                <div className="flex flex-wrap gap-2 mb-3 text-xs text-slate-500">
+                <div className="flex flex-wrap gap-2 mb-3 text-xs text-slate-500 dark:text-slate-400">
                   <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{job.location}</span>
-                  {job.salary && <span className="flex items-center gap-1"><Star className="w-3 h-3 text-amber-500" />{job.salary}</span>}
+                  {job.salary && <span className="flex items-center gap-1"><Star className="w-3 h-3 text-amber-500 dark:text-amber-400" />{job.salary}</span>}
                   <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{formatDistanceToNow(new Date(job.createdAt), { addSuffix: true })}</span>
                 </div>
 
@@ -210,13 +219,14 @@ export default function JobsBoard() {
                 <div className="flex items-center gap-2 pt-3 border-t border-slate-50">
                   {job.postedBy && (
                     <div className="flex items-center gap-1.5 flex-1 min-w-0">
-                      <div className="w-6 h-6 rounded-full bg-primary-100 flex items-center justify-center overflow-hidden flex-shrink-0">
-                        <AvatarImage src={job.postedBy.avatar} name={job.postedBy.name} fallbackClassName="text-primary-700 font-bold text-xs" />
+                      <div className="w-6 h-6 rounded-full bg-primary-100 flex items-center justify-center overflow-hidden flex-shrink-0 dark:bg-primary-500/20">
+                        <AvatarImage src={job.postedBy.avatar} name={job.postedBy.name} fallbackClassName="text-primary-700 font-bold text-xs dark:text-primary-300" />
                       </div>
                       <span className="text-xs text-slate-400 truncate">{job.postedBy.name}</span>
                     </div>
                   )}
                   <div className="flex gap-2">
+                    <Link to={`/jobs/${job._id}`} className="btn-secondary text-xs py-1.5 px-3">Details</Link>
                     {canApply && job.applyLink && (
                       <a href={job.applyLink} target="_blank" rel="noreferrer" className="btn-secondary text-xs py-1.5 px-3">
                         <ExternalLink className="w-3 h-3" /> Apply
@@ -224,7 +234,7 @@ export default function JobsBoard() {
                     )}
                     {canApply && (
                       <button onClick={() => handleApply(job._id)}
-                        className={`text-xs py-1.5 px-3 rounded-xl font-semibold transition-all border ${isApplied ? 'bg-success-50 text-success-700 border-success-200' : 'btn-primary'}`}>
+                        className={`text-xs py-1.5 px-3 rounded-xl font-semibold transition-all border ${isApplied ? 'bg-success-50 text-success-700 border-success-200 dark:bg-success-500/10 dark:text-success-300 dark:border-success-500/30' : 'btn-primary'}`}>
                         {isApplied ? '✓ Applied' : 'Apply Now'}
                       </button>
                     )}

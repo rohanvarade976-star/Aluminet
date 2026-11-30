@@ -49,7 +49,7 @@ export default function AchievementsPage() {
     <div className="page-container animate-fade-in">
       <div className="page-header">
         <h1 className="page-title flex items-center gap-2">
-          <Trophy className="w-8 h-8 text-amber-500" /> Achievements & Rankings
+          <Trophy className="w-8 h-8 text-amber-500 dark:text-amber-400" /> Achievements & Rankings
         </h1>
         <p className="page-subtitle">Track your engagement and see how you stack up against the community.</p>
       </div>
@@ -91,24 +91,24 @@ export default function AchievementsPage() {
 
           <div className="card p-5">
             <h3 className="font-bold text-slate-800 dark:text-white flex items-center gap-2 mb-4">
-              <Medal className="w-4 h-4 text-primary-500" /> How to earn points?
+              <Medal className="w-4 h-4 text-primary-500 dark:text-primary-400" /> How to earn points?
             </h3>
             <ul className="space-y-3 text-sm text-slate-600 dark:text-slate-300">
               <li className="flex items-center justify-between">
                 <span>Start a forum discussion</span>
-                <span className="font-bold text-green-500">+10 XP</span>
+                <span className="font-bold text-green-500 dark:text-green-400">+10 XP</span>
               </li>
               <li className="flex items-center justify-between">
                 <span>Reply to a post</span>
-                <span className="font-bold text-green-500">+5 XP</span>
+                <span className="font-bold text-green-500 dark:text-green-400">+5 XP</span>
               </li>
               <li className="flex items-center justify-between">
                 <span>Attend a mentor session</span>
-                <span className="font-bold text-green-500">+20 XP</span>
+                <span className="font-bold text-green-500 dark:text-green-400">+20 XP</span>
               </li>
               <li className="flex items-center justify-between">
                 <span>Get your account verified</span>
-                <span className="font-bold text-green-500">+50 XP</span>
+                <span className="font-bold text-green-500 dark:text-green-400">+50 XP</span>
               </li>
             </ul>
           </div>
@@ -124,8 +124,8 @@ export default function AchievementsPage() {
                 <div key={def.type}
                   className={`card p-4 text-center transition-all ${earned ? 'border-amber-200 dark:border-amber-500/30 bg-amber-50/50 dark:bg-amber-500/10' : 'opacity-40 grayscale'}`}>
                   <div className="text-3xl mb-2">{def.icon}</div>
-                  <p className={`font-bold text-sm ${earned ? 'text-slate-900 dark:text-white' : 'text-slate-500'}`}>{def.title}</p>
-                  <p className="text-xs text-slate-500 mt-1">{def.description}</p>
+                  <p className={`font-bold text-sm ${earned ? 'text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400'}`}>{def.title}</p>
+                  <p className="text-xs text-slate-500 mt-1 dark:text-slate-400">{def.description}</p>
                   <p className={`text-xs font-bold mt-2 ${earned ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400'}`}>
                     {earned ? `+${def.points} XP earned` : `${def.points} XP`}
                   </p>
@@ -142,7 +142,7 @@ export default function AchievementsPage() {
           <div className="card p-0 overflow-hidden">
             <div className="p-5 border-b border-slate-100 dark:border-slate-700/50 bg-slate-50/50 dark:bg-slate-800/50">
               <h2 className="font-bold text-slate-800 dark:text-white flex items-center gap-2 text-lg">
-                <Target className="w-5 h-5 text-red-500" /> Global Leaderboard
+                <Target className="w-5 h-5 text-red-500 dark:text-red-400" /> Global Leaderboard
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Top 10 most engaged members on AlumiNet</p>
             </div>
@@ -156,9 +156,9 @@ export default function AchievementsPage() {
                 {leaderboard.map((u, i) => {
                   const isTop3 = i < 3;
                   const rankColors = [
-                    'text-amber-500 bg-amber-100 dark:bg-amber-500/20 ring-amber-200 dark:ring-amber-500/30', // 1st
+                    'text-amber-500 bg-amber-100 dark:bg-amber-500/20 ring-amber-200 dark:ring-amber-500/30 dark:text-amber-400', // 1st
                     'text-slate-400 bg-slate-100 dark:bg-slate-500/20 ring-slate-200 dark:ring-slate-500/30', // 2nd
-                    'text-amber-700 bg-amber-50 dark:bg-amber-700/20 ring-amber-100 dark:ring-amber-700/30'   // 3rd
+                    'text-amber-700 bg-amber-50 dark:bg-amber-700/20 ring-amber-100 dark:ring-amber-700/30 dark:text-amber-300'   // 3rd
                   ];
                   const rankStyle = isTop3 ? rankColors[i] : 'text-slate-500 dark:text-slate-400 bg-transparent';
                   const isMe = u._id === user?._id;
@@ -184,7 +184,7 @@ export default function AchievementsPage() {
                       </div>
 
                       <div className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 dark:bg-slate-800 rounded-lg">
-                        <Zap className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+                        <Zap className="w-3.5 h-3.5 text-amber-500 fill-amber-500 dark:text-amber-400" />
                         <span className="font-bold text-slate-700 dark:text-slate-300 text-sm">{u.points || 0}</span>
                       </div>
                     </div>

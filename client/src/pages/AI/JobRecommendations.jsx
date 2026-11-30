@@ -25,7 +25,7 @@ export default function JobRecommendations() {
       <div className="flex items-start justify-between mb-7">
         <div>
           <h1 className="page-title flex items-center gap-2">
-            <Briefcase className="w-6 h-6 text-primary-600" /> AI Job Recommendations
+            <Briefcase className="w-6 h-6 text-primary-600 dark:text-primary-400" /> AI Job Recommendations
           </h1>
           <p className="page-subtitle">Personalized roles based on your profile and skills</p>
         </div>
@@ -47,16 +47,16 @@ export default function JobRecommendations() {
           <div key={i} className="card-hover p-5 animate-fade-in" style={{ animationDelay: `${i*0.06}s` }}>
             <div className="flex items-start justify-between mb-3">
               <div className="flex-1 min-w-0 pr-3">
-                <h3 className="font-bold text-slate-900 text-base">{job.title}</h3>
-                <p className="text-slate-500 text-sm mt-0.5">{job.description}</p>
+                <h3 className="font-bold text-slate-900 text-base dark:text-white">{job.title}</h3>
+                <p className="text-slate-500 text-sm mt-0.5 dark:text-slate-400">{job.description}</p>
               </div>
-              <div className="flex items-center gap-1 bg-primary-50 border border-primary-100 px-2.5 py-1.5 rounded-full flex-shrink-0">
-                <Star className="w-3.5 h-3.5 text-primary-600 fill-primary-600" />
-                <span className="text-xs font-bold text-primary-700">{job.match}%</span>
+              <div className="flex items-center gap-1 bg-primary-50 border border-primary-100 px-2.5 py-1.5 rounded-full flex-shrink-0 dark:bg-primary-500/10 dark:border-primary-500/30">
+                <Star className="w-3.5 h-3.5 text-primary-600 fill-primary-600 dark:text-primary-400" />
+                <span className="text-xs font-bold text-primary-700 dark:text-primary-300">{job.match}%</span>
               </div>
             </div>
 
-            <div className="w-full bg-slate-100 rounded-full h-1.5 mb-4">
+            <div className="w-full bg-slate-100 rounded-full h-1.5 mb-4 dark:bg-slate-800">
               <div className="bg-gradient-to-r from-primary-500 to-primary-600 h-1.5 rounded-full" style={{ width: `${job.match}%` }} />
             </div>
 
@@ -78,7 +78,7 @@ export default function JobRecommendations() {
                 </div>
                 <div className="text-right flex-shrink-0 ml-3">
                   <p className="text-xs text-slate-400">Avg Salary</p>
-                  <p className="text-sm font-bold text-success-700">{job.avgSalary}</p>
+                  <p className="text-sm font-bold text-success-700 dark:text-success-300">{job.avgSalary}</p>
                 </div>
               </div>
             </div>

@@ -43,11 +43,11 @@ export default function ResetPassword() {
         <div className="card-glass p-8 animate-scale-in">
           {done ? (
             <div className="text-center py-4">
-              <div className="w-16 h-16 bg-green-50 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                <CheckCircle className="w-8 h-8 text-green-600" />
+              <div className="w-16 h-16 bg-green-50 rounded-2xl flex items-center justify-center mx-auto mb-4 dark:bg-green-500/10">
+                <CheckCircle className="w-8 h-8 text-green-600 dark:text-green-400" />
               </div>
-              <h3 className="font-semibold text-slate-900 mb-2">Password reset!</h3>
-              <p className="text-slate-500 text-sm">Redirecting you to login...</p>
+              <h3 className="font-semibold text-slate-900 mb-2 dark:text-white">Password reset!</h3>
+              <p className="text-slate-500 text-sm dark:text-slate-400">Redirecting you to login...</p>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -64,7 +64,7 @@ export default function ResetPassword() {
                     autoFocus
                   />
                   <button type="button" onClick={() => setShow(!show)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
                     {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
@@ -87,9 +87,9 @@ export default function ResetPassword() {
               {password && (
                 <div className="flex items-center gap-2 text-xs">
                   <div className={`w-2 h-2 rounded-full ${password.length >= 6 ? 'bg-green-500' : 'bg-slate-300'}`} />
-                  <span className={password.length >= 6 ? 'text-green-600' : 'text-slate-400'}>At least 6 characters</span>
+                  <span className={password.length >= 6 ? 'text-green-600 dark:text-green-400' : 'text-slate-400'}>At least 6 characters</span>
                   <div className={`w-2 h-2 rounded-full ml-2 ${password === confirm && confirm ? 'bg-green-500' : 'bg-slate-300'}`} />
-                  <span className={password === confirm && confirm ? 'text-green-600' : 'text-slate-400'}>Passwords match</span>
+                  <span className={password === confirm && confirm ? 'text-green-600 dark:text-green-400' : 'text-slate-400'}>Passwords match</span>
                 </div>
               )}
 
@@ -98,7 +98,7 @@ export default function ResetPassword() {
               </button>
 
               <div className="text-center">
-                <Link to="/login" className="text-sm text-slate-500 hover:text-primary-600 transition-colors">
+                <Link to="/login" className="text-sm text-slate-500 hover:text-primary-600 transition-colors dark:text-slate-400 dark:hover:text-primary-300">
                   Back to Login
                 </Link>
               </div>

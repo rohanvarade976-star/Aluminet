@@ -22,6 +22,7 @@ const ROUTES = {
 export function getRouteMeta(pathname) {
   if (ROUTES[pathname]) return ROUTES[pathname];
 
+  if (pathname.startsWith('/jobs/')) return { title: 'Job Details', subtitle: 'Opportunities' };
   if (pathname.startsWith('/events/')) return { title: 'Event Details', subtitle: 'Events' };
   if (pathname.startsWith('/forum/')) return { title: 'Discussion', subtitle: 'Forum' };
   if (pathname.startsWith('/chat/')) return { title: 'Chat Room', subtitle: 'Live Chat' };

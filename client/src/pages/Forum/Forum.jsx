@@ -37,7 +37,7 @@ function NewPostModal({ onClose, onCreated }) {
       <div className="modal-panel max-w-lg">
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-lg font-bold text-slate-900 dark:text-white">New Discussion</h2>
-          <button onClick={onClose} className="p-2 hover:bg-slate-100 rounded-xl text-slate-400 hover:text-slate-600 transition-all"><X className="w-4 h-4" /></button>
+          <button onClick={onClose} className="p-2 hover:bg-slate-100 rounded-xl text-slate-400 hover:text-slate-600 transition-all dark:hover:bg-slate-800 dark:hover:text-slate-200"><X className="w-4 h-4" /></button>
         </div>
         <form onSubmit={submit} className="space-y-4">
           <div>
@@ -146,7 +146,7 @@ export default function Forum() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1 flex-wrap">
                     {post.isPinned && (
-                      <span className="badge bg-amber-50 text-amber-600 border border-amber-100">
+                      <span className="badge bg-amber-50 text-amber-600 border border-amber-100 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/30">
                         <Pin className="w-3 h-3" /> Pinned
                       </span>
                     )}
@@ -156,10 +156,10 @@ export default function Forum() {
                   <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">{post.content}</p>
                   <div className="flex items-center gap-4 mt-3 text-xs text-slate-500 dark:text-slate-400">
                     <div className="flex items-center gap-1">
-                      <div className="w-5 h-5 rounded-full bg-primary-100 flex items-center justify-center overflow-hidden">
-                        <AvatarImage src={post.author?.avatar} name={post.author?.name} fallbackClassName="text-primary-700 font-bold text-xs" />
+                      <div className="w-5 h-5 rounded-full bg-primary-100 flex items-center justify-center overflow-hidden dark:bg-primary-500/20">
+                        <AvatarImage src={post.author?.avatar} name={post.author?.name} fallbackClassName="text-primary-700 font-bold text-xs dark:text-primary-300" />
                       </div>
-                      <span className="font-medium text-slate-500">{post.author?.name}</span>
+                      <span className="font-medium text-slate-500 dark:text-slate-400">{post.author?.name}</span>
                     </div>
                     <span>{format(new Date(post.createdAt), 'MMM d')}</span>
                     <span className="flex items-center gap-1"><Eye className="w-3 h-3" /> {post.views}</span>
@@ -180,7 +180,7 @@ export default function Forum() {
           {totalPages > 1 && (
             <div className="flex items-center justify-center gap-2 pt-4">
               <button disabled={page === 1} onClick={() => setPage(p => p - 1)} className="btn-secondary text-sm px-3 py-2 disabled:opacity-40">Previous</button>
-              <span className="text-sm text-slate-500 font-medium">Page {page} of {totalPages}</span>
+              <span className="text-sm text-slate-500 font-medium dark:text-slate-400">Page {page} of {totalPages}</span>
               <button disabled={page === totalPages} onClick={() => setPage(p => p + 1)} className="btn-secondary text-sm px-3 py-2 disabled:opacity-40">Next</button>
             </div>
           )}

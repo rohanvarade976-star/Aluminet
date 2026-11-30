@@ -99,8 +99,8 @@ export default function MySessions() {
         {tabs.map(s => (
           <button key={s} onClick={() => setFilter(s)}
             className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold capitalize transition-all border ${
-              filter === s ? 'bg-primary-600 text-white border-primary-600 shadow-sm' : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'}`}>
-            {s} {counts[s] > 0 && <span className={`text-xs px-1.5 py-0.5 rounded-full ${filter === s ? 'bg-white/20' : 'bg-slate-100'}`}>{counts[s]}</span>}
+              filter === s ? 'bg-primary-600 text-white border-primary-600 shadow-sm' : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300 dark:bg-slate-900 dark:text-slate-400 dark:border-slate-700 dark:hover:border-slate-600'}`}>
+            {s} {counts[s] > 0 && <span className={`text-xs px-1.5 py-0.5 rounded-full ${filter === s ? 'bg-white/20' : 'bg-slate-100 dark:bg-slate-800'}`}>{counts[s]}</span>}
           </button>
         ))}
       </div>
@@ -122,13 +122,13 @@ export default function MySessions() {
             return (
               <div key={session._id} className="card p-5 animate-fade-in">
                 <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-primary-50 flex items-center justify-center overflow-hidden flex-shrink-0 ring-2 ring-primary-100">
-                    <AvatarImage src={other?.avatar} name={other?.name} fallbackClassName="text-primary-700 font-bold text-base" />
+                  <div className="w-12 h-12 rounded-2xl bg-primary-50 flex items-center justify-center overflow-hidden flex-shrink-0 ring-2 ring-primary-100 dark:bg-primary-500/10">
+                    <AvatarImage src={other?.avatar} name={other?.name} fallbackClassName="text-primary-700 font-bold text-base dark:text-primary-300" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2 flex-wrap">
                       <div>
-                        <h3 className="font-bold text-slate-900">{session.title}</h3>
+                        <h3 className="font-bold text-slate-900 dark:text-white">{session.title}</h3>
                         <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
                           {user.role === 'alumni' ? 'Student:' : 'Mentor:'} {other?.name}
                         </p>
@@ -144,7 +144,7 @@ export default function MySessions() {
                     </div>
                     {session.meetLink && (
                       <a href={session.meetLink} target="_blank" rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 mt-2 text-sm text-primary-600 hover:text-primary-700 font-medium hover:underline">
+                        className="inline-flex items-center gap-1.5 mt-2 text-sm text-primary-600 hover:text-primary-700 font-medium hover:underline dark:text-primary-400 dark:hover:text-primary-300">
                         <Video className="w-3.5 h-3.5" /> Join Meeting
                       </a>
                     )}
@@ -173,7 +173,7 @@ export default function MySessions() {
                       </button>
                     )}
                     {canCancel && (
-                      <button onClick={() => handleCancel(session)} className="btn-secondary text-sm text-rose-600">
+                      <button onClick={() => handleCancel(session)} className="btn-secondary text-sm text-rose-600 dark:text-rose-400">
                         <XCircle className="w-3.5 h-3.5" /> Cancel
                       </button>
                     )}

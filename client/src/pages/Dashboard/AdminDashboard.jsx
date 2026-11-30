@@ -106,7 +106,7 @@ export default function AdminDashboard() {
         <div className="lg:col-span-2 card-glass p-6">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-1">
             <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Activity className="w-5 h-5 text-violet-500" /> Activity, last 30 days
+              <Activity className="w-5 h-5 text-violet-500 dark:text-violet-400" /> Activity, last 30 days
             </h2>
             <div className="flex items-center gap-1 bg-slate-100 dark:bg-white/5 p-0.5 rounded-lg text-xs font-semibold">
               {ACTIVITY_TABS.map(t => (
@@ -140,7 +140,7 @@ export default function AdminDashboard() {
 
         <div className="card-glass p-6">
           <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-4">
-            <PieIcon className="w-5 h-5 text-blue-500" /> Session status
+            <PieIcon className="w-5 h-5 text-blue-500 dark:text-blue-400" /> Session status
           </h2>
           {statusTotal > 0 ? (
             <>
@@ -202,7 +202,7 @@ export default function AdminDashboard() {
         <div className="card-glass p-6 flex flex-col min-h-[280px]">
           <div className="flex items-center justify-between gap-3 mb-4 flex-shrink-0">
             <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <ShieldAlert className="w-5 h-5 text-rose-500" /> Fraud Alerts
+              <ShieldAlert className="w-5 h-5 text-rose-500 dark:text-rose-400" /> Fraud Alerts
             </h2>
             <Link to="/admin/verify" className="text-xs font-bold text-violet-600 dark:text-violet-400 hover:underline whitespace-nowrap">
               Queue →
@@ -211,7 +211,7 @@ export default function AdminDashboard() {
           <div className="flex-1 overflow-y-auto space-y-2 min-h-0">
             {fraudLogs.length === 0 ? (
               <div className="text-center py-8">
-                <CheckCircle className="w-10 h-10 text-emerald-500 mx-auto mb-2" />
+                <CheckCircle className="w-10 h-10 text-emerald-500 mx-auto mb-2 dark:text-emerald-400" />
                 <p className="text-sm text-slate-500 dark:text-slate-400 font-medium">All clear</p>
               </div>
             ) : fraudLogs.slice(0, 5).map(log => (
@@ -234,7 +234,7 @@ export default function AdminDashboard() {
       <div className="card-glass p-6 mb-6">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
           <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-violet-500" /> Top mentoring skills
+            <Sparkles className="w-5 h-5 text-violet-500 dark:text-violet-400" /> Top mentoring skills
           </h2>
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
             Share of the {data?.mentoringAlumni || 0} alumni currently mentoring

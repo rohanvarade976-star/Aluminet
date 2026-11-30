@@ -32,7 +32,7 @@ export default function SkillGap() {
     <div className="page-container max-w-4xl animate-fade-in">
       <div className="mb-8">
         <h1 className="page-title flex items-center gap-2">
-          <Target className="w-6 h-6 text-rose-500" /> Skill Gap Analyzer
+          <Target className="w-6 h-6 text-rose-500 dark:text-rose-400" /> Skill Gap Analyzer
         </h1>
         <p className="page-subtitle">Enter your target role and get a personalized roadmap to get there</p>
       </div>
@@ -69,7 +69,7 @@ export default function SkillGap() {
                 <circle cx="18" cy="18" r="15.9" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-slate-200 dark:text-white/10" />
                 <circle cx="18" cy="18" r="15.9" fill="none" stroke="currentColor" strokeWidth="2.5"
                   strokeDasharray={`${result.readinessScore}, 100`}
-                  className="text-rose-500" strokeLinecap="round" />
+                  className="text-rose-500 dark:text-rose-400" strokeLinecap="round" />
               </svg>
               <div className="absolute inset-0 flex items-center justify-center">
                 <span className="text-xl font-black text-slate-900 dark:text-white">{result.readinessScore}%</span>

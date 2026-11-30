@@ -30,7 +30,7 @@ function BookModal({ mentor, onClose }) {
             <h2 className="text-lg font-bold text-slate-900 dark:text-white">Book a Session</h2>
             <p className="text-sm text-slate-500 dark:text-slate-400">with {mentor.name} · {mentor.currentRole}</p>
           </div>
-          <button onClick={onClose} className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-slate-400 hover:text-slate-600 transition-all">
+          <button onClick={onClose} className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-slate-400 hover:text-slate-600 transition-all dark:hover:text-slate-200">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -92,7 +92,7 @@ export default function ViewProfile() {
   }, [id]);
 
   if (loading) return <Spinner full />;
-  if (!profile) return <div className="page-container text-center text-slate-500">User not found.</div>;
+  if (!profile) return <div className="page-container text-center text-slate-500 dark:text-slate-400">User not found.</div>;
 
   const isOwnProfile = currentUser?._id === id;
 
@@ -112,7 +112,7 @@ export default function ViewProfile() {
               {/* Avatar & Actions */}
               <div className="flex items-end justify-between -mt-12 mb-5">
                 <div className="w-24 h-24 rounded-2xl border-4 border-white dark:border-slate-800 bg-gradient-to-br from-primary-100 to-violet-100 flex items-center justify-center overflow-hidden shadow-lg ring-4 ring-primary-500/10">
-                  <AvatarImage src={profile.avatar} name={profile.name} fallbackClassName="text-primary-700 font-bold text-3xl" />
+                  <AvatarImage src={profile.avatar} name={profile.name} fallbackClassName="text-primary-700 font-bold text-3xl dark:text-primary-300" />
                 </div>
                 <div className="flex gap-2 pb-2">
                   {isOwnProfile && (
@@ -150,13 +150,13 @@ export default function ViewProfile() {
                 <div className="mt-3 space-y-2 text-sm text-slate-600 dark:text-slate-300">
                   {(profile.currentRole || profile.currentCompany) && (
                     <p className="flex items-center gap-2 font-medium">
-                      <Briefcase className="w-4 h-4 text-primary-500" />
+                      <Briefcase className="w-4 h-4 text-primary-500 dark:text-primary-400" />
                       {profile.currentRole}{profile.currentCompany && ` @ ${profile.currentCompany}`}
                     </p>
                   )}
                   {profile.department && (
                     <p className="flex items-center gap-2">
-                      <GraduationCap className="w-4 h-4 text-violet-500" />
+                      <GraduationCap className="w-4 h-4 text-violet-500 dark:text-violet-400" />
                       {profile.department}{profile.graduationYear && ` · Class of ${profile.graduationYear}`}
                     </p>
                   )}
@@ -181,11 +181,11 @@ export default function ViewProfile() {
              {profile.linkedIn && (
               <a href={profile.linkedIn} target="_blank" rel="noreferrer" className="card-hover p-4 flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center">
-                  <Linkedin className="w-5 h-5 text-blue-600" />
+                  <Linkedin className="w-5 h-5 text-blue-600 dark:text-blue-400" />
                 </div>
                 <div>
                   <p className="text-sm font-bold text-slate-800 dark:text-white">LinkedIn</p>
-                  <p className="text-xs text-slate-500">View profile</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">View profile</p>
                 </div>
               </a>
             )}
@@ -196,7 +196,7 @@ export default function ViewProfile() {
                 </div>
                 <div>
                   <p className="text-sm font-bold text-slate-800 dark:text-white">GitHub</p>
-                  <p className="text-xs text-slate-500">View projects</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">View projects</p>
                 </div>
               </a>
             )}
@@ -210,10 +210,10 @@ export default function ViewProfile() {
           <div className="card-glass relative overflow-hidden p-6 text-center"
                style={{ background: 'linear-gradient(135deg, rgba(79, 70, 229, 0.1), rgba(124, 58, 237, 0.1))' }}>
             <div className="w-12 h-12 bg-white dark:bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-3 shadow-sm ring-4 ring-primary-500/20">
-              <Award className="w-6 h-6 text-amber-500" />
+              <Award className="w-6 h-6 text-amber-500 dark:text-amber-400" />
             </div>
             <h3 className="text-3xl font-black text-slate-800 dark:text-white">{profile.points || 0}</h3>
-            <p className="text-xs font-bold text-primary-600 uppercase tracking-widest mt-1">Total Points</p>
+            <p className="text-xs font-bold text-primary-600 uppercase tracking-widest mt-1 dark:text-primary-400">Total Points</p>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-2">Active community member</p>
           </div>
 

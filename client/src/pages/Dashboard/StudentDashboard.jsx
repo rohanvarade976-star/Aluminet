@@ -29,7 +29,7 @@ const formatWhen = (value) => {
 };
 
 const cardClass = 'bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm p-5';
-const linkClass = 'text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 inline-flex items-center gap-1';
+const linkClass = 'text-xs font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 inline-flex items-center gap-1 dark:hover:text-blue-300';
 const chipClass = 'px-2 py-0.5 rounded-md text-[10px] font-medium bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300 border border-blue-200/50 dark:border-blue-500/20';
 
 // A titled card with a "View all" link
@@ -38,7 +38,7 @@ function Section({ icon: Icon, title, to, className = '', children }) {
     <div className={`${cardClass} ${className}`}>
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-          <Icon className="w-4 h-4 text-blue-600" /> {title}
+          <Icon className="w-4 h-4 text-blue-600 dark:text-blue-400" /> {title}
         </h2>
         <Link to={to} className={linkClass}>View all <ArrowRight className="w-3 h-3" /></Link>
       </div>
@@ -120,7 +120,7 @@ export default function StudentDashboard() {
       {/* ── Next session ── */}
       <div className={cardClass}>
         <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-4">
-          <Calendar className="w-4 h-4 text-blue-600" /> Next session
+          <Calendar className="w-4 h-4 text-blue-600 dark:text-blue-400" /> Next session
         </h2>
         {next ? (
           <div className="flex flex-col sm:flex-row sm:items-center gap-4">
@@ -129,7 +129,7 @@ export default function StudentDashboard() {
                 <AvatarImage src={next.mentor?.avatar} name={next.mentor?.name} letters={2} />
               </div>
               <div className="min-w-0">
-                <Link to={`/profile/${next.mentor?._id}`} className="text-sm font-bold text-slate-900 dark:text-white hover:text-blue-600 transition-colors">
+                <Link to={`/profile/${next.mentor?._id}`} className="text-sm font-bold text-slate-900 dark:text-white hover:text-blue-600 transition-colors dark:hover:text-blue-300">
                   {next.mentor?.name}
                 </Link>
                 <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
@@ -170,7 +170,7 @@ export default function StudentDashboard() {
         <div className={cardClass}>
           <div className="flex items-center justify-between mb-2">
             <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <UserCircle className="w-4 h-4 text-blue-600" /> Profile completeness
+              <UserCircle className="w-4 h-4 text-blue-600 dark:text-blue-400" /> Profile completeness
             </h2>
             <span className="text-sm font-extrabold text-slate-900 dark:text-white">{completeness.percent}%</span>
           </div>
@@ -201,7 +201,7 @@ export default function StudentDashboard() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <Link to={`/profile/${m.mentor._id}`} className="text-sm font-bold text-slate-800 dark:text-slate-200 hover:text-blue-600 transition-colors truncate">
+                      <Link to={`/profile/${m.mentor._id}`} className="text-sm font-bold text-slate-800 dark:text-slate-200 hover:text-blue-600 transition-colors truncate dark:hover:text-blue-300">
                         {m.mentor.name}
                       </Link>
                       <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 flex-shrink-0">{m.matchScore}% match</span>
@@ -230,7 +230,7 @@ export default function StudentDashboard() {
           ) : (
             <div className="space-y-3">
               {jobs.map(job => (
-                <Link key={job._id} to="/jobs"
+                <Link key={job._id} to={`/jobs/${job._id}`}
                   className="block p-3 rounded-xl border border-slate-100 dark:border-slate-800 hover:border-slate-200 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-all group">
                   <p className="text-xs font-bold text-slate-800 dark:text-slate-200 group-hover:text-blue-600 transition-colors truncate">{job.title}</p>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1 truncate">
@@ -260,7 +260,7 @@ export default function StudentDashboard() {
                   <Link key={ev._id} to={`/events/${ev._id}`}
                     className="flex items-center gap-3 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800 hover:border-slate-200 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-all group">
                     <div className="w-11 h-11 rounded-xl bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 flex flex-col items-center justify-center flex-shrink-0 font-bold border border-blue-100 dark:border-blue-500/20">
-                      <span className="text-[9px] uppercase tracking-wider leading-none text-blue-500 font-semibold">{format(d, 'MMM')}</span>
+                      <span className="text-[9px] uppercase tracking-wider leading-none text-blue-500 font-semibold dark:text-blue-400">{format(d, 'MMM')}</span>
                       <span className="text-sm font-extrabold leading-none mt-0.5">{format(d, 'd')}</span>
                     </div>
                     <div className="flex-1 min-w-0">

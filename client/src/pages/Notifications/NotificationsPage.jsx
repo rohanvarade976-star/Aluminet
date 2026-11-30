@@ -49,7 +49,7 @@ export default function NotificationsPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="page-title flex items-center gap-2">
-            <Bell className="w-6 h-6 text-primary-600" /> Notifications
+            <Bell className="w-6 h-6 text-primary-600 dark:text-primary-400" /> Notifications
             {unread > 0 && <span className="ml-1 badge bg-primary-600 text-white">{unread}</span>}
           </h1>
           <p className="page-subtitle">Stay updated on all your activity</p>
@@ -72,22 +72,22 @@ export default function NotificationsPage() {
           {notifications.map(n => (
             <div key={n._id}
               className={`card p-4 flex items-start gap-3 transition-all hover:shadow-card-hover ${!n.isRead ? 'border-l-4 border-l-primary-500 bg-primary-50/30' : ''}`}>
-              <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center text-xl flex-shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center text-xl flex-shrink-0 dark:bg-slate-800/50 dark:border-slate-800">
                 {TYPE_ICONS[n.type] || '🔔'}
               </div>
               <div className="flex-1 min-w-0 cursor-pointer" onClick={() => !n.isRead && markOne(n._id)}>
                 <div className="flex items-start justify-between gap-2">
-                  <p className={`text-sm font-semibold ${n.isRead ? 'text-slate-600' : 'text-slate-900'}`}>{n.title}</p>
+                  <p className={`text-sm font-semibold ${n.isRead ? 'text-slate-600 dark:text-slate-300' : 'text-slate-900 dark:text-white'}`}>{n.title}</p>
                   {!n.isRead && <span className="w-2 h-2 bg-primary-500 rounded-full flex-shrink-0 mt-1.5" />}
                 </div>
-                <p className="text-sm text-slate-500 mt-0.5">{n.message}</p>
+                <p className="text-sm text-slate-500 mt-0.5 dark:text-slate-400">{n.message}</p>
                 <div className="flex items-center gap-3 mt-1.5">
                   <span className="text-xs text-slate-400">{formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })}</span>
-                  {n.link && <Link to={n.link} className="text-xs text-primary-600 font-semibold hover:underline">View →</Link>}
+                  {n.link && <Link to={n.link} className="text-xs text-primary-600 font-semibold hover:underline dark:text-primary-400">View →</Link>}
                 </div>
               </div>
               <button onClick={() => deleteOne(n._id)}
-                className="p-1.5 hover:bg-red-50 rounded-lg text-slate-300 hover:text-red-400 transition-all flex-shrink-0">
+                className="p-1.5 hover:bg-red-50 rounded-lg text-slate-300 hover:text-red-400 transition-all flex-shrink-0 dark:hover:bg-red-500/15">
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
             </div>

@@ -51,46 +51,46 @@ export default function ThreadDetail() {
   };
 
   if (loading) return <Spinner full />;
-  if (!post) return <div className="p-6 text-gray-500">Post not found.</div>;
+  if (!post) return <div className="p-6 text-gray-500 dark:text-slate-400">Post not found.</div>;
 
   const CATEGORY_COLORS = {
-    career:'bg-blue-100 text-blue-700', technical:'bg-purple-100 text-purple-700',
-    campus:'bg-green-100 text-green-700', general:'bg-gray-100 text-gray-600', mentorship:'bg-orange-100 text-orange-700'
+    career:'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300', technical:'bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-300',
+    campus:'bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-300', general:'bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-slate-300', mentorship:'bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300'
   };
 
   return (
     <div className="p-6 max-w-3xl mx-auto">
-      <Link to="/forum" className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 mb-6">
+      <Link to="/forum" className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 mb-6 dark:text-slate-400 dark:hover:text-white">
         <ArrowLeft className="w-4 h-4" /> Back to Forum
       </Link>
 
       {/* Main post */}
       <div className="card p-6 mb-6">
         <div className="flex items-start gap-4">
-          <div className="w-11 h-11 rounded-full bg-primary-100 flex items-center justify-center overflow-hidden flex-shrink-0">
-            <AvatarImage src={post.author?.avatar} name={post.author?.name} fallbackClassName="text-primary-700 font-bold" />
+          <div className="w-11 h-11 rounded-full bg-primary-100 flex items-center justify-center overflow-hidden flex-shrink-0 dark:bg-primary-500/20">
+            <AvatarImage src={post.author?.avatar} name={post.author?.name} fallbackClassName="text-primary-700 font-bold dark:text-primary-300" />
           </div>
           <div className="flex-1">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <Link to={`/profile/${post.author?._id}`} className="font-semibold text-gray-900 hover:text-primary-600">{post.author?.name}</Link>
+                <Link to={`/profile/${post.author?._id}`} className="font-semibold text-gray-900 hover:text-primary-600 dark:text-white dark:hover:text-primary-300">{post.author?.name}</Link>
                 <p className="text-xs text-gray-400 mt-0.5">{post.author?.role === 'alumni' ? `Alumni · ${post.author?.currentRole}` : 'Student'} · {format(new Date(post.createdAt), 'MMM d, yyyy')}</p>
               </div>
               {(post.author?._id === user?._id || user?.role === 'admin') && (
-                <button onClick={handleDelete} className="p-1.5 text-red-400 hover:bg-red-50 rounded-lg transition-all">
+                <button onClick={handleDelete} className="p-1.5 text-red-400 hover:bg-red-50 rounded-lg transition-all dark:hover:bg-red-500/15">
                   <Trash2 className="w-4 h-4" />
                 </button>
               )}
             </div>
-            <h1 className="text-xl font-bold text-gray-900 mt-3">{post.title}</h1>
+            <h1 className="text-xl font-bold text-gray-900 mt-3 dark:text-white">{post.title}</h1>
             <div className="flex flex-wrap gap-2 mt-2">
-              <span className={`badge text-xs ${CATEGORY_COLORS[post.category] || 'bg-gray-100 text-gray-600'}`}>{post.category}</span>
-              {post.tags?.map(tag => <span key={tag} className="badge bg-gray-50 text-gray-500 text-xs">#{tag}</span>)}
+              <span className={`badge text-xs ${CATEGORY_COLORS[post.category] || 'bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-slate-300'}`}>{post.category}</span>
+              {post.tags?.map(tag => <span key={tag} className="badge bg-gray-50 text-gray-500 text-xs dark:bg-slate-800/50 dark:text-slate-400">#{tag}</span>)}
             </div>
-            <p className="text-gray-700 mt-4 leading-relaxed whitespace-pre-wrap">{post.content}</p>
+            <p className="text-gray-700 mt-4 leading-relaxed whitespace-pre-wrap dark:text-slate-200">{post.content}</p>
             <div className="flex items-center gap-4 mt-5 pt-4 border-t border-gray-50">
               <button onClick={handleUpvote}
-                className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-primary-600 transition-colors">
+                className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-primary-600 transition-colors dark:text-slate-400 dark:hover:text-primary-300">
                 <ThumbsUp className="w-4 h-4" /> {post.upvotes?.length || 0} upvotes
               </button>
               <span className="text-sm text-gray-400">{post.replies?.length || 0} replies</span>
@@ -101,29 +101,29 @@ export default function ThreadDetail() {
       </div>
 
       {/* Replies */}
-      <h2 className="font-semibold text-gray-900 mb-4">{post.replies?.length || 0} Replies</h2>
+      <h2 className="font-semibold text-gray-900 mb-4 dark:text-white">{post.replies?.length || 0} Replies</h2>
 
       <div className="space-y-4 mb-6">
         {post.replies?.map((reply) => (
-          <div key={reply._id} className={`card p-4 ${reply.isAccepted ? 'border-green-200 bg-green-50' : ''}`}>
+          <div key={reply._id} className={`card p-4 ${reply.isAccepted ? 'border-green-200 bg-green-50 dark:border-green-500/30 dark:bg-green-500/10' : ''}`}>
             <div className="flex items-start gap-3">
-              <div className="w-9 h-9 rounded-full bg-primary-100 flex items-center justify-center overflow-hidden flex-shrink-0">
-                <AvatarImage src={reply.author?.avatar} name={reply.author?.name} fallbackClassName="text-primary-700 font-semibold text-sm" />
+              <div className="w-9 h-9 rounded-full bg-primary-100 flex items-center justify-center overflow-hidden flex-shrink-0 dark:bg-primary-500/20">
+                <AvatarImage src={reply.author?.avatar} name={reply.author?.name} fallbackClassName="text-primary-700 font-semibold text-sm dark:text-primary-300" />
               </div>
               <div className="flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <Link to={`/profile/${reply.author?._id}`} className="font-medium text-sm text-gray-900 hover:text-primary-600">{reply.author?.name}</Link>
+                  <Link to={`/profile/${reply.author?._id}`} className="font-medium text-sm text-gray-900 hover:text-primary-600 dark:text-white dark:hover:text-primary-300">{reply.author?.name}</Link>
                   {reply.author?.role === 'alumni' && (
-                    <span className="badge bg-green-100 text-green-700 text-xs">Alumni</span>
+                    <span className="badge bg-green-100 text-green-700 text-xs dark:bg-green-500/20 dark:text-green-300">Alumni</span>
                   )}
                   {reply.isAccepted && (
-                    <span className="badge bg-green-100 text-green-700 text-xs flex items-center gap-1">
+                    <span className="badge bg-green-100 text-green-700 text-xs flex items-center gap-1 dark:bg-green-500/20 dark:text-green-300">
                       <CheckCircle className="w-3 h-3" /> Accepted
                     </span>
                   )}
                   <span className="text-xs text-gray-400">{format(new Date(reply.createdAt), 'MMM d')}</span>
                 </div>
-                <p className="text-gray-700 mt-2 text-sm leading-relaxed whitespace-pre-wrap">{reply.content}</p>
+                <p className="text-gray-700 mt-2 text-sm leading-relaxed whitespace-pre-wrap dark:text-slate-200">{reply.content}</p>
                 <div className="flex items-center gap-3 mt-2">
                   <span className="text-xs text-gray-400">{reply.upvotes?.length || 0} upvotes</span>
                 </div>
@@ -139,7 +139,7 @@ export default function ThreadDetail() {
       {/* Reply form */}
       {!post.isClosed ? (
         <div className="card p-5">
-          <h3 className="font-medium text-gray-900 mb-3">Add a Reply</h3>
+          <h3 className="font-medium text-gray-900 mb-3 dark:text-white">Add a Reply</h3>
           <form onSubmit={handleReply} className="space-y-3">
             <textarea required className="input resize-none" rows={4}
               placeholder="Share your thoughts, experience or answer…"

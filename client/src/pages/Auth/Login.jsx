@@ -135,7 +135,7 @@ export default function Login() {
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="label mb-0">Password</label>
-                  <Link to="/forgot-password" className="text-xs text-primary-600 hover:text-primary-700 font-semibold">
+                  <Link to="/forgot-password" className="text-xs text-primary-600 hover:text-primary-700 font-semibold dark:text-primary-400 dark:hover:text-primary-300">
                     Forgot?
                   </Link>
                 </div>
@@ -145,7 +145,7 @@ export default function Login() {
                     placeholder="Enter your password" value={form.password}
                     onChange={e => setForm(f => ({ ...f, password: e.target.value }))} />
                   <button type="button" onClick={() => setShowPw(v => !v)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors">
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors dark:hover:text-slate-200">
                     {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>

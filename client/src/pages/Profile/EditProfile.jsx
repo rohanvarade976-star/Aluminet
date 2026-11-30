@@ -143,8 +143,8 @@ export default function EditProfile() {
   return (
     <div className="p-6 max-w-2xl mx-auto">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Edit Profile</h1>
-        <p className="text-gray-500 mt-1">Keep your profile updated to get better mentor matches</p>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Edit Profile</h1>
+        <p className="text-gray-500 mt-1 dark:text-slate-400">Keep your profile updated to get better mentor matches</p>
       </div>
 
       {/* Avatar */}
@@ -194,22 +194,22 @@ export default function EditProfile() {
         {/* Basic info */}
         <div className="grid grid-cols-2 gap-4">
           <div className="col-span-2">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1 dark:text-slate-200">Full Name</label>
             <input required className="input" value={form.name} onChange={e => set('name', e.target.value)} />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Department</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1 dark:text-slate-200">Department</label>
             <input className="input" placeholder="Computer Engineering" value={form.department} onChange={e => set('department', e.target.value)} />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Graduation Year</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1 dark:text-slate-200">Graduation Year</label>
             <input type="number" className="input" placeholder="2025" min={2000} max={2035}
               value={form.graduationYear} onChange={e => set('graduationYear', e.target.value)} />
           </div>
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Bio</label>
+          <label className="block text-sm font-medium text-gray-700 mb-1 dark:text-slate-200">Bio</label>
           <textarea className="input resize-none" rows={3} maxLength={500}
             placeholder="Tell mentors and students a bit about yourself…"
             value={form.bio} onChange={e => set('bio', e.target.value)} />
@@ -219,23 +219,23 @@ export default function EditProfile() {
         {user?.role === 'alumni' && (
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Current Role</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1 dark:text-slate-200">Current Role</label>
               <input className="input" placeholder="Software Engineer" value={form.currentRole} onChange={e => set('currentRole', e.target.value)} />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Company</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1 dark:text-slate-200">Company</label>
               <input className="input" placeholder="Google" value={form.currentCompany} onChange={e => set('currentCompany', e.target.value)} />
             </div>
           </div>
         )}
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Location</label>
+          <label className="block text-sm font-medium text-gray-700 mb-1 dark:text-slate-200">Location</label>
           <input className="input" placeholder="Bangalore, India" value={form.location} onChange={e => set('location', e.target.value)} />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label className="block text-sm font-medium text-gray-700 mb-1 dark:text-slate-200">
             Skills <span className="text-gray-400 font-normal">(comma separated)</span>
           </label>
           <input className="input" placeholder="React, Node.js, Python, Machine Learning"
@@ -243,7 +243,7 @@ export default function EditProfile() {
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label className="block text-sm font-medium text-gray-700 mb-1 dark:text-slate-200">
             Interests <span className="text-gray-400 font-normal">(comma separated)</span>
           </label>
           <input className="input" placeholder="Web Development, AI, Startups, Open Source"
@@ -252,12 +252,12 @@ export default function EditProfile() {
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">LinkedIn URL</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1 dark:text-slate-200">LinkedIn URL</label>
             <input type="url" className="input" placeholder="https://linkedin.com/in/username"
               value={form.linkedIn} onChange={e => set('linkedIn', e.target.value)} />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">GitHub URL</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1 dark:text-slate-200">GitHub URL</label>
             <input type="url" className="input" placeholder="https://github.com/username"
               value={form.github} onChange={e => set('github', e.target.value)} />
           </div>

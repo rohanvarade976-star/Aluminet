@@ -17,7 +17,7 @@ export function buildGroups(data) {
       title: u.name, subtitle: [u.currentRole, u.currentCompany].filter(Boolean).join(' · ') || u.department || u.role,
     })) },
     { key: 'jobs', label: 'Jobs', items: (data.jobs || []).map(j => ({
-      id: j._id, to: '/jobs', kind: 'job', title: j.title, subtitle: [j.company, j.location].filter(Boolean).join(' · '),
+      id: j._id, to: `/jobs/${j._id}`, kind: 'job', title: j.title, subtitle: [j.company, j.location].filter(Boolean).join(' · '),
     })) },
     { key: 'events', label: 'Events', items: (data.events || []).map(e => ({
       id: e._id, to: `/events/${e._id}`, kind: 'event', title: e.title, subtitle: e.type,
@@ -171,7 +171,7 @@ export default function GlobalSearch() {
         onChange={(e) => { setQuery(e.target.value); setOpen(true); setActive(-1); }}
         onFocus={() => setOpen(true)}
         onKeyDown={onKeyDown}
-        className="w-full pl-9 pr-14 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all"
+        className="w-full pl-9 pr-14 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all dark:placeholder-slate-500"
       />
       <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-slate-400 bg-slate-200/70 dark:bg-slate-700 px-1.5 py-0.5 rounded pointer-events-none">
         {isMac ? '⌘ K' : 'Ctrl K'}

@@ -74,7 +74,7 @@ export default function InterviewPrep() {
     <div className="page-container max-w-4xl animate-fade-in">
       <div className="mb-8">
         <h1 className="page-title flex items-center gap-2">
-          <MessageSquare className="w-6 h-6 text-violet-500" /> Interview Prep
+          <MessageSquare className="w-6 h-6 text-violet-500 dark:text-violet-400" /> Interview Prep
         </h1>
         <p className="page-subtitle">Get AI-generated interview questions tailored to your role and level</p>
       </div>

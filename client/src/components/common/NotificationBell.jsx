@@ -6,10 +6,10 @@ import useSocketStore from '../../store/socketStore';
 import { formatDistanceToNow } from 'date-fns';
 
 const typeConfig = {
-  message: { icon: MessageSquare, color: 'text-blue-500', bg: 'bg-blue-100 dark:bg-blue-900/30' },
-  session: { icon: Calendar, color: 'text-green-500', bg: 'bg-green-100 dark:bg-green-900/30' },
-  system: { icon: Info, color: 'text-primary-500', bg: 'bg-primary-100 dark:bg-primary-900/30' },
-  achievement: { icon: Star, color: 'text-amber-500', bg: 'bg-amber-100 dark:bg-amber-900/30' }
+  message: { icon: MessageSquare, color: 'text-blue-500 dark:text-blue-400', bg: 'bg-blue-100 dark:bg-blue-900/30' },
+  session: { icon: Calendar, color: 'text-green-500 dark:text-green-400', bg: 'bg-green-100 dark:bg-green-900/30' },
+  system: { icon: Info, color: 'text-primary-500 dark:text-primary-400', bg: 'bg-primary-100 dark:bg-primary-900/30' },
+  achievement: { icon: Star, color: 'text-amber-500 dark:text-amber-400', bg: 'bg-amber-100 dark:bg-amber-900/30' }
 };
 
 export default function NotificationBell() {
@@ -114,7 +114,7 @@ export default function NotificationBell() {
           <div className="max-h-[400px] overflow-y-auto">
             {loading ? (
               <div className="p-8 text-center">
-                <div className="w-6 h-6 border-2 border-primary-200 border-t-primary-600 rounded-full animate-spin mx-auto mb-2" />
+                <div className="w-6 h-6 border-2 border-primary-200 border-t-primary-600 rounded-full animate-spin mx-auto mb-2 dark:border-primary-500/30" />
                 <p className="text-xs text-slate-400">Loading notifications...</p>
               </div>
             ) : notifications.length === 0 ? (
