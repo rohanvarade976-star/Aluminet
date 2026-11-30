@@ -70,6 +70,11 @@ await call('GET', `/api/users/${me.alumni._id}`, tok.student, undefined, 'users 
 await call('GET', '/api/users/search?q=Rahul', tok.student, undefined, 'users search');
 await call('PUT', '/api/users/profile', tok.student, { bio: me.student.bio }, 'users update profile (same bio)');
 await call('PUT', '/api/users/profile', tok.student, { email: 'a@b.c' }, 'users update profile (demo email change -> 403)');
+await call('GET', '/api/users/not-an-id', tok.student, undefined, 'users profile (bad id)');
+await call('GET', '/api/users/000000000000000000000000', tok.student, undefined, 'users profile (unknown id)');
+await call('PUT', '/api/users/profile', tok.student, { graduationYear: 'abc' }, 'users update profile (bad graduation year)');
+await call('PUT', '/api/users/profile', tok.student, { skills: { a: 1 } }, 'users update profile (skills not a list)');
+await call('GET', '/api/users/search', tok.student, undefined, 'users search (no query)');
 await call('DELETE', '/api/users/avatar', null, undefined, 'users remove avatar (no token)');
 await call('POST', '/api/users/avatar', tok.student, undefined, 'users upload avatar (no file -> 400)');
 

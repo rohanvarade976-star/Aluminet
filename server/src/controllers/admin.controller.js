@@ -1,4 +1,4 @@
-const User = require('../models/User');
+const User = require('../modules/users/users.model');
 const Event = require('../modules/events/events.model');
 const MentorSession = require('../models/MentorSession');
 const ForumPost = require('../modules/forum/forum.model');
@@ -7,7 +7,7 @@ const JobPosting = require('../modules/jobs/jobs.model');
 const StudyGroup = require('../modules/study-groups/studyGroups.model');
 const Message = require('../models/Message');
 const VerificationRequest = require('../models/VerificationRequest');
-const { FULL_USER_SELECT } = require('../utils/userFields');
+const { FULL_USER_SELECT } = require('../modules/users/users.fields');
 
 exports.getDashboardStats = async (req, res) => {
   try {

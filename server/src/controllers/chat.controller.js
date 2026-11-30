@@ -1,5 +1,5 @@
 const Message = require('../models/Message');
-const User = require('../models/User');
+const User = require('../modules/users/users.model');
 const { canAccessRoom } = require('../utils/roomAccess');
 
 exports.getRoomMessages = async (req, res) => {
@@ -39,7 +39,7 @@ exports.getMyRooms = async (req, res) => {
     ]);
 
     // Populate other user details for private rooms
-    const User = require('../models/User');
+    const User = require('../modules/users/users.model');
     rooms = await Promise.all(rooms.map(async (room) => {
       if (room._id.includes('_')) {
         const parts = room._id.split('_');

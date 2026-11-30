@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
-const { SECRET_USER_FIELDS, OWNER_HIDDEN_FIELDS } = require('../utils/userFields');
+const { SECRET_USER_FIELDS, OWNER_HIDDEN_FIELDS } = require('./users.fields');
 
 const userSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true },

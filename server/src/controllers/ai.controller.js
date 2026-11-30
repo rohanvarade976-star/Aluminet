@@ -1,5 +1,5 @@
 const { chat, jsonChat } = require('../services/groqService');
-const User = require('../models/User');
+const User = require('../modules/users/users.model');
 const ForumPost = require('../modules/forum/forum.model');
 const ResumeAnalysis = require('../models/ResumeAnalysis');
 const multer = require('multer');

@@ -1,6 +1,6 @@
 const jwt = require('jsonwebtoken');
 const Message = require('../models/Message');
-const User = require('../models/User');
+const User = require('../modules/users/users.model');
 const StudyGroup = require('../modules/study-groups/studyGroups.model');
 const { canAccessRoom } = require('../utils/roomAccess');
 

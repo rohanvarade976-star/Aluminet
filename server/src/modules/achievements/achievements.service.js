@@ -3,7 +3,7 @@
  * happens), and the queries behind the achievements page and the leaderboard.
  */
 const Achievement = require('./achievements.model');
-const User = require('../../models/User');
+const User = require('../users/users.model');
 const { createNotification } = require('../notifications/notifications.service');
 
 const ACHIEVEMENT_DEFS = {

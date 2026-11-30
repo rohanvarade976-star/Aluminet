@@ -1,5 +1,5 @@
 const FraudLog = require('../models/FraudLog');
-const User = require('../models/User');
+const User = require('../modules/users/users.model');
 const SystemState = require('../models/SystemState');
 
 // ── Tunables ─────────────────────────────────────────────────────

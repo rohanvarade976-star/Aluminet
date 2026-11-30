@@ -1,6 +1,6 @@
 const jwt = require('jsonwebtoken');
-const User = require('../models/User');
-const { FULL_USER_SELECT } = require('../utils/userFields');
+const User = require('../modules/users/users.model');
+const { FULL_USER_SELECT } = require('../modules/users/users.fields');
 
 const protect = async (req, res, next) => {
   try {

@@ -1,8 +1,8 @@
-const User = require('../models/User');
+const User = require('../modules/users/users.model');
 const JobPosting = require('../modules/jobs/jobs.model');
 const Event = require('../modules/events/events.model');
 const ForumPost = require('../modules/forum/forum.model');
-const { PUBLIC_USER_SELECT } = require('../utils/userFields');
+const { PUBLIC_USER_SELECT } = require('../modules/users/users.fields');
 const escapeRegex = require('../utils/escapeRegex');
 
 const MIN_QUERY = 2;

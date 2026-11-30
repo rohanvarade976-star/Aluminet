@@ -3,7 +3,7 @@
  * Rule errors are thrown as ApiError; the controller just passes them on.
  */
 const JobPosting = require('./jobs.model');
-const User = require('../../models/User');
+const User = require('../users/users.model');
 const ApiError = require('../../utils/ApiError');
 const escapeRegex = require('../../utils/escapeRegex');
 // Notifications are not a module yet, so this still comes from the controllers folder

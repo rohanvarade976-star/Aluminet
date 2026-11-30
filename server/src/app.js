@@ -13,7 +13,7 @@ const errorHandler = require('./middleware/errorHandler');
 
 // Routes
 const authRoutes         = require('./routes/auth.routes');
-const userRoutes         = require('./routes/user.routes');
+const userRoutes         = require('./modules/users/users.routes');
 const mentorRoutes       = require('./routes/mentor.routes');
 const eventRoutes        = require('./modules/events/events.routes');
 const forumRoutes        = require('./modules/forum/forum.routes');

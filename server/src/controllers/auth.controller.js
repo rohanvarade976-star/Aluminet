@@ -1,6 +1,6 @@
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
-const User = require('../models/User');
+const User = require('../modules/users/users.model');
 const { sendEmail, isEmailConfigured } = require('../services/emailService');
 const { awardAchievement } = require('../modules/achievements/achievements.service');
 const { recordLoginFailure, clearLoginFailures } = require('../middleware/fraud.middleware');

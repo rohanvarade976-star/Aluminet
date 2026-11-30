@@ -17,7 +17,7 @@ if (process.env.NODE_ENV === 'production' && !process.argv.includes('--force')) 
   process.exit(1);
 }
 
-const User = require('../src/models/User');
+const User = require('../src/modules/users/users.model');
 const VerificationRequest = require('../src/models/VerificationRequest');
 const MentorSession = require('../src/models/MentorSession');
 const JobPosting = require('../src/modules/jobs/jobs.model');

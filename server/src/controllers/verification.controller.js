@@ -1,5 +1,5 @@
 const VerificationRequest = require('../models/VerificationRequest');
-const User = require('../models/User');
+const User = require('../modules/users/users.model');
 const { sendEmail } = require('../services/emailService');
 const multer = require('multer');
 const path = require('path');

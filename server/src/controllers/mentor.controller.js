@@ -1,4 +1,4 @@
-const User = require('../models/User');
+const User = require('../modules/users/users.model');
 const MentorSession = require('../models/MentorSession');
 const { findMatchesForStudent } = require('../services/matchingEngine');
 const { sendEmail } = require('../services/emailService');
