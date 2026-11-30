@@ -5,7 +5,7 @@ const ForumPost = require('../modules/forum/forum.model');
 const FraudLog = require('../models/FraudLog');
 const JobPosting = require('../modules/jobs/jobs.model');
 const StudyGroup = require('../modules/study-groups/studyGroups.model');
-const Message = require('../models/Message');
+const Message = require('../modules/chat/chat.model');
 const VerificationRequest = require('../modules/verification/verification.model');
 const { FULL_USER_SELECT } = require('../modules/users/users.fields');
 

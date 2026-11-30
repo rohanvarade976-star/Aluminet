@@ -312,6 +312,58 @@ if (WRITE) {
   rec('mentors sessions: the booked session is listed as cancelled [write]',
     (mineAfter.data?.sessions || []).some((x) => x._id === sid && x.status === 'cancelled'));
 
+  // chat over sockets + REST (a message is sent, read, deleted; two sockets talk to each other)
+  {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const connect = (token) => new Promise((resolve, reject) => {
+      const sock = io(BASE, { auth: { token }, transports: ['websocket'], reconnection: false });
+      const t = setTimeout(() => reject(new Error('socket timeout')), 6000);
+      sock.on('connect', () => { clearTimeout(t); resolve(sock); });
+      sock.on('connect_error', (e) => { clearTimeout(t); reject(e); });
+    });
+    const sStudent = await connect(tok.student);
+    const sAlumni = await connect(tok.alumni);
+    const heard = { sent: [], typing: [], read: [], deleted: [], errors: [] };
+    sAlumni.on('new_message', (m) => heard.sent.push(m));
+    sAlumni.on('user_typing', (e) => heard.typing.push(e));
+    sStudent.on('messages_read', (e) => heard.read.push(e));
+    sAlumni.on('message_deleted', (e) => heard.deleted.push(e));
+    sStudent.on('error', (e) => heard.errors.push(e.message));
+
+    // an event sent the moment the socket connects must not be lost: alumnus joins first, student sends at once
+    sAlumni.emit('join_room', room);
+    await wait(300);
+    sStudent.emit('join_room', room);
+    sStudent.emit('send_message', { room, content: 'smoke test message one' });
+    sStudent.emit('send_message', { room, content: 'smoke test message two' });
+    await wait(1200);
+    rec('socket: messages sent right after joining reach the other user [write]', heard.sent.length === 2 && heard.sent[0].content === 'smoke test message one');
+
+    sStudent.emit('typing', { room, isTyping: true });
+    await wait(400);
+    rec('socket: typing indicator is delivered [write]', heard.typing.length === 1 && heard.typing[0].isTyping === true);
+
+    sAlumni.emit('mark_messages_read', { room });
+    await wait(600);
+    rec('socket: read receipt reaches the sender [write]', heard.read.length === 1 && heard.read[0].room === room);
+
+    sStudent.emit('delete_message', { room, messageId: heard.sent[0]._id });
+    await wait(600);
+    rec('socket: delete_message is broadcast [write]', heard.deleted.length === 1 && heard.deleted[0].messageId === heard.sent[0]._id);
+
+    sStudent.emit('send_message', { room: `${me.admin._id}_${me.alumni._id}`, content: 'not my room' });
+    await wait(500);
+    rec('socket: sending to a room the user is not in is refused [write]', heard.errors.includes('Not authorized to access this room'));
+
+    const history = await call('GET', `/api/chat/rooms/${room}`, tok.student, undefined, 'chat room messages after sending [write]');
+    rec('chat history: the sent messages are stored [write]', (history.data?.messages || []).some((m) => m.content === 'smoke test message two'));
+    await call('DELETE', `/api/chat/messages/${heard.sent[1]._id}`, tok.alumni, undefined, 'chat delete message (not the sender -> 403) [write]');
+    await call('DELETE', `/api/chat/messages/${heard.sent[1]._id}`, tok.student, undefined, 'chat delete message (sender, REST) [write]');
+    await call('DELETE', '/api/chat/messages/not-an-id', tok.student, undefined, 'chat delete message (bad id) [write]');
+    await call('DELETE', '/api/chat/messages/000000000000000000000000', tok.student, undefined, 'chat delete message (unknown id) [write]');
+    sStudent.close(); sAlumni.close();
+  }
+
   // failed-login lockout (writes one fraud log; an unknown address is used so no real account is affected)
   {
     const who = `lockout-${Date.now()}@example.com`;

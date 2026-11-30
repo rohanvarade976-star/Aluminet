@@ -1,8 +1,7 @@
 const jwt = require('jsonwebtoken');
-const Message = require('../models/Message');
 const User = require('../modules/users/users.model');
 const StudyGroup = require('../modules/study-groups/studyGroups.model');
-const { canAccessRoom } = require('../utils/roomAccess');
+const { registerChatHandlers } = require('../modules/chat/chat.socket');
 
 const FLAG_RECHECK_MS = 60 * 1000; // how long a socket may trust its cached isFlagged value
 
@@ -60,80 +59,8 @@ const initSocket = (io) => {
     const denyRestricted = () =>
       socket.emit('error', { message: 'Your account is restricted. Contact an admin.' });
 
-    // Join a chat room
-    socket.on('join_room', async (room) => {
-      if (!(await canAccessRoom(socket.user, room))) return denyRoom(room);
-      socket.join(room);
-      socket.to(room).emit('user_joined', { user: socket.user, room });
-    });
-
-    // Leave a room
-    socket.on('leave_room', (room) => {
-      socket.leave(room);
-      socket.to(room).emit('user_left', { user: socket.user, room });
-    });
-
-    // Join a study group room explicitly
-    socket.on('join_group', async (groupId) => {
-      const room = `group:${groupId}`;
-      if (!(await canAccessRoom(socket.user, room))) return denyRoom(room);
-      socket.join(room);
-    });
-
-    // Send chat message
-    socket.on('send_message', async ({ room, content, type = 'text', fileUrl } = {}) => {
-      if (await isRestricted()) return denyRestricted();
-      if (!(await canAccessRoom(socket.user, room))) return denyRoom(room);
-      try {
-        const message = await Message.create({
-          room, sender: socket.user._id, content, type, fileUrl
-        });
-        const populated = await message.populate('sender', 'name avatar role');
-        io.to(room).emit('new_message', populated);
-      } catch (err) {
-        socket.emit('error', { message: 'Failed to send message' });
-      }
-    });
-
-    // Delete a message via socket
-    socket.on('delete_message', async ({ room, messageId } = {}) => {
-      if (await isRestricted()) return denyRestricted();
-      if (!(await canAccessRoom(socket.user, room))) return denyRoom(room);
-      try {
-        const msg = await Message.findById(messageId);
-        if (!msg || msg.room !== room) return;
-        if (!msg.sender.equals(socket.user._id) && socket.user.role !== 'admin') return;
-        msg.isDeleted = true;
-        msg.content = '🚫 This message was deleted';
-        await msg.save();
-        io.to(room).emit('message_deleted', { messageId, content: msg.content });
-      } catch (err) {
-        console.error('Socket delete error:', err.message);
-      }
-    });
-
-    // Mark messages as read
-    socket.on('mark_messages_read', async ({ room } = {}) => {
-      if (!(await canAccessRoom(socket.user, room))) return denyRoom(room);
-      try {
-        const result = await Message.updateMany(
-          { room, sender: { $ne: socket.user._id }, readBy: { $ne: socket.user._id } },
-          { $addToSet: { readBy: socket.user._id } }
-        );
-        if (result.modifiedCount > 0) {
-          socket.to(room).emit('messages_read', { room, readerId: socket.user._id });
-        }
-      } catch (err) {
-        console.error('Socket mark_read error:', err.message);
-      }
-    });
-
-    // Typing indicator
-    socket.on('typing', async ({ room, isTyping } = {}) => {
-      if (await isRestricted()) return; // silent: no error event for typing (it fires on every keystroke)
-      if (!(await canAccessRoom(socket.user, room))) return;
-      socket.to(room).emit('user_typing', { user: socket.user, isTyping });
-    });
+    // Chat events live in modules/chat. Registered here, synchronously, before the first await below.
+    registerChatHandlers(io, socket, { isRestricted, denyRoom, denyRestricted });
 
     // Disconnect. A reconnecting client's new socket can connect before the old one is reported
     // gone, so only mark the user offline if this socket is still the one on record.
