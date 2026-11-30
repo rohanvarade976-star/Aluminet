@@ -1,5 +1,5 @@
 const User = require('../models/User');
-const JobPosting = require('../models/JobPosting');
+const JobPosting = require('../modules/jobs/jobs.model');
 const Event = require('../models/Event');
 const ForumPost = require('../models/ForumPost');
 const { PUBLIC_USER_SELECT } = require('../utils/userFields');

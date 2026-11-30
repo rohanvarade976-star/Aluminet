@@ -20,7 +20,7 @@ if (process.env.NODE_ENV === 'production' && !process.argv.includes('--force')) 
 const User = require('../src/models/User');
 const VerificationRequest = require('../src/models/VerificationRequest');
 const MentorSession = require('../src/models/MentorSession');
-const JobPosting = require('../src/models/JobPosting');
+const JobPosting = require('../src/modules/jobs/jobs.model');
 const Event = require('../src/models/Event');
 const ForumPost = require('../src/models/ForumPost');
 const Message = require('../src/models/Message');

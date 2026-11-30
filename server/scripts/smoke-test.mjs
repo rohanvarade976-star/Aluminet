@@ -1,0 +1,217 @@
+// Reusable API smoke test.
+//   node scripts/smoke-test.mjs <baseUrl> [--out file] [--write]
+//
+// Logs in with the seeded demo accounts (run `npm run demo:reset` from the repo root first) and
+// calls at least one endpoint from every route group as student / alumni / admin, plus a socket
+// connect. It prints "label -> status" lines that are stable across runs, so two runs (before and
+// after a refactor) can be compared with diff. Without --write it only reads, apart from saving
+// Priya's bio unchanged. --write adds a job create / apply / save / delete round trip.
+// Exit code 1 means a network error or a socket timeout.
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+
+const args = process.argv.slice(2);
+const BASE = args.find((a) => /^https?:\/\//.test(a)) || 'http://localhost:5000';
+const outIdx = args.indexOf('--out');
+const OUT = outIdx >= 0 ? args[outIdx + 1] : undefined;
+const WRITE = args.includes('--write');
+// socket.io-client is only installed in client/, so borrow it from there
+const req = createRequire(new URL('../../client/package.json', import.meta.url));
+const { io } = req('socket.io-client');
+
+const lines = [];
+const rec = (label, status) => { lines.push(`${label} -> ${status}`); };
+
+async function call(method, path, token, body, label) {
+  const headers = {};
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (token) headers.Authorization = `Bearer ${token}`;
+  let res; let data = null;
+  try {
+    res = await fetch(BASE + path, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined });
+    const text = await res.text();
+    try { data = JSON.parse(text); } catch { data = text; }
+  } catch (e) { rec(label || `${method} ${path}`, `NETWORK ERROR ${e.message}`); return { status: 0, data: null }; }
+  rec(label || `${method} ${path}`, res.status);
+  return { status: res.status, data };
+}
+
+const PW = 'demo123';
+const accounts = {
+  student: '202201049026@mitaoe.ac.in',
+  alumni: '201501049001@mitaoe.ac.in',
+  admin: 'aluminet.admin@mitaoe.ac.in',
+};
+
+// ── health + auth ──
+await call('GET', '/api/health', null, undefined, 'health');
+const tok = {}; const me = {}; const refresh = {};
+for (const [role, email] of Object.entries(accounts)) {
+  const r = await call('POST', '/api/auth/login', null, { email, password: PW }, `auth login (${role})`);
+  tok[role] = r.data?.accessToken; refresh[role] = r.data?.refreshToken; me[role] = r.data?.user;
+}
+await call('POST', '/api/auth/login', null, { email: accounts.student, password: 'wrong-password' }, 'auth login wrong password');
+await call('GET', '/api/auth/me', tok.student, undefined, 'auth me (student)');
+await call('GET', '/api/auth/me', null, undefined, 'auth me (no token)');
+await call('POST', '/api/auth/refresh', null, { refreshToken: refresh.student }, 'auth refresh');
+await call('POST', '/api/auth/refresh', null, {}, 'auth refresh (missing token)');
+await call('POST', '/api/auth/forgot-password', null, { email: accounts.student }, 'auth forgot-password (demo user)');
+await call('POST', '/api/auth/register', null, { email: 'x@y.z' }, 'auth register (invalid body)');
+await call('POST', '/api/auth/reset-password/badtoken', null, { password: 'abcdef' }, 'auth reset-password (bad token)');
+
+// after the refresh call the student's stored refresh token rotated: log in again for a clean token
+{ const r = await call('POST', '/api/auth/login', null, { email: accounts.student, password: PW }, 'auth login (student, again)'); tok.student = r.data.accessToken; }
+
+// ── users ──
+await call('GET', '/api/users/me/summary', tok.student, undefined, 'users me/summary (student)');
+await call('GET', '/api/users/me/summary', tok.alumni, undefined, 'users me/summary (alumni -> 403)');
+await call('GET', `/api/users/${me.alumni._id}`, tok.student, undefined, 'users profile (student views alumni)');
+await call('GET', '/api/users/search?q=Rahul', tok.student, undefined, 'users search');
+await call('PUT', '/api/users/profile', tok.student, { bio: me.student.bio }, 'users update profile (same bio)');
+await call('PUT', '/api/users/profile', tok.student, { email: 'a@b.c' }, 'users update profile (demo email change -> 403)');
+await call('DELETE', '/api/users/avatar', null, undefined, 'users remove avatar (no token)');
+await call('POST', '/api/users/avatar', tok.student, undefined, 'users upload avatar (no file -> 400)');
+
+// ── mentors ──
+await call('GET', '/api/mentors', tok.student, undefined, 'mentors list');
+await call('GET', '/api/mentors/matches', tok.student, undefined, 'mentors matches (student)');
+await call('GET', '/api/mentors/matches', tok.alumni, undefined, 'mentors matches (alumni -> 403)');
+const sess = await call('GET', '/api/mentors/sessions', tok.student, undefined, 'mentors sessions (student)');
+await call('GET', '/api/mentors/sessions', tok.alumni, undefined, 'mentors sessions (alumni)');
+await call('PUT', '/api/mentors/sessions/000000000000000000000000', tok.student, { notes: 'x' }, 'mentors update session (unknown id)');
+
+// ── jobs ──
+const jobs = await call('GET', '/api/jobs', tok.student, undefined, 'jobs list');
+const jobId = jobs.data?.jobs?.[0]?._id;
+await call('GET', `/api/jobs/${jobId}`, tok.student, undefined, 'jobs detail (student)');
+await call('GET', `/api/jobs/${jobId}`, tok.admin, undefined, 'jobs detail (admin)');
+await call('GET', '/api/jobs/not-an-id', tok.student, undefined, 'jobs detail (bad id)');
+await call('POST', '/api/jobs', tok.student, { title: 'x' }, 'jobs create (student -> 403)');
+
+// ── events ──
+const events = await call('GET', '/api/events', tok.student, undefined, 'events list');
+await call('GET', '/api/events?upcoming=true', tok.student, undefined, 'events upcoming');
+await call('GET', `/api/events/${events.data?.events?.[0]?._id}`, tok.student, undefined, 'events detail');
+await call('POST', '/api/events', tok.student, { title: 'x' }, 'events create (student -> 403)');
+
+// ── forum ──
+const posts = await call('GET', '/api/forum', tok.student, undefined, 'forum list');
+await call('GET', `/api/forum/${posts.data?.posts?.[0]?._id}`, tok.student, undefined, 'forum thread');
+await call('POST', '/api/forum', tok.student, {}, 'forum create (invalid)');
+
+// ── chat ──
+await call('GET', '/api/chat/rooms', tok.student, undefined, 'chat rooms');
+const room = [me.student._id, me.alumni._id].sort().join('_');
+await call('GET', `/api/chat/rooms/${room}`, tok.student, undefined, 'chat room messages (own room)');
+await call('GET', `/api/chat/rooms/${room}`, tok.admin, undefined, 'chat room messages (admin, not a member)');
+
+// ── study groups ──
+const groups = await call('GET', '/api/study-groups', tok.student, undefined, 'study-groups list');
+await call('GET', '/api/study-groups/mine', tok.student, undefined, 'study-groups mine');
+await call('GET', `/api/study-groups/${groups.data?.groups?.[0]?._id}`, tok.student, undefined, 'study-groups detail');
+
+// ── notifications / achievements ──
+await call('GET', '/api/notifications', tok.student, undefined, 'notifications list');
+await call('GET', '/api/achievements/leaderboard', tok.student, undefined, 'achievements leaderboard');
+await call('GET', `/api/achievements/${me.student._id}`, tok.student, undefined, 'achievements of user');
+
+// ── verification ──
+await call('GET', '/api/verification/me', tok.student, undefined, 'verification me (student)');
+const verifs = await call('GET', '/api/verification/all?status=pending', tok.admin, undefined, 'verification all pending (admin)');
+await call('GET', '/api/verification/all?status=pending', tok.student, undefined, 'verification all (student -> 403)');
+await call('GET', `/api/verification/${verifs.data?.verifs?.[0]?._id}/file/collegeId`, tok.admin, undefined, 'verification file (empty -> 404)');
+
+// ── admin ──
+await call('GET', '/api/admin/stats', tok.admin, undefined, 'admin stats');
+await call('GET', '/api/admin/users?limit=5', tok.admin, undefined, 'admin users');
+await call('GET', '/api/admin/fraud', tok.admin, undefined, 'admin fraud logs');
+await call('GET', '/api/admin/stats', tok.student, undefined, 'admin stats (student -> 403)');
+await call('GET', '/api/admin/stats', null, undefined, 'admin stats (no token -> 401)');
+await call('PUT', `/api/admin/users/${me.alumni._id}`, tok.admin, { isActive: false }, 'admin deactivate demo user (-> 403)');
+
+// ── jobs: validation (these do not write anything) ──
+await call('POST', '/api/jobs', tok.alumni, { company: 'Acme', description: 'x' }, 'jobs create (alumni, missing title -> 400)');
+await call('POST', '/api/jobs', tok.alumni, { title: 'T', company: 'Acme', description: 'x', type: 'not-a-type' }, 'jobs create (alumni, bad type -> 400)');
+await call('POST', '/api/jobs/not-an-id/apply', tok.student, undefined, 'jobs apply (bad id)');
+await call('POST', '/api/jobs/not-an-id/save', tok.student, undefined, 'jobs save (bad id)');
+await call('DELETE', '/api/jobs/not-an-id', tok.alumni, undefined, 'jobs delete (bad id)');
+await call('POST', '/api/jobs/000000000000000000000000/apply', tok.student, undefined, 'jobs apply (unknown id)');
+await call('DELETE', '/api/jobs/000000000000000000000000', tok.alumni, undefined, 'jobs delete (unknown id)');
+
+// ── jobs: write round trip (only with --write) ──
+if (WRITE) {
+  const made = await call('POST', '/api/jobs', tok.alumni, {
+    title: 'Smoke Test Role', company: 'Smoke Co', description: 'Created by scripts/smoke-test.mjs', type: 'internship',
+    experienceLevel: 'fresher', requirements: ['a', 'b'], skills: ['Python'], location: 'Remote',
+  }, 'jobs create (alumni) [write]');
+  const id = made.data?.job?._id;
+  await call('POST', `/api/jobs/${id}/apply`, tok.student, undefined, 'jobs apply (student) [write]');
+  const asStudent = await call('GET', `/api/jobs/${id}`, tok.student, undefined, 'jobs detail after apply (student) [write]');
+  rec('jobs detail: student sees count and applied, no applicant list [write]',
+    asStudent.data?.job?.applicantCount === 1 && asStudent.data?.job?.applied === true && !('applicants' in asStudent.data.job));
+  const asPoster = await call('GET', `/api/jobs/${id}`, tok.alumni, undefined, 'jobs detail (poster) [write]');
+  rec('jobs detail: poster sees the applicant list [write]', asPoster.data?.job?.applicants?.length === 1);
+  await call('POST', `/api/jobs/${id}/apply`, tok.student, undefined, 'jobs withdraw (student) [write]');
+  await call('POST', `/api/jobs/${id}/save`, tok.student, undefined, 'jobs save (student) [write]');
+  await call('DELETE', `/api/jobs/${id}`, tok.student, undefined, 'jobs delete (student -> 403) [write]');
+  await call('DELETE', `/api/jobs/${id}`, tok.alumni, undefined, 'jobs delete (poster) [write]');
+  await call('GET', `/api/jobs/${id}`, tok.student, undefined, 'jobs detail after delete (-> 404) [write]');
+}
+
+// ── search ──
+await call('GET', '/api/search?q=python', tok.student, undefined, 'search python');
+await call('GET', '/api/search?q=a', tok.student, undefined, 'search 1 char (-> 400)');
+await call('GET', '/api/search?q=python', null, undefined, 'search (no token)');
+
+// ── AI (GET only: no LLM calls) ──
+await call('GET', '/api/ai/resume', tok.student, undefined, 'ai resume (GET)');
+
+// ── misc ──
+await call('GET', '/api/does-not-exist', tok.student, undefined, 'unknown api route');
+await call('POST', '/api/auth/login', null, undefined, 'auth login (empty body)');
+{
+  // malformed JSON body goes through the global error handler
+  const res = await fetch(BASE + '/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{bad json' });
+  rec('malformed JSON body', res.status);
+}
+{
+  const res = await fetch(BASE + '/uploads/avatars/does-not-exist.png');
+  rec('static avatar (missing file)', res.status);
+  const priv = await fetch(BASE + '/uploads/private/anything.pdf');
+  rec('private uploads are not served', priv.status);
+}
+
+// ── socket ──
+await new Promise((resolve) => {
+  const sock = io(BASE, { auth: { token: tok.student }, transports: ['websocket'], reconnection: false });
+  const done = (label) => { rec('socket connect (student)', label); sock.close(); resolve(); };
+  const t = setTimeout(() => done('TIMEOUT'), 6000);
+  sock.on('connect', () => { clearTimeout(t); done('connected'); });
+  sock.on('connect_error', (e) => { clearTimeout(t); done(`connect_error: ${e.message}`); });
+});
+await new Promise((resolve) => {
+  const sock = io(BASE, { auth: { token: 'not.a.token' }, transports: ['websocket'], reconnection: false });
+  const t = setTimeout(() => { rec('socket connect (bad token)', 'TIMEOUT'); sock.close(); resolve(); }, 6000);
+  sock.on('connect', () => { clearTimeout(t); rec('socket connect (bad token)', 'connected'); sock.close(); resolve(); });
+  sock.on('connect_error', (e) => { clearTimeout(t); rec('socket connect (bad token)', `connect_error: ${e.message}`); sock.close(); resolve(); });
+});
+await new Promise((resolve) => {
+  // message round trip in the user's own personal room, then no DB leftovers are needed to check:
+  // only join_room + the server's access check (no write)
+  const sock = io(BASE, { auth: { token: tok.student }, transports: ['websocket'], reconnection: false });
+  const t = setTimeout(() => { rec('socket join own room / foreign room denied', 'TIMEOUT'); sock.close(); resolve(); }, 6000);
+  let denied = null;
+  sock.on('error', (e) => { denied = e.message; });
+  sock.on('connect', () => {
+    sock.emit('join_room', room);
+    sock.emit('join_room', `${me.admin._id}_${me.alumni._id}`); // not a member -> denied
+    setTimeout(() => { clearTimeout(t); rec('socket join own room / foreign room denied', `error event: ${denied}`); sock.close(); resolve(); }, 800);
+  });
+});
+
+const body = lines.join('\n') + '\n';
+if (OUT) fs.writeFileSync(OUT, body);
+console.log(body);
+const bad = lines.filter((l) => /NETWORK ERROR|TIMEOUT/.test(l));
+console.log(`${lines.length} checks${bad.length ? `, ${bad.length} problems` : ''}`);
+process.exit(bad.length ? 1 : 0);

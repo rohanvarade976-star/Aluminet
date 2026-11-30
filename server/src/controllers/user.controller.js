@@ -1,6 +1,6 @@
 const User = require('../models/User');
 const MentorSession = require('../models/MentorSession');
-const JobPosting = require('../models/JobPosting');
+const JobPosting = require('../modules/jobs/jobs.model');
 const { findMatchesForStudent } = require('../services/matchingEngine');
 const { saveAvatar, deleteAvatar, detectImageType } = require('../services/storage');
 const { awardAchievement } = require('./achievements.controller');
