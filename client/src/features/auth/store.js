@@ -46,7 +46,7 @@ const useAuthStore = create((set) => ({
   },
 
   logout: async () => {
-    try { await authApi.logout(); } catch {}
+    try { await authApi.logout(); } catch { /* log out locally even if the server cannot be reached */ }
     localStorage.removeItem('accessToken');
     localStorage.removeItem('refreshToken');
     set({ user: null, accessToken: null, loading: false });

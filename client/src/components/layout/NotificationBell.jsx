@@ -31,7 +31,7 @@ export default function NotificationBell() {
       const r = await notificationApi.getAll({ limit: 5 });
       setNotifications(r.data.notifications || []);
       setUnread(r.data.unreadCount || 0);
-    } catch (e) {}
+    } catch (e) { /* a failed refresh is not worth a message: the bell just keeps its old state */ }
     setLoading(false);
   };
 
@@ -71,7 +71,7 @@ export default function NotificationBell() {
       await notificationApi.markAllRead();
       setUnread(0);
       setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
-    } catch (e) {}
+    } catch (e) { /* a failed refresh is not worth a message: the bell just keeps its old state */ }
   };
 
   const handleNotificationClick = async (notif) => {

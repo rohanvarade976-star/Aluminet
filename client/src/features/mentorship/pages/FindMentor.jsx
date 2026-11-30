@@ -131,7 +131,7 @@ export default function FindMentor() {
           {filtered.length === 0 && (
             <div className="col-span-full text-center py-12 text-slate-400">
               <Search className="w-10 h-10 mx-auto mb-3 text-slate-300" />
-              <p>No alumni found for "{search}"</p>
+              <p>No alumni found for &quot;{search}&quot;</p>
             </div>
           )}
         </div>

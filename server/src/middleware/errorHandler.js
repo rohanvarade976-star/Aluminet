@@ -18,7 +18,7 @@ function errorHandler(err, req, res, next) {
 
   // Server faults get the full stack in the log; expected 4xx errors only a one-line note, and only in development
   if (serverError) console.error(err.stack || err);
-  else if (!isProduction()) console.warn(`${status} ${err.message}`);
+  else if (!isProduction() && process.env.NODE_ENV !== 'test') console.warn(`${status} ${err.message}`);
 
   // An ApiError's message is written for the client, so it is shown even for a 5xx
   const message = serverError && isProduction() && err.name !== 'ApiError'

@@ -116,7 +116,7 @@ export default function StudentDashboard() {
 
       {failed && (
         <div className="rounded-xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 text-amber-800 dark:text-amber-200 text-xs px-4 py-3">
-          Couldn't load your summary. Refresh the page to try again.
+          Couldn&apos;t load your summary. Refresh the page to try again.
         </div>
       )}
 

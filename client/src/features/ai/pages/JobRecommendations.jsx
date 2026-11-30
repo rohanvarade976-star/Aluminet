@@ -14,7 +14,7 @@ export default function JobRecommendations() {
   const fetchJobs = async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true); else setLoading(true);
     try { const { data } = await aiApi.getJobRecs(); setJobs(data.jobs || []); }
-    catch {}
+    catch { /* the page shows its empty state */ }
     finally { setLoading(false); setRefreshing(false); }
   };
   useEffect(() => { fetchJobs(); }, []);

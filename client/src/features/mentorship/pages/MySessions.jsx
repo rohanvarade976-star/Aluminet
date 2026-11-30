@@ -153,7 +153,7 @@ export default function MySessions() {
                         {[1,2,3,4,5].map(n => (
                           <Star key={n} className={`w-4 h-4 ${n <= session.rating ? 'text-amber-400 fill-amber-400' : 'text-slate-200 dark:text-slate-700'}`} />
                         ))}
-                        {session.feedback && <span className="text-xs text-slate-400 ml-1 italic">"{session.feedback}"</span>}
+                        {session.feedback && <span className="text-xs text-slate-400 ml-1 italic">&quot;{session.feedback}&quot;</span>}
                       </div>
                     )}
                   </div>

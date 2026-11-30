@@ -41,7 +41,7 @@ class ErrorBoundary extends Component {
                 Go to Dashboard
               </button>
             </div>
-            {process.env.NODE_ENV === 'development' && this.state.error && (
+            {import.meta.env.MODE === 'development' && this.state.error && (
               <details className="mt-6 text-left">
                 <summary className="text-xs text-slate-400 cursor-pointer hover:text-slate-600 dark:hover:text-slate-200">
                   Error details (dev only)

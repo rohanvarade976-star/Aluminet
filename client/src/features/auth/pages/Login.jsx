@@ -159,7 +159,7 @@ export default function Login() {
             </form>
 
             <p className="text-center text-sm text-slate-600 dark:text-slate-300 mt-6">
-              Don't have an account?{' '}
+              Don&apos;t have an account?{' '}
               <Link to="/register" className="text-fuchsia-600 dark:text-fuchsia-400 font-bold hover:text-fuchsia-700 dark:hover:text-fuchsia-300 transition-colors">
                 Create account
               </Link>

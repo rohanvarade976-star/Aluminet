@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm # caches ~/.npm for all three lockfiles
+          cache-dependency-path: |
+            package-lock.json
+            server/package-lock.json
+            client/package-lock.json
+
+      # The server tests start an in-memory MongoDB; keep its downloaded binary between runs
+      - name: Cache MongoDB binary for the tests
+        uses: actions/cache@v4
+        with:
+          path: server/node_modules/.cache/mongodb-memory-server
+          key: mongodb-memory-server-${{ runner.os }}-${{ hashFiles('server/package-lock.json') }}
+
+      - name: Install (root)
+        run: npm ci
+
+      - name: Install (server)
+        run: npm ci
+        working-directory: server
+
+      - name: Install (client)
+        run: npm ci
+        working-directory: client
+
+      - name: Server tests
+        run: npm test
+        working-directory: server
+
+      - name: Client lint
+        run: npm run lint
+        working-directory: client
+
+      - name: Client build
+        run: npm run build
+        working-directory: client

@@ -119,6 +119,18 @@ npm run dev
 
 On Windows, `scripts\start.bat` opens both in separate terminal windows.
 
+## Tests
+
+GitHub Actions (`.github/workflows/ci.yml`) runs the server tests, the client lint and the client build on every push and pull request to `main`. To run the same checks locally:
+
+```bash
+cd server && npm test     # 8 suites, ~85 tests, ~6 seconds
+cd client && npm run lint # ESLint (errors fail; warnings are advice)
+cd client && npm run build
+```
+
+The server tests need no setup: they use `src/app.js` directly, an in-memory MongoDB (downloaded once on the first run, which needs an internet connection), fake environment values, and mocks for Groq and email. They never touch your real database or send anything. For a check against a running server, see `server/scripts/smoke-test.mjs`.
+
 ## Environment variables reference
 
 | Variable | Description | Example |
