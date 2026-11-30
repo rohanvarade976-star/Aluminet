@@ -3,18 +3,32 @@ import { adminApi } from '../../api/services';
 import StatCard from '../../components/common/StatCard';
 import PageHeader from '../../components/common/PageHeader';
 import Spinner from '../../components/common/Spinner';
-import { Users, GraduationCap, Calendar, BookOpen, ShieldAlert, UserCheck, Shield, CheckCircle, LayoutDashboard } from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
+import { Users, GraduationCap, Calendar, BookOpen, ShieldAlert, UserCheck, Shield, CheckCircle, LayoutDashboard, FileCheck, Activity, PieChart as PieIcon, Sparkles } from 'lucide-react';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, LineChart, Line, PieChart, Pie, Cell } from 'recharts';
+import { format } from 'date-fns';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import useThemeStore from '../../store/themeStore';
 import AvatarImage from '../../components/common/AvatarImage';
+
+const ACTIVITY_TABS = [
+  { key: 'newUsers', label: 'New users', color: '#7c3aed' },
+  { key: 'sessions', label: 'Sessions', color: '#2563eb' },
+  { key: 'messages', label: 'Messages', color: '#059669' },
+];
+const STATUS_META = [
+  { key: 'pending', label: 'Pending', color: '#f59e0b' },
+  { key: 'confirmed', label: 'Confirmed', color: '#3b82f6' },
+  { key: 'completed', label: 'Completed', color: '#10b981' },
+  { key: 'cancelled', label: 'Cancelled', color: '#94a3b8' },
+];
 
 export default function AdminDashboard() {
   const [data, setData] = useState(null);
   const [users, setUsers] = useState([]);
   const [fraudLogs, setFraudLogs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [activityTab, setActivityTab] = useState('newUsers');
   const { theme } = useThemeStore();
   const isDark = theme === 'dark';
 
@@ -33,6 +47,15 @@ export default function AdminDashboard() {
     name: monthLabels[m._id.month - 1],
     signups: m.count
   }));
+
+  // Real aggregates from /admin/stats
+  const activity = (data?.last30Days || []).map(d => ({ ...d, label: format(new Date(`${d.date}T00:00:00`), 'd MMM') }));
+  const activeTab = ACTIVITY_TABS.find(t => t.key === activityTab);
+  const activityTotal = activity.reduce((sum, d) => sum + (d[activityTab] || 0), 0);
+  const statusData = STATUS_META.map(m => ({ ...m, value: data?.sessionStatus?.[m.key] || 0 }));
+  const statusTotal = statusData.reduce((sum, d) => sum + d.value, 0);
+  const topSkills = data?.topMentoringSkills || [];
+  const axisTick = { fontSize: 12, fill: isDark ? '#94a3b8' : '#64748b' };
 
   const tooltipStyle = isDark
     ? { background: '#1e293b', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', fontSize: 13, color: '#f8fafc' }
@@ -67,13 +90,91 @@ export default function AdminDashboard() {
         }
       />
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-4 mb-8">
+      <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-4 mb-8">
         <StatCard icon={Users} label="Total Users" value={data?.stats?.totalUsers || 0} color="primary" />
         <StatCard icon={UserCheck} label="Students" value={data?.stats?.students || 0} color="blue" />
         <StatCard icon={GraduationCap} label="Alumni" value={data?.stats?.alumni || 0} color="purple" />
         <StatCard icon={Calendar} label="Events" value={data?.stats?.events || 0} color="green" />
         <StatCard icon={BookOpen} label="Sessions" value={data?.stats?.sessions || 0} color="amber" />
         <StatCard icon={ShieldAlert} label="Fraud Alerts" value={data?.stats?.pendingFraud || 0} color="red" />
+        <Link to="/admin/verify" className="block">
+          <StatCard icon={FileCheck} label="Pending verifications" value={data?.stats?.pendingVerifications || 0} color="indigo" />
+        </Link>
+      </div>
+
+      <div className="grid lg:grid-cols-3 gap-6 mb-6">
+        <div className="lg:col-span-2 card-glass p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-1">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Activity className="w-5 h-5 text-violet-500" /> Activity, last 30 days
+            </h2>
+            <div className="flex items-center gap-1 bg-slate-100 dark:bg-white/5 p-0.5 rounded-lg text-xs font-semibold">
+              {ACTIVITY_TABS.map(t => (
+                <button key={t.key} type="button" onClick={() => setActivityTab(t.key)}
+                  className={`px-3 py-1.5 rounded-md transition-all ${
+                    activityTab === t.key ? 'bg-violet-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'}`}>
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">{activityTotal} {activeTab.label.toLowerCase()} in total</p>
+          {activity.length > 0 ? (
+            <div className="w-full h-[240px] min-h-[200px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={activity} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={isDark ? 'rgba(255,255,255,0.08)' : '#f1f5f9'} />
+                  <XAxis dataKey="label" interval={4} tick={axisTick} axisLine={false} tickLine={false} />
+                  <YAxis tick={axisTick} axisLine={false} tickLine={false} allowDecimals={false} />
+                  <Tooltip contentStyle={tooltipStyle} />
+                  <Line type="monotone" dataKey={activityTab} name={activeTab.label} stroke={activeTab.color} strokeWidth={2.5} dot={false} activeDot={{ r: 4 }} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          ) : (
+            <div className="h-[200px] flex items-center justify-center">
+              <p className="text-slate-500 dark:text-slate-400 text-sm">No activity data yet</p>
+            </div>
+          )}
+        </div>
+
+        <div className="card-glass p-6">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-4">
+            <PieIcon className="w-5 h-5 text-blue-500" /> Session status
+          </h2>
+          {statusTotal > 0 ? (
+            <>
+              <div className="relative w-full h-[170px]">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie data={statusData} dataKey="value" nameKey="label" innerRadius={55} outerRadius={78} paddingAngle={2} stroke="none">
+                      {statusData.map(d => <Cell key={d.key} fill={d.color} />)}
+                    </Pie>
+                    <Tooltip contentStyle={tooltipStyle} />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                  <span className="text-2xl font-extrabold text-slate-900 dark:text-white leading-tight">{statusTotal}</span>
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-semibold">Sessions</span>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-2 mt-4">
+                {statusData.map(d => (
+                  <div key={d.key} className="flex items-center justify-between text-xs">
+                    <span className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+                      <span className="w-2 h-2 rounded-full" style={{ backgroundColor: d.color }} />{d.label}
+                    </span>
+                    <span className="font-bold text-slate-900 dark:text-white">{d.value}</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : (
+            <div className="h-[200px] flex items-center justify-center">
+              <p className="text-slate-500 dark:text-slate-400 text-sm">No sessions yet</p>
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="grid lg:grid-cols-3 gap-6 mb-6">
@@ -128,6 +229,36 @@ export default function AdminDashboard() {
             ))}
           </div>
         </div>
+      </div>
+
+      <div className="card-glass p-6 mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <Sparkles className="w-5 h-5 text-violet-500" /> Top mentoring skills
+          </h2>
+          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+            Share of the {data?.mentoringAlumni || 0} alumni currently mentoring
+          </span>
+        </div>
+        {topSkills.length > 0 ? (
+          <div className="space-y-3">
+            {topSkills.map(s => (
+              <div key={s.skill}>
+                <div className="flex items-center justify-between text-sm mb-1">
+                  <span className="font-semibold text-slate-800 dark:text-slate-200">{s.skill}</span>
+                  <span className="text-slate-500 dark:text-slate-400">
+                    <span className="font-bold text-slate-900 dark:text-white">{s.share}%</span> · {s.mentors} mentors · {s.sessions} sessions
+                  </span>
+                </div>
+                <div className="w-full h-2 bg-slate-100 dark:bg-white/10 rounded-full overflow-hidden">
+                  <div className="h-full bg-violet-600 rounded-full" style={{ width: `${Math.min(s.share, 100)}%` }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-slate-500 dark:text-slate-400 text-sm py-6 text-center">No mentoring activity yet</p>
+        )}
       </div>
 
       <div className="card-glass p-6">

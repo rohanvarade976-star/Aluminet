@@ -54,7 +54,7 @@ function MentorCard({ mentor, matchScore, commonSkills, onBook }) {
   );
 }
 
-function BookModal({ mentor, onClose }) {
+export function BookModal({ mentor, onClose }) {
   const [form, setForm] = useState({ title: '', description: '', scheduledAt: '', duration: 60 });
   const [loading, setLoading] = useState(false);
 

@@ -37,16 +37,17 @@ exports.getDashboardStats = async (req, res) => {
       { $sort: { '_id.year': 1, '_id.month': 1 } }
     ]);
 
-    // Last 30 days (UTC days, today included): one entry per day, zero days included
+    // Last 30 days (Asia/Kolkata days, today included): one entry per day, zero days included.
+    // India has no daylight saving, so every day is exactly 24h.
     const DAYS = 30;
-    const start = new Date();
-    start.setUTCHours(0, 0, 0, 0);
-    start.setUTCDate(start.getUTCDate() - (DAYS - 1));
+    const TZ = 'Asia/Kolkata';
+    const dayKey = (d) => d.toLocaleDateString('en-CA', { timeZone: TZ }); // YYYY-MM-DD
+    const start = new Date(new Date(`${dayKey(new Date())}T00:00:00+05:30`).getTime() - (DAYS - 1) * 86400000);
 
     const dailyCounts = async (Model, extraMatch = {}) => {
       const rows = await Model.aggregate([
         { $match: { createdAt: { $gte: start }, ...extraMatch } },
-        { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: 'UTC' } }, count: { $sum: 1 } } },
+        { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: TZ } }, count: { $sum: 1 } } },
       ]);
       return new Map(rows.map((r) => [r._id, r.count]));
     };
@@ -54,7 +55,7 @@ exports.getDashboardStats = async (req, res) => {
       dailyCounts(User), dailyCounts(MentorSession), dailyCounts(Message, { isDeleted: { $ne: true } }),
     ]);
     const last30Days = Array.from({ length: DAYS }, (_, i) => {
-      const date = new Date(start.getTime() + i * 86400000).toISOString().slice(0, 10);
+      const date = dayKey(new Date(start.getTime() + i * 86400000));
       return { date, newUsers: newUsersByDay.get(date) || 0, sessions: sessionsByDay.get(date) || 0, messages: messagesByDay.get(date) || 0 };
     });
 
