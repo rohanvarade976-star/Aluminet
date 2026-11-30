@@ -18,6 +18,10 @@ exports.getProfile = async (req, res) => {
 
 exports.updateProfile = async (req, res) => {
   try {
+    // Demo accounts keep their login details; the other profile fields stay editable
+    if (req.user.isDemo && ['email', 'role', 'password'].some((k) => req.body[k] !== undefined)) {
+      return res.status(403).json({ error: "Demo accounts can't change their email, role or password" });
+    }
     const allowed = ['name', 'bio', 'skills', 'interests', 'department',
       'graduationYear', 'currentCompany', 'currentRole', 'location', 'linkedIn', 'github'];
     const updates = {};

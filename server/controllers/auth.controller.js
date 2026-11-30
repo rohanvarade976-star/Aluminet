@@ -184,6 +184,8 @@ exports.getMe = async (req, res) => {
   res.json({ user: req.user.toSafeObject() });
 };
 
+const DEMO_PASSWORD_ERROR = "Demo accounts can't change their password";
+
 // Forgot password — send reset link
 exports.forgotPassword = async (req, res) => {
   try {
@@ -193,6 +195,7 @@ exports.forgotPassword = async (req, res) => {
     const user = await User.findOne({ email: email.toLowerCase() });
     // Always return success to prevent email enumeration
     if (!user) return res.json({ message: 'If that email exists, a reset link has been sent.', emailSent: true });
+    if (user.isDemo) return res.status(403).json({ error: DEMO_PASSWORD_ERROR });
 
     const rawToken = crypto.randomBytes(32).toString('hex');
     const hashedToken = crypto.createHash('sha256').update(rawToken).digest('hex');
@@ -252,6 +255,7 @@ exports.resetPassword = async (req, res) => {
       emailVerifyExpires: { $gt: Date.now() }
     });
     if (!user) return res.status(400).json({ error: 'Invalid or expired reset link' });
+    if (user.isDemo) return res.status(403).json({ error: DEMO_PASSWORD_ERROR });
 
     user.password = password;
     user.emailVerifyToken = undefined;

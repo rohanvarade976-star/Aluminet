@@ -71,6 +71,14 @@ exports.getAllUsers = async (req, res) => {
 exports.updateUser = async (req, res) => {
   try {
     const { isActive, isFlagged, role } = req.body;
+
+    // Demo accounts can't be deactivated or have their role changed, even by admins
+    const target = await User.findById(req.params.id).select('isDemo role');
+    if (!target) return res.status(404).json({ error: 'User not found' });
+    if (target.isDemo && (isActive === false || (role && role !== target.role))) {
+      return res.status(403).json({ error: "Demo accounts can't be deactivated or have their role changed" });
+    }
+
     const user = await User.findByIdAndUpdate(
       req.params.id,
       {

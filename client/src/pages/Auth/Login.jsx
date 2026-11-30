@@ -11,6 +11,8 @@ const features = [
   { icon: Zap,      label: 'Groq AI Powered',      desc: 'llama-3.3-70b-versatile for instant guidance',        color: 'text-green-300',  bg: 'bg-green-400/10'  },
 ];
 
+const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true';
+
 const demoRoles = [
   { label: '🎓 Student', email: '202201049026@mitaoe.ac.in', gradient: 'from-blue-500 to-indigo-600' },
   { label: '👨‍💼 Alumni',  email: '201501049001@mitaoe.ac.in', gradient: 'from-violet-500 to-purple-600' },
@@ -165,7 +167,7 @@ export default function Login() {
           </div>
 
           {/* Demo access */}
-          <div className="mt-8">
+          {DEMO_MODE && (<div className="mt-8">
             <div className="flex items-center gap-3 mb-4">
               <div className="flex-1 h-px bg-slate-200 dark:bg-white/10" />
               <span className="text-xs font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider">Quick Demo</span>
@@ -183,7 +185,7 @@ export default function Login() {
               ))}
             </div>
             <p className="text-center text-[11px] text-slate-400 mt-2 font-medium">Password: demo123 · Click role then Sign In</p>
-          </div>
+          </div>)}
         </div>
       </div>
     </div>

@@ -85,6 +85,22 @@ node seed.js
 
 Or run `scripts\seed.bat` on Windows.
 
+## Demo data
+
+`npm run demo:reset` (from the repo root) wipes the database and refills it with a connected demo dataset: 2 admins, 25 alumni and 13 students, with sessions, jobs, events, forum threads, chats and study groups. It refuses to run when `NODE_ENV=production` unless you add `--force` (`cd server && node seed.js --force`).
+
+All demo accounts use the password `demo123`. The three main logins are:
+
+| Role | Email |
+|---|---|
+| Student (Priya Sharma) | `202201049026@mitaoe.ac.in` |
+| Alumni (Rahul Mehta) | `201501049001@mitaoe.ac.in` |
+| Admin | `aluminet.admin@mitaoe.ac.in` |
+
+To show the quick-login buttons on the Login page, add `VITE_DEMO_MODE=true` to `client/.env` and restart the Vite dev server (or rebuild).
+
+Demo users are never sent email, and their password, email and role can't be changed (admins can't deactivate them either), so the demo stays usable. Run `npm run demo:reset` to put everything back.
+
 ## 5. Run the application
 
 **Backend**
