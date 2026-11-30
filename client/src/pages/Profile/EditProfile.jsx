@@ -1,10 +1,35 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { userApi } from '../../api/services';
 import useAuthStore from '../../store/authStore';
-import { Camera, Save, X } from 'lucide-react';
+import { Camera, Save, X, Trash2, Check } from 'lucide-react';
 import toast from 'react-hot-toast';
 import AvatarImage from '../../components/common/AvatarImage';
+
+const AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
+const AVATAR_SIZE = 400;
+
+// Centered square crop, scaled to 400x400, as a JPEG blob (a white background replaces any transparency)
+function cropToSquare(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const side = Math.min(img.naturalWidth, img.naturalHeight);
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = AVATAR_SIZE;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, AVATAR_SIZE, AVATAR_SIZE);
+      ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, AVATAR_SIZE, AVATAR_SIZE);
+      URL.revokeObjectURL(url);
+      canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Could not process that image'))), 'image/jpeg', 0.9);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('That file could not be read as an image')); };
+    img.src = url;
+  });
+}
 
 export default function EditProfile() {
   const { user, updateUser } = useAuthStore();
@@ -28,18 +53,56 @@ export default function EditProfile() {
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
+  // A picked photo waits here, cropped and previewed, until the user saves it
+  const [pendingPhoto, setPendingPhoto] = useState(null); // { blob, preview }
+  const [avatarError, setAvatarError] = useState('');
+
+  const clearPending = () => setPendingPhoto(p => { if (p) URL.revokeObjectURL(p.preview); return null; });
+  useEffect(() => () => { if (pendingPhoto) URL.revokeObjectURL(pendingPhoto.preview); }, [pendingPhoto]);
+
   const handleAvatarChange = async (e) => {
     const file = e.target.files?.[0];
+    e.target.value = ''; // so picking the same file again still fires onChange
     if (!file) return;
+    setAvatarError('');
+    if (!AVATAR_TYPES.includes(file.type)) return setAvatarError('Only JPG, PNG and WebP images are allowed.');
+    if (file.size > AVATAR_MAX_BYTES) return setAvatarError('Image must be 2 MB or smaller.');
+    try {
+      const blob = await cropToSquare(file);
+      clearPending();
+      setPendingPhoto({ blob, preview: URL.createObjectURL(blob) });
+    } catch (err) {
+      setAvatarError(err.message);
+    }
+  };
+
+  const savePhoto = async () => {
+    if (!pendingPhoto) return;
     const formData = new FormData();
-    formData.append('avatar', file);
+    formData.append('avatar', pendingPhoto.blob, 'avatar.jpg');
     setAvatarLoading(true);
+    setAvatarError('');
     try {
       const { data } = await userApi.uploadAvatar(formData);
-      updateUser({ avatar: data.avatarUrl });
-      toast.success('Avatar updated!');
-    } catch { toast.error('Upload failed'); }
-    finally { setAvatarLoading(false); }
+      updateUser({ avatar: data.avatarUrl }); // sidebar, header and every other avatar read the store
+      clearPending();
+      toast.success('Profile photo updated!');
+    } catch (err) {
+      setAvatarError(err.response?.data?.error || 'Upload failed. Please try again.');
+    } finally { setAvatarLoading(false); }
+  };
+
+  const removePhoto = async () => {
+    setAvatarLoading(true);
+    setAvatarError('');
+    try {
+      await userApi.removeAvatar();
+      updateUser({ avatar: '' });
+      clearPending();
+      toast.success('Profile photo removed');
+    } catch (err) {
+      setAvatarError(err.response?.data?.error || 'Could not remove the photo.');
+    } finally { setAvatarLoading(false); }
   };
 
   const handleSubmit = async (e) => {
@@ -85,21 +148,45 @@ export default function EditProfile() {
       </div>
 
       {/* Avatar */}
-      <div className="card p-5 mb-5 flex items-center gap-5">
-        <div className="relative">
-          <div className="w-20 h-20 rounded-2xl bg-primary-100 flex items-center justify-center overflow-hidden">
-            <AvatarImage src={user?.avatar} name={user?.name} fallbackClassName="text-primary-700 font-bold text-2xl" />
+      <div className="card p-5 mb-5 flex flex-col sm:flex-row sm:items-center gap-5">
+        <div className="relative flex-shrink-0">
+          <div className="w-24 h-24 rounded-2xl bg-primary-100 dark:bg-slate-800 flex items-center justify-center overflow-hidden">
+            {pendingPhoto
+              ? <img src={pendingPhoto.preview} alt="New profile photo preview" className="w-full h-full object-cover" />
+              : <AvatarImage src={user?.avatar} name={user?.name} fallbackClassName="text-primary-700 dark:text-primary-300 font-bold text-3xl" />}
           </div>
-          <button onClick={() => fileRef.current?.click()}
-            className="absolute -bottom-1 -right-1 w-7 h-7 bg-primary-600 rounded-full flex items-center justify-center text-white shadow-md hover:bg-primary-700 transition-all">
-            <Camera className="w-3.5 h-3.5" />
+          <button type="button" onClick={() => fileRef.current?.click()} disabled={avatarLoading} title="Choose a photo"
+            className="absolute -bottom-1 -right-1 w-8 h-8 bg-primary-600 rounded-full flex items-center justify-center text-white shadow-md hover:bg-primary-700 transition-all disabled:opacity-50">
+            <Camera className="w-4 h-4" />
           </button>
-          <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} />
+          <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleAvatarChange} />
         </div>
-        <div>
-          <p className="font-medium text-gray-800">{user?.name}</p>
-          <p className="text-sm text-gray-500 mt-0.5 capitalize">{user?.role}</p>
-          {avatarLoading && <p className="text-xs text-primary-600 mt-1">Uploading…</p>}
+        <div className="min-w-0">
+          <p className="font-medium text-gray-800 dark:text-slate-100">{user?.name}</p>
+          <p className="text-sm text-gray-500 dark:text-slate-400 mt-0.5 capitalize">{user?.role}</p>
+
+          {pendingPhoto ? (
+            <div className="flex flex-wrap items-center gap-2 mt-3">
+              <button type="button" onClick={savePhoto} disabled={avatarLoading} className="btn-primary text-sm inline-flex items-center gap-1.5">
+                <Check className="w-4 h-4" /> {avatarLoading ? 'Uploading…' : 'Save photo'}
+              </button>
+              <button type="button" onClick={clearPending} disabled={avatarLoading} className="btn-secondary text-sm">Cancel</button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2 mt-3">
+              <button type="button" onClick={() => fileRef.current?.click()} disabled={avatarLoading} className="btn-secondary text-sm inline-flex items-center gap-1.5">
+                <Camera className="w-4 h-4" /> {user?.avatar ? 'Change photo' : 'Upload photo'}
+              </button>
+              {user?.avatar && (
+                <button type="button" onClick={removePhoto} disabled={avatarLoading}
+                  className="text-sm font-semibold text-rose-600 dark:text-rose-400 hover:underline inline-flex items-center gap-1.5 disabled:opacity-50">
+                  <Trash2 className="w-4 h-4" /> Remove photo
+                </button>
+              )}
+            </div>
+          )}
+          <p className="text-xs text-gray-400 dark:text-slate-500 mt-2">JPG, PNG or WebP, up to 2 MB. It is cropped to a square.</p>
+          {avatarError && <p role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400 mt-1.5">{avatarError}</p>}
         </div>
       </div>
 

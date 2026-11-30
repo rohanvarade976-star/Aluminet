@@ -24,13 +24,13 @@ function BookModal({ mentor, onClose }) {
 
   return (
     <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl p-6 w-full max-w-md shadow-xl animate-scale-in">
+      <div className="bg-white dark:bg-slate-900 dark:border dark:border-slate-800 dark:text-slate-100 rounded-2xl p-6 w-full max-w-md shadow-xl animate-scale-in">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Book a Session</h2>
-            <p className="text-sm text-slate-500">with {mentor.name} · {mentor.currentRole}</p>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white">Book a Session</h2>
+            <p className="text-sm text-slate-500 dark:text-slate-400">with {mentor.name} · {mentor.currentRole}</p>
           </div>
-          <button onClick={onClose} className="p-2 hover:bg-slate-100 rounded-xl text-slate-400 hover:text-slate-600 transition-all">
+          <button onClick={onClose} className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-slate-400 hover:text-slate-600 transition-all">
             <X className="w-4 h-4" />
           </button>
         </div>

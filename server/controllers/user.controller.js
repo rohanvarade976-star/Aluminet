@@ -2,6 +2,7 @@ const User = require('../models/User');
 const MentorSession = require('../models/MentorSession');
 const JobPosting = require('../models/JobPosting');
 const { findMatchesForStudent } = require('../services/matchingEngine');
+const { saveAvatar, deleteAvatar, detectImageType } = require('../services/storage');
 const { awardAchievement } = require('./achievements.controller');
 const { PUBLIC_USER_SELECT, FULL_USER_SELECT, OWNER_USER_SELECT } = require('../utils/userFields');
 
@@ -112,17 +113,34 @@ exports.updateProfile = async (req, res) => {
 exports.uploadAvatar = async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ error: 'No image uploaded' });
-    
-    // Construct local public URL
-    const avatarUrl = `${process.env.SERVER_URL || 'http://localhost:5000'}/uploads/avatars/${req.file.filename}`;
-    
-    const user = await User.findByIdAndUpdate(
-      req.user._id,
-      { avatar: avatarUrl },
-      { new: true }
-    ).select(OWNER_USER_SELECT);
+
+    // The Content-Type header is client-supplied, so check what the bytes really are
+    const type = detectImageType(req.file.buffer);
+    if (!type) return res.status(400).json({ error: 'Only JPG, PNG and WebP images are allowed' });
+
+    const avatarUrl = await saveAvatar({ buffer: req.file.buffer, mimetype: type, userId: req.user._id });
+    const previous = req.user.avatar;
+
+    const user = await User.findByIdAndUpdate(req.user._id, { avatar: avatarUrl }, { new: true })
+      .select(OWNER_USER_SELECT);
+
+    // Replacing a photo removes the old file (a no-op for DiceBear and other external URLs)
+    if (previous && previous !== avatarUrl) await deleteAvatar(previous);
 
     res.json({ message: 'Avatar updated successfully', user, avatarUrl });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+// Remove the profile photo; the app then shows the user's initials
+exports.removeAvatar = async (req, res) => {
+  try {
+    const previous = req.user.avatar;
+    const user = await User.findByIdAndUpdate(req.user._id, { avatar: '' }, { new: true })
+      .select(OWNER_USER_SELECT);
+    if (previous) await deleteAvatar(previous);
+    res.json({ message: 'Avatar removed', user, avatarUrl: '' });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

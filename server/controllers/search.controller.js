@@ -27,6 +27,7 @@ exports.search = async (req, res) => {
     const [users, jobs, events, posts] = await Promise.all([
       User.find({
         isActive: true,
+        verificationStatus: { $ne: 'pending' }, // accounts awaiting admin review stay out of search
         $or: [{ name: re }, { skills: re }, { currentCompany: re }, { currentRole: re }, { department: re }],
       }).select(PUBLIC_USER_SELECT).sort({ name: 1 }).limit(limit),
 

@@ -42,10 +42,10 @@ function PostJobModal({ onClose, onCreated }) {
 
   return (
     <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4 overflow-y-auto">
-      <div className="bg-white rounded-2xl p-6 w-full max-w-xl shadow-xl my-4 animate-scale-in">
+      <div className="bg-white dark:bg-slate-900 dark:border dark:border-slate-800 dark:text-slate-100 rounded-2xl p-6 w-full max-w-xl shadow-xl my-4 animate-scale-in">
         <div className="flex items-center justify-between mb-5">
-          <h2 className="text-lg font-bold text-slate-900">Post a Job</h2>
-          <button onClick={onClose} className="p-2 hover:bg-slate-100 rounded-xl text-slate-400 hover:text-slate-600"><X className="w-4 h-4" /></button>
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">Post a Job</h2>
+          <button onClick={onClose} className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-slate-400 hover:text-slate-600"><X className="w-4 h-4" /></button>
         </div>
         <form onSubmit={submit} className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
@@ -191,7 +191,7 @@ export default function JobsBoard() {
                   </button>
                 </div>
 
-                <p className="text-sm text-slate-500 line-clamp-2 mb-3">{job.description}</p>
+                <p className="text-sm text-slate-500 dark:text-slate-400 line-clamp-2 mb-3">{job.description}</p>
 
                 <div className="flex flex-wrap gap-2 mb-3 text-xs text-slate-500">
                   <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{job.location}</span>
