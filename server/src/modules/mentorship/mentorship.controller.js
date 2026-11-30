@@ -16,7 +16,7 @@ exports.bookSession = asyncHandler(async (req, res) => {
 });
 
 exports.getMySessions = asyncHandler(async (req, res) => {
-  res.json(await mentorship.listMySessions(req.user));
+  res.json(await mentorship.listMySessions(req.user, req.query));
 });
 
 exports.updateSession = asyncHandler(async (req, res) => {

@@ -20,4 +20,10 @@ const forumPostSchema = new mongoose.Schema({
   isClosed: { type: Boolean, default: false },
 }, { timestamps: true });
 
+// Indexes (each one serves a real query)
+// forum list: find({}).sort({ isPinned: -1, createdAt: -1 })
+forumPostSchema.index({ isPinned: -1, createdAt: -1 });
+// helpful-member check when someone upvotes: aggregate({ $match: { author } })
+forumPostSchema.index({ author: 1 });
+
 module.exports = mongoose.model('ForumPost', forumPostSchema);

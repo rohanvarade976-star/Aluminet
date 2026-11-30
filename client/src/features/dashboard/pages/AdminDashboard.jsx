@@ -10,6 +10,8 @@ import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import useThemeStore from '../../../store/themeStore';
 import AvatarImage from '../../../components/ui/AvatarImage';
+import LoadMore from '../../../components/ui/LoadMore';
+import usePagedList from '../../../lib/usePagedList';
 
 const ACTIVITY_TABS = [
   { key: 'newUsers', label: 'New users', color: '#7c3aed' },
@@ -25,22 +27,28 @@ const STATUS_META = [
 
 export default function AdminDashboard() {
   const [data, setData] = useState(null);
-  const [users, setUsers] = useState([]);
   const [fraudLogs, setFraudLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activityTab, setActivityTab] = useState('newUsers');
   const { theme } = useThemeStore();
   const isDark = theme === 'dark';
 
+  // Recent users: 8 at a time, with "Load more"
+  const usersList = usePagedList(async (page) => {
+    const { data } = await adminApi.getUsers({ page, limit: 8 });
+    return { items: data.users || [], total: data.total, pages: data.pages };
+  }, []);
+  const users = usersList.items;
+  const setUsers = usersList.setItems;
+
   useEffect(() => {
     Promise.all([
       adminApi.getStats().then(r => setData(r.data)),
-      adminApi.getUsers({ limit: 8 }).then(r => setUsers(r.data.users || [])),
       adminApi.getFraudLogs().then(r => setFraudLogs(r.data.logs || [])),
     ]).finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <Spinner full />;
+  if (loading || !usersList.loaded) return <Spinner full />;
 
   const monthLabels = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const chartData = (data?.monthlySignups || []).map(m => ({
@@ -321,6 +329,7 @@ export default function AdminDashboard() {
             </tbody>
           </table>
         </div>
+        {usersList.hasMore && <LoadMore onClick={usersList.loadMore} loading={usersList.loadingMore} shown={users.length} total={usersList.total} />}
       </div>
     </div>
   );

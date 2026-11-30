@@ -18,4 +18,11 @@ const studyGroupSchema = new mongoose.Schema({
     createdAt: { type: Date, default: Date.now }
   }]
 }, { timestamps: true });
+
+// Indexes (each one serves a real query)
+// study group list: find({ isActive: true, isPublic: true }).sort({ createdAt: -1 })
+studyGroupSchema.index({ isActive: 1, isPublic: 1, createdAt: -1 });
+// my groups: find({ members }).sort({ updatedAt: -1 }); the socket's auto-join of a user's groups
+studyGroupSchema.index({ members: 1, updatedAt: -1 });
+
 module.exports = mongoose.model('StudyGroup', studyGroupSchema);

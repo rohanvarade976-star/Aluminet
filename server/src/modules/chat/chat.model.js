@@ -10,4 +10,12 @@ const messageSchema = new mongoose.Schema({
   isDeleted: { type: Boolean, default: false },
 }, { timestamps: true });
 
+// Indexes (each one serves a real query)
+// chat history: find({ room }).sort({ createdAt: -1, _id: -1 }) with the ?before= cursor; also mark-as-read by room
+messageSchema.index({ room: 1, createdAt: -1, _id: -1 });
+// my conversations: the sender branch of the $or in getMyRooms
+messageSchema.index({ sender: 1 });
+// admin dashboard: messages per day (range on createdAt)
+messageSchema.index({ createdAt: 1 });
+
 module.exports = mongoose.model('Message', messageSchema);

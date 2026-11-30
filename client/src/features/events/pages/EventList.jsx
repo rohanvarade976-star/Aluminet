@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { eventApi } from '../api';
 import useAuthStore from '../../auth/store';
 import Spinner from '../../../components/ui/Spinner';
+import LoadMore from '../../../components/ui/LoadMore';
+import usePagedList from '../../../lib/usePagedList';
 import { Calendar, Clock, Users, Plus, Search, Video, ExternalLink } from 'lucide-react';
 import { format } from 'date-fns';
 import AvatarImage from '../../../components/ui/AvatarImage';
@@ -17,19 +19,17 @@ const TYPE_STYLES = {
 
 export default function EventList() {
   const { user } = useAuthStore();
-  const [events, setEvents] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
 
-  useEffect(() => {
-    eventApi.getAll({ limit: 20 })
-      .then(r => setEvents(r.data.events || []))
-      .finally(() => setLoading(false));
-  }, []);
+  // The type filter is applied on the server, so "Load more" always continues the filtered list
+  const list = usePagedList(async (page) => {
+    const { data } = await eventApi.getAll({ page, limit: 20, type: filter !== 'all' ? filter : undefined });
+    return { items: data.events || [], total: data.total, pages: data.pages };
+  }, [filter]);
 
-  if (loading) return <Spinner full />;
+  if (!list.loaded) return <Spinner full />;
 
-  const filtered = filter === 'all' ? events : events.filter(e => e.type === filter);
+  const filtered = list.items;
   const types = ['all','webinar','workshop','talk','networking'];
 
   return (
@@ -104,6 +104,7 @@ export default function EventList() {
               </Link>
             </div>
           ))}
+          {list.hasMore && <div className="md:col-span-2"><LoadMore onClick={list.loadMore} loading={list.loadingMore} shown={filtered.length} total={list.total} /></div>}
         </div>
       )}
     </div>

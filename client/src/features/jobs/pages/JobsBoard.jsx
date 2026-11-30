@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { jobsApi } from '../api';
 import useAuthStore from '../../auth/store';
@@ -8,6 +8,8 @@ import { formatDistanceToNow } from 'date-fns';
 import toast from 'react-hot-toast';
 import { ROLES } from '../../../constants/roles';
 import AvatarImage from '../../../components/ui/AvatarImage';
+import LoadMore from '../../../components/ui/LoadMore';
+import usePagedList from '../../../lib/usePagedList';
 
 const TYPE_COLORS = {
   'full-time':  'badge-primary',
@@ -89,8 +91,6 @@ function PostJobModal({ onClose, onCreated }) {
 
 export default function JobsBoard() {
   const { user } = useAuthStore();
-  const [jobs, setJobs] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
   const [levelFilter, setLevelFilter] = useState('all');
@@ -99,22 +99,23 @@ export default function JobsBoard() {
   const canPost = [ROLES.ALUMNI, ROLES.ADMIN].includes(user?.role);
   const canApply = user?.role === ROLES.STUDENT;
 
-  const fetchJobs = (params = {}) => {
-    setLoading(true);
-    jobsApi.getAll(params)
-      .then(r => {
-        const list = r.data.jobs || [];
-        setJobs(list);
-        setSavedJobs(new Set(list.filter(j => j.savedByMe).map(j => j._id)));
-      })
-      .finally(() => setLoading(false));
-  };
+  // The filters that were submitted (typing in the form alone does not search)
+  const [filters, setFilters] = useState({});
 
-  useEffect(() => { fetchJobs(); }, []);
+  const list = usePagedList(async (page) => {
+    const { data } = await jobsApi.getAll({ ...filters, page, limit: 12 });
+    const jobs = data.jobs || [];
+    // remember which of the loaded jobs this user has saved (each page adds to the set)
+    setSavedJobs(prev => new Set([...prev, ...jobs.filter(j => j.savedByMe).map(j => j._id)]));
+    return { items: jobs, total: data.total, pages: data.pages };
+  }, [filters]);
+  const jobs = list.items;
+  const setJobs = list.setItems;
+  const loading = list.loading;
 
   const handleSearch = e => {
     e.preventDefault();
-    fetchJobs({ search, type: typeFilter !== 'all' ? typeFilter : undefined, level: levelFilter !== 'all' ? levelFilter : undefined });
+    setFilters({ search, type: typeFilter !== 'all' ? typeFilter : undefined, level: levelFilter !== 'all' ? levelFilter : undefined });
   };
 
   const handleApply = async (id) => {
@@ -243,6 +244,7 @@ export default function JobsBoard() {
               </div>
             );
           })}
+          {list.hasMore && <div className="md:col-span-2"><LoadMore onClick={list.loadMore} loading={list.loadingMore} shown={jobs.length} total={list.total} /></div>}
         </div>
       )}
 

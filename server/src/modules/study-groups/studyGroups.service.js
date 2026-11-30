@@ -5,6 +5,7 @@
 const StudyGroup = require('./studyGroups.model');
 const ApiError = require('../../utils/ApiError');
 const escapeRegex = require('../../utils/escapeRegex');
+const { parsePagination, pageInfo } = require('../../utils/paginate');
 const { createNotification } = require('../notifications/notifications.service');
 const { awardAchievement } = require('../achievements/achievements.service');
 
@@ -28,7 +29,9 @@ async function createGroup(user, input) {
   return group;
 }
 
-async function listGroups({ search, department, page = 1, limit = 12 }) {
+async function listGroups(query) {
+  const { search, department } = query;
+  const { page, limit, skip } = parsePagination(query);
   const filter = { isActive: true, isPublic: true };
   if (department) filter.department = department;
   if (search) {
@@ -39,9 +42,9 @@ async function listGroups({ search, department, page = 1, limit = 12 }) {
     .populate('creator', 'name avatar')
     .populate('members', 'name avatar')
     .sort({ createdAt: -1 })
-    .skip((page - 1) * limit).limit(Number(limit));
+    .skip(skip).limit(limit);
   const total = await StudyGroup.countDocuments(filter);
-  return { groups, total, pages: Math.ceil(total / limit) };
+  return { groups, ...pageInfo({ total, page, limit }) };
 }
 
 async function listMyGroups(user) {

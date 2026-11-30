@@ -17,4 +17,8 @@ const eventSchema = new mongoose.Schema({
   status: { type: String, enum: ['upcoming', 'live', 'completed', 'cancelled'], default: 'upcoming' },
 }, { timestamps: true });
 
+// Indexes (each one serves a real query)
+// event list: find({ isPublished: true, scheduledAt >= now }).sort({ scheduledAt: 1 })
+eventSchema.index({ isPublished: 1, scheduledAt: 1 });
+
 module.exports = mongoose.model('Event', eventSchema);

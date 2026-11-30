@@ -14,6 +14,7 @@ const Message = require('../chat/chat.model');
 const VerificationRequest = require('../verification/verification.model');
 const ApiError = require('../../utils/ApiError');
 const escapeRegex = require('../../utils/escapeRegex');
+const { parsePagination, pageInfo } = require('../../utils/paginate');
 
 async function getDashboardStats() {
   const [
@@ -106,7 +107,9 @@ async function getDashboardStats() {
   };
 }
 
-async function listUsers({ role, search, page = 1, limit = 20, flagged }) {
+async function listUsers(query) {
+  const { role, search, flagged } = query;
+  const { page, limit, skip } = parsePagination(query);
   const filter = {};
   if (role) filter.role = role;
   if (flagged === 'true') filter.isFlagged = true;
@@ -118,9 +121,9 @@ async function listUsers({ role, search, page = 1, limit = 20, flagged }) {
   const users = await User.find(filter)
     .select(FULL_USER_SELECT)
     .sort({ createdAt: -1 })
-    .skip((page - 1) * limit).limit(Number(limit));
+    .skip(skip).limit(limit);
   const total = await User.countDocuments(filter);
-  return { users, total, pages: Math.ceil(total / limit) };
+  return { users, ...pageInfo({ total, page, limit }) };
 }
 
 async function updateUser(id, { isActive, isFlagged, role }) {

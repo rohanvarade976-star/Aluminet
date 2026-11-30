@@ -19,4 +19,8 @@ const resumeAnalysisSchema = new mongoose.Schema({
   rawResponse: { type: String, default: '' },
 }, { timestamps: true });
 
+// Indexes (each one serves a real query)
+// the user's latest resume analysis: findOne({ user }) and the upsert by user (one per user)
+resumeAnalysisSchema.index({ user: 1 }, { unique: true });
+
 module.exports = mongoose.model('ResumeAnalysis', resumeAnalysisSchema);

@@ -7,6 +7,7 @@ const MentorSession = require('./mentorship.model');
 const { findMatchesForStudent } = require('./matching.engine');
 const User = require('../users/users.model');
 const ApiError = require('../../utils/ApiError');
+const { parsePagination, pageInfo } = require('../../utils/paginate');
 const { awardAchievement } = require('../achievements/achievements.service');
 const { createNotification } = require('../notifications/notifications.service');
 const { sendEmail } = require('../../services/emailService');
@@ -19,7 +20,9 @@ async function getMatches(user) {
   return { matches: await findMatchesForStudent(student) };
 }
 
-async function listMentors({ skills, department, page = 1, limit = 12 }) {
+async function listMentors(query) {
+  const { skills, department } = query;
+  const { page, limit, skip } = parsePagination(query);
   // Only verified alumni can be mentors
   const filter = { role: 'alumni', verificationStatus: 'approved', isActive: true, isFlagged: false };
   if (skills) filter.skills = { $in: skills.split(',') };
@@ -27,9 +30,9 @@ async function listMentors({ skills, department, page = 1, limit = 12 }) {
 
   const mentors = await User.find(filter)
     .select('name avatar department currentCompany currentRole skills bio location graduationYear')
-    .skip((page - 1) * limit).limit(Number(limit));
+    .skip(skip).limit(limit);
   const total = await User.countDocuments(filter);
-  return { mentors, total, pages: Math.ceil(total / limit) };
+  return { mentors, ...pageInfo({ total, page, limit }) };
 }
 
 async function bookSession(user, { mentorId, title, description, scheduledAt, duration }, io) {
@@ -75,13 +78,18 @@ async function bookSession(user, { mentorId, title, description, scheduledAt, du
 }
 
 // Sessions where the user is the mentor (alumni) or the mentee (students)
-async function listMySessions(user) {
-  const query = user.role === 'alumni' ? { mentor: user._id } : { mentee: user._id };
-  const sessions = await MentorSession.find(query)
-    .populate('mentor', 'name avatar currentRole currentCompany')
-    .populate('mentee', 'name avatar department')
-    .sort({ scheduledAt: -1 });
-  return { sessions };
+async function listMySessions(user, query) {
+  const { page, limit, skip } = parsePagination(query);
+  const mine = user.role === 'alumni' ? { mentor: user._id } : { mentee: user._id };
+  const [sessions, total] = await Promise.all([
+    MentorSession.find(mine)
+      .populate('mentor', 'name avatar currentRole currentCompany')
+      .populate('mentee', 'name avatar department')
+      .sort({ scheduledAt: -1 })
+      .skip(skip).limit(limit),
+    MentorSession.countDocuments(mine),
+  ]);
+  return { sessions, ...pageInfo({ total, page, limit }) };
 }
 
 // Update a session. Who may change what:

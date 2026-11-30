@@ -11,4 +11,8 @@ const fraudLogSchema = new mongoose.Schema({
   meta: { type: mongoose.Schema.Types.Mixed },
 }, { timestamps: true });
 
+// Indexes (each one serves a real query)
+// open fraud logs: find({ resolved: false }).sort({ createdAt: -1 }) and the dashboard count
+fraudLogSchema.index({ resolved: 1, createdAt: -1 });
+
 module.exports = mongoose.model('FraudLog', fraudLogSchema);

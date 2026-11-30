@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { forumApi } from '../api';
 import useAuthStore from '../../auth/store';
@@ -8,6 +8,8 @@ import { MessageSquare, ThumbsUp, Eye, Plus, Search, Pin, X, Tag } from 'lucide-
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 import AvatarImage from '../../../components/ui/AvatarImage';
+import LoadMore from '../../../components/ui/LoadMore';
+import usePagedList from '../../../lib/usePagedList';
 
 const CATEGORIES = ['all','career','technical','campus','general','mentorship'];
 const CAT_STYLES = {
@@ -73,23 +75,22 @@ function NewPostModal({ onClose, onCreated }) {
 
 export default function Forum() {
   const { user } = useAuthStore();
-  const [posts, setPosts] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [category, setCategory] = useState('all');
   const [search, setSearch] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState(''); // the search that was submitted (typing alone does not search)
   const [showModal, setShowModal] = useState(false);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
 
-  const fetchPosts = (cat, q, p = 1) => {
-    setLoading(true);
-    forumApi.getPosts({ category: cat !== 'all' ? cat : undefined, search: q || undefined, page: p, limit: 15 })
-      .then(r => { setPosts(r.data.posts || []); setTotalPages(r.data.pages || 1); })
-      .finally(() => setLoading(false));
+  const list = usePagedList(async (page) => {
+    const { data } = await forumApi.getPosts({ category: category !== 'all' ? category : undefined, search: appliedSearch || undefined, page, limit: 15 });
+    return { items: data.posts || [], total: data.total, pages: data.pages };
+  }, [category, appliedSearch]);
+  const posts = list.items;
+  const loading = list.loading;
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    if (search === appliedSearch) list.reload(); else setAppliedSearch(search);
   };
-
-  useEffect(() => { fetchPosts(category, search, page); }, [category, page]);
-  const handleSearch = (e) => { e.preventDefault(); setPage(1); fetchPosts(category, search, 1); };
 
   return (
     <div className="page-container max-w-4xl animate-fade-in">
@@ -115,7 +116,7 @@ export default function Forum() {
       {/* Category tabs */}
       <div className="flex gap-2 mb-5 flex-wrap">
         {CATEGORIES.map(c => (
-          <button key={c} onClick={() => { setCategory(c); setPage(1); }}
+          <button key={c} onClick={() => setCategory(c)}
             className={`px-3.5 py-1.5 rounded-xl text-sm font-semibold capitalize transition-all border ${
               category === c
                 ? 'bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white border-transparent shadow-sm'
@@ -176,18 +177,11 @@ export default function Forum() {
             </Link>
           ))}
 
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="flex items-center justify-center gap-2 pt-4">
-              <button disabled={page === 1} onClick={() => setPage(p => p - 1)} className="btn-secondary text-sm px-3 py-2 disabled:opacity-40">Previous</button>
-              <span className="text-sm text-slate-500 font-medium dark:text-slate-400">Page {page} of {totalPages}</span>
-              <button disabled={page === totalPages} onClick={() => setPage(p => p + 1)} className="btn-secondary text-sm px-3 py-2 disabled:opacity-40">Next</button>
-            </div>
-          )}
+          {list.hasMore && <LoadMore onClick={list.loadMore} loading={list.loadingMore} shown={posts.length} total={list.total} />}
         </div>
       )}
 
-      {showModal && <NewPostModal onClose={() => setShowModal(false)} onCreated={post => setPosts(prev => [post, ...prev])} />}
+      {showModal && <NewPostModal onClose={() => setShowModal(false)} onCreated={post => list.setItems(prev => [post, ...prev])} />}
     </div>
   );
 }

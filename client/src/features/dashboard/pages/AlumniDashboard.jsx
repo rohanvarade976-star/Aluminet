@@ -18,7 +18,7 @@ export default function AlumniDashboard() {
 
   useEffect(() => {
     Promise.all([
-      mentorApi.getSessions().then(r => setSessions(r.data.sessions || [])).catch(() => {}),
+      mentorApi.getSessions({ limit: 50 }).then(r => setSessions(r.data.sessions || [])).catch(() => {}),
       eventApi.getAll({ limit: 5 }).then(r => setEvents(r.data.events || [])).catch(() => {}),
     ]).finally(() => setLoading(false));
   }, []);

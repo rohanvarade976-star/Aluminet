@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { mentorApi } from '../api';
 import useAuthStore from '../../auth/store';
 import Spinner from '../../../components/ui/Spinner';
@@ -7,6 +7,8 @@ import { CheckCircle, Clock, XCircle, Video, Star, MessageSquare } from 'lucide-
 import toast from 'react-hot-toast';
 import { ROLES } from '../../../constants/roles';
 import AvatarImage from '../../../components/ui/AvatarImage';
+import LoadMore from '../../../components/ui/LoadMore';
+import usePagedList from '../../../lib/usePagedList';
 
 const STATUS = {
   pending:   { style: 'badge-warning', icon: Clock },
@@ -43,14 +45,17 @@ function RatingModal({ session, onClose, onSubmit }) {
 
 export default function MySessions() {
   const { user } = useAuthStore();
-  const [sessions, setSessions] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
   const [ratingSession, setRatingSession] = useState(null);
 
-  useEffect(() => {
-    mentorApi.getSessions().then(r => setSessions(r.data.sessions || [])).finally(() => setLoading(false));
+  // 50 sessions per page (the most the server gives at once); "Load more" fetches older ones
+  const list = usePagedList(async (page) => {
+    const { data } = await mentorApi.getSessions({ page, limit: 50 });
+    return { items: data.sessions || [], total: data.total, pages: data.pages };
   }, []);
+  const sessions = list.items;
+  const setSessions = list.setItems;
+  const loading = list.loading;
 
   const handleRate = async (id, rating, feedback) => {
     try {
@@ -182,6 +187,7 @@ export default function MySessions() {
               </div>
             );
           })}
+          {list.hasMore && <LoadMore onClick={list.loadMore} loading={list.loadingMore} shown={sessions.length} total={list.total} />}
         </div>
       )}
 

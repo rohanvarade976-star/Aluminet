@@ -52,5 +52,13 @@ userSchema.methods.toSafeObject = function () {
 
 userSchema.index({ name: 'text', skills: 'text', currentRole: 'text' });
 
+// Indexes (each one serves a real query)
+// mentor list and AI matches: find({ role: 'alumni', verificationStatus: 'approved', isActive: true, isFlagged: false })
+userSchema.index({ role: 1, verificationStatus: 1, isActive: 1 });
+// admin user list (sort newest first), the 5 newest users and the signup counts on the admin dashboard
+userSchema.index({ createdAt: -1 });
+// achievements leaderboard: find({ isActive: true, points > 0 }).sort({ points: -1 })
+userSchema.index({ isActive: 1, points: -1 });
+
 module.exports = mongoose.model('User', userSchema);
 // Note: points field added in v4 - run seed to update existing users

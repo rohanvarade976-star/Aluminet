@@ -5,6 +5,7 @@
 const ForumPost = require('./forum.model');
 const ApiError = require('../../utils/ApiError');
 const escapeRegex = require('../../utils/escapeRegex');
+const { parsePagination, pageInfo } = require('../../utils/paginate');
 const { createNotification } = require('../notifications/notifications.service');
 const { awardAchievement } = require('../achievements/achievements.service');
 
@@ -21,7 +22,9 @@ async function createPost(user, { title, content, category, tags }, io) {
   return post;
 }
 
-async function listPosts({ category, search, page = 1, limit = 15 }) {
+async function listPosts(query) {
+  const { category, search } = query;
+  const { page, limit, skip } = parsePagination(query);
   const filter = {};
   if (category) filter.category = category;
   if (search) {
@@ -32,9 +35,9 @@ async function listPosts({ category, search, page = 1, limit = 15 }) {
     .populate('author', 'name avatar role currentRole')
     .select('-replies')
     .sort({ isPinned: -1, createdAt: -1 })
-    .skip((page - 1) * limit).limit(Number(limit));
+    .skip(skip).limit(limit);
   const total = await ForumPost.countDocuments(filter);
-  return { posts, total, pages: Math.ceil(total / limit) };
+  return { posts, ...pageInfo({ total, page, limit }) };
 }
 
 // A thread with paginated replies. Reading it counts as a view.

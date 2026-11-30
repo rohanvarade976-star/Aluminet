@@ -6,6 +6,7 @@ const JobPosting = require('./jobs.model');
 const User = require('../users/users.model');
 const ApiError = require('../../utils/ApiError');
 const escapeRegex = require('../../utils/escapeRegex');
+const { parsePagination, pageInfo } = require('../../utils/paginate');
 // Notifications are not a module yet, so this still comes from the controllers folder
 const { createNotification } = require('../notifications/notifications.service');
 
@@ -61,7 +62,9 @@ async function createJob(user, input, io) {
   return shapeJob(job, user);
 }
 
-async function listJobs(user, { type, search, department, level, page = 1, limit = 12 }) {
+async function listJobs(user, query) {
+  const { type, search, department, level } = query;
+  const { page, limit, skip } = parsePagination(query);
   const filter = { isActive: true };
   if (type) filter.type = type;
   if (department) filter.department = department;
@@ -73,9 +76,9 @@ async function listJobs(user, { type, search, department, level, page = 1, limit
   const jobs = await JobPosting.find(filter)
     .populate('postedBy', 'name avatar currentRole currentCompany')
     .sort({ createdAt: -1 })
-    .skip((page - 1) * limit).limit(Number(limit));
+    .skip(skip).limit(limit);
   const total = await JobPosting.countDocuments(filter);
-  return { jobs: jobs.map((j) => shapeJob(j, user)), total, pages: Math.ceil(total / limit) };
+  return { jobs: jobs.map((j) => shapeJob(j, user)), ...pageInfo({ total, page, limit }) };
 }
 
 async function getJob(user, id) {

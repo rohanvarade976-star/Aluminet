@@ -23,4 +23,8 @@ const verificationRequestSchema = new mongoose.Schema({
   submittedAt: { type: Date, default: Date.now },
 }, { timestamps: true });
 
+// Indexes (each one serves a real query)
+// admin review queue: find({ status }).sort({ createdAt: -1 }) and the pending count
+verificationRequestSchema.index({ status: 1, createdAt: -1 });
+
 module.exports = mongoose.model('VerificationRequest', verificationRequestSchema);

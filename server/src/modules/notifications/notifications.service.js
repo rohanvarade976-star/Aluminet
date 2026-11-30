@@ -4,14 +4,19 @@
  */
 const Notification = require('./notifications.model');
 const ApiError = require('../../utils/ApiError');
+const { parsePagination, pageInfo } = require('../../utils/paginate');
 
-async function listNotifications(user, { page = 1, limit = 20 }) {
+async function listNotifications(user, query) {
+  const { page, limit, skip } = parsePagination(query);
   const notifications = await Notification.find({ recipient: user._id })
     .populate('sender', 'name avatar role')
     .sort({ createdAt: -1 })
-    .skip((page - 1) * limit).limit(Number(limit));
-  const unreadCount = await Notification.countDocuments({ recipient: user._id, isRead: false });
-  return { notifications, unreadCount };
+    .skip(skip).limit(limit);
+  const [total, unreadCount] = await Promise.all([
+    Notification.countDocuments({ recipient: user._id }),
+    Notification.countDocuments({ recipient: user._id, isRead: false }),
+  ]);
+  return { notifications, unreadCount, ...pageInfo({ total, page, limit }) };
 }
 
 async function markAllRead(user) {

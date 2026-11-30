@@ -8,4 +8,9 @@ const achievementSchema = new mongoose.Schema({
   points: { type: Number, default: 10 },
   earnedAt: { type: Date, default: Date.now },
 }, { timestamps: true });
+
+// Indexes (each one serves a real query)
+// awardAchievement: findOne({ user, type }); also guarantees one achievement of each type per user
+achievementSchema.index({ user: 1, type: 1 }, { unique: true });
+
 module.exports = mongoose.model('Achievement', achievementSchema);

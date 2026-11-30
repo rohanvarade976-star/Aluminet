@@ -7,15 +7,33 @@ const Message = require('./chat.model');
 const { canAccessRoom } = require('./chat.access');
 const User = require('../users/users.model');
 const ApiError = require('../../utils/ApiError');
+const { parsePagination } = require('../../utils/paginate');
 
-// Messages of a room, oldest first. Only people who may be in that room can read it.
-async function getRoomMessages(user, room, { page = 1, limit = 50 }) {
+const HISTORY_DEFAULT_LIMIT = 30;
+
+// A page of a room's history, oldest first, for infinite scroll upwards. Only people who may be in that room can read it.
+//   no cursor:     the newest `limit` messages (default 30, max 50)
+//   ?before=<id>:  the `limit` messages just older than that message (which must be in this room)
+// Answers { messages, hasMore, nextBefore }: pass nextBefore as ?before= to load the next older page.
+async function getRoomMessages(user, room, query) {
   if (!(await canAccessRoom(user, room))) throw ApiError.forbidden('Not authorized to access this room');
-  const messages = await Message.find({ room })
+  const { limit } = parsePagination({ limit: query.limit }, { defaultLimit: HISTORY_DEFAULT_LIMIT });
+
+  const filter = { room };
+  if (query.before !== undefined) {
+    const cursor = await Message.findOne({ _id: query.before, room }).select('createdAt');
+    if (!cursor) throw ApiError.badRequest('before must be the id of a message in this room');
+    // strictly older: earlier time, or the same time and a smaller id (the sort's tie-break)
+    filter.$or = [{ createdAt: { $lt: cursor.createdAt } }, { createdAt: cursor.createdAt, _id: { $lt: cursor._id } }];
+  }
+
+  const found = await Message.find(filter)
     .populate('sender', 'name avatar role')
-    .sort({ createdAt: -1 })
-    .skip((page - 1) * limit).limit(Number(limit));
-  return { messages: messages.reverse() };
+    .sort({ createdAt: -1, _id: -1 })
+    .limit(limit + 1); // one extra tells us whether anything older is left
+  const hasMore = found.length > limit;
+  const messages = found.slice(0, limit).reverse();
+  return { messages, hasMore, nextBefore: messages.length ? messages[0]._id : null };
 }
 
 // One entry per conversation the user is part of (latest message first), with the other person for direct rooms

@@ -18,4 +18,9 @@ const jobPostingSchema = new mongoose.Schema({
   experienceLevel: { type: String, enum: ['fresher','junior','mid','senior'], default: 'fresher' },
   department: { type: String, default: '' },
 }, { timestamps: true });
+
+// Indexes (each one serves a real query)
+// job board: find({ isActive: true, ... }).sort({ createdAt: -1 }), and the dashboard's open jobs
+jobPostingSchema.index({ isActive: 1, createdAt: -1 });
+
 module.exports = mongoose.model('JobPosting', jobPostingSchema);

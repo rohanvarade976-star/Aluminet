@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { notificationApi } from '../api';
 import { Bell, Check, Trash2, BellOff } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import Spinner from '../../../components/ui/Spinner';
+import LoadMore from '../../../components/ui/LoadMore';
+import usePagedList from '../../../lib/usePagedList';
 import toast from 'react-hot-toast';
 
 const TYPE_ICONS = {
@@ -14,15 +16,16 @@ const TYPE_ICONS = {
 };
 
 export default function NotificationsPage() {
-  const [notifications, setNotifications] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [unread, setUnread] = useState(0);
 
-  useEffect(() => {
-    notificationApi.getAll()
-      .then(r => { setNotifications(r.data.notifications || []); setUnread(r.data.unreadCount || 0); })
-      .finally(() => setLoading(false));
+  const list = usePagedList(async (page) => {
+    const { data } = await notificationApi.getAll({ page, limit: 20 });
+    setUnread(data.unreadCount || 0);
+    return { items: data.notifications || [], total: data.total, pages: data.pages };
   }, []);
+  const notifications = list.items;
+  const setNotifications = list.setItems;
+  const loading = list.loading;
 
   const markAll = async () => {
     await notificationApi.markAllRead();
@@ -92,6 +95,7 @@ export default function NotificationsPage() {
               </button>
             </div>
           ))}
+          {list.hasMore && <LoadMore onClick={list.loadMore} loading={list.loadingMore} shown={notifications.length} total={list.total} />}
         </div>
       )}
     </div>

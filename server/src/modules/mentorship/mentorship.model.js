@@ -15,4 +15,10 @@ const mentorSessionSchema = new mongoose.Schema({
   tags: [{ type: String }],
 }, { timestamps: true });
 
+// Indexes (each one serves a real query)
+// my sessions as a mentor: find({ mentor }).sort({ scheduledAt: -1 })
+mentorSessionSchema.index({ mentor: 1, scheduledAt: 1 });
+// my sessions as a student, plus the dashboard's upcoming / next-session / completed counts
+mentorSessionSchema.index({ mentee: 1, scheduledAt: 1 });
+
 module.exports = mongoose.model('MentorSession', mentorSessionSchema);

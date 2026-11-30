@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useLayoutEffect, useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { chatApi } from '../api';
 import { userApi } from '../../profile/api';
@@ -25,13 +25,24 @@ export default function ChatPage() {
   const [activePrivateUser, setActivePrivateUser] = useState(null);
   const messagesContainerRef = useRef(null);
   const typingTimer = useRef(null);
+  // Older history is loaded when the user scrolls to the top (a cursor: the id of the oldest message shown)
+  const [hasMore, setHasMore] = useState(false);
+  const [nextBefore, setNextBefore] = useState(null);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const scrollAnchor = useRef(null); // where the view was just before older messages were added
+  const roomRef = useRef(activeRoom);
+  roomRef.current = activeRoom;
 
   // Load messages for room
   useEffect(() => {
     setLoading(true);
+    setHasMore(false);
+    setNextBefore(null);
     chatApi.getMessages(activeRoom)
       .then(r => {
         setMessages(r.data.messages || []);
+        setHasMore(!!r.data.hasMore);
+        setNextBefore(r.data.nextBefore || null);
         markMessagesRead(activeRoom);
       })
       .finally(() => setLoading(false));
@@ -98,12 +109,38 @@ export default function ChatPage() {
     };
   }, [socket]);
 
-  // Auto scroll isolated to messages container
-  useEffect(() => {
-    if (messagesContainerRef.current) {
-      messagesContainerRef.current.scrollTop = messagesContainerRef.current.scrollHeight;
+  // Keeps the view in the right place when the messages change: at the bottom for new messages, and
+  // exactly where it was when older messages were added above (so the page does not jump).
+  useLayoutEffect(() => {
+    const el = messagesContainerRef.current;
+    if (!el) return;
+    if (scrollAnchor.current) {
+      el.scrollTop = el.scrollHeight - scrollAnchor.current.height + scrollAnchor.current.top;
+      scrollAnchor.current = null;
+    } else {
+      el.scrollTop = el.scrollHeight;
     }
   }, [messages]);
+
+  const loadOlder = async () => {
+    if (!hasMore || loadingOlder || !nextBefore || !activeRoom) return;
+    const room = activeRoom;
+    setLoadingOlder(true);
+    try {
+      const r = await chatApi.getMessages(room, { before: nextBefore });
+      if (room !== roomRef.current) return; // the user switched conversation meanwhile
+      const el = messagesContainerRef.current;
+      scrollAnchor.current = el ? { height: el.scrollHeight, top: el.scrollTop } : null;
+      const older = r.data.messages || [];
+      setMessages(prev => [...older.filter(o => !prev.some(m => m._id === o._id)), ...prev]);
+      setHasMore(!!r.data.hasMore);
+      setNextBefore(r.data.nextBefore || null);
+    } catch {
+      /* the next scroll to the top tries again */
+    } finally {
+      setLoadingOlder(false);
+    }
+  };
 
   const handleSend = (e) => {
     e.preventDefault();
@@ -187,7 +224,9 @@ export default function ChatPage() {
         )}
 
         {/* Messages */}
-        <div ref={messagesContainerRef} className="flex-1 overflow-y-auto p-4 space-y-1">
+        <div ref={messagesContainerRef} onScroll={(e) => { if (e.currentTarget.scrollTop < 60) loadOlder(); }}
+          className="flex-1 overflow-y-auto p-4 space-y-1">
+          {loadingOlder && <p className="text-center text-xs text-slate-400 py-1">Loading older messages…</p>}
           {!activeRoom ? (
             <div className="flex flex-col items-center justify-center h-full text-gray-400">
               <MessageSquare className="w-10 h-10 mb-3 opacity-30" />

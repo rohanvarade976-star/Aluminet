@@ -4,6 +4,7 @@
  */
 const Event = require('./events.model');
 const ApiError = require('../../utils/ApiError');
+const { parsePagination, pageInfo } = require('../../utils/paginate');
 // sendEmail is still in the shared services folder
 const { awardAchievement } = require('../achievements/achievements.service');
 const { sendEmail } = require('../../services/emailService');
@@ -31,7 +32,9 @@ async function createEvent(user, input, io) {
   return event;
 }
 
-async function listEvents({ type, status, upcoming, page = 1, limit = 10 }) {
+async function listEvents(query) {
+  const { type, status, upcoming } = query;
+  const { page, limit, skip } = parsePagination(query);
   const filter = { isPublished: true };
   if (type) filter.type = type;
   if (status) filter.status = status;
@@ -42,9 +45,9 @@ async function listEvents({ type, status, upcoming, page = 1, limit = 10 }) {
     .populate('host', 'name avatar currentRole currentCompany')
     .populate('speakers', 'name avatar currentRole')
     .sort({ scheduledAt: 1 })
-    .skip((page - 1) * limit).limit(Number(limit));
+    .skip(skip).limit(limit);
   const total = await Event.countDocuments(filter);
-  return { events, total, pages: Math.ceil(total / limit) };
+  return { events, ...pageInfo({ total, page, limit }) };
 }
 
 async function getEvent(id) {

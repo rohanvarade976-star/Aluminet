@@ -128,3 +128,14 @@ Rules of thumb:
 - A component used by more than one page moves out of the page into `components/` (the feature's own, or `components/ui`
   when it is generic). Features may import from other features' `api.js` and `components/`, but not from their pages.
 - Page-level data fetching stays in the page for now; shared UI pieces never fetch.
+
+## Lists, pagination and indexes
+
+- **Pagination.** Every list endpoint takes `?page=1&limit=20` (default 20, at most 50; anything invalid falls back to
+  the defaults) and answers `{ <items>, total, page, pages }` (`utils/paginate.js`). Chat history is the exception: it
+  uses a cursor, `?before=<messageId>&limit=30`, and answers `{ messages, hasMore, nextBefore }`, so older messages
+  load as the user scrolls up without gaps or repeats. On the client, `lib/usePagedList.js` and
+  `components/ui/LoadMore.jsx` give a list its "Load more" button.
+- **Indexes.** Each index is declared next to its schema, with a comment naming the query it serves, and
+  `server/tests/indexes.test.js` checks they exist. Mongoose builds missing indexes when the server starts; to also
+  drop indexes the models no longer declare, run `npm run indexes:sync` in `server/`.
