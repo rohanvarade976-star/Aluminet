@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { refreshAccessToken } from './tokenRefresh';
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api',
@@ -12,7 +13,7 @@ api.interceptors.request.use(config => {
   return config;
 });
 
-// Auto-refresh on 401
+// Auto-refresh on 401. refreshAccessToken also updates the auth store, so the socket gets the new token.
 api.interceptors.response.use(
   res => res,
   async err => {
@@ -20,13 +21,8 @@ api.interceptors.response.use(
     if (err.response?.status === 401 && !original._retry) {
       original._retry = true;
       try {
-        const refreshToken = localStorage.getItem('refreshToken');
-        if (!refreshToken) throw new Error('No refresh token');
-        const baseURL = import.meta.env.VITE_API_URL || '/api';
-        const { data } = await axios.post(`${baseURL}/auth/refresh`, { refreshToken });
-        localStorage.setItem('accessToken', data.accessToken);
-        localStorage.setItem('refreshToken', data.refreshToken);
-        original.headers.Authorization = `Bearer ${data.accessToken}`;
+        const accessToken = await refreshAccessToken();
+        original.headers.Authorization = `Bearer ${accessToken}`;
         return api(original);
       } catch {
         localStorage.removeItem('accessToken');

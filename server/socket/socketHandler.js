@@ -38,14 +38,6 @@ const initSocket = (io) => {
     // Auto-join personal notification room (user:{id})
     socket.join(`user:${userId}`);
 
-    // Auto-join all study group rooms the user is a member of
-    try {
-      const myGroups = await StudyGroup.find({ members: socket.user._id, isActive: true }).select('_id');
-      myGroups.forEach(g => socket.join(`group:${g._id}`));
-    } catch (err) {
-      console.warn('Could not auto-join study groups:', err.message);
-    }
-
     const denyRoom = (room) =>
       socket.emit('error', { message: 'Not authorized to access this room', room });
 
@@ -143,12 +135,24 @@ const initSocket = (io) => {
       socket.to(room).emit('user_typing', { user: socket.user, isTyping });
     });
 
-    // Disconnect
+    // Disconnect. A reconnecting client's new socket can connect before the old one is reported
+    // gone, so only mark the user offline if this socket is still the one on record.
     socket.on('disconnect', () => {
-      onlineUsers.delete(userId);
-      io.emit('online_users', Array.from(onlineUsers.keys()));
+      if (onlineUsers.get(userId) === socket.id) {
+        onlineUsers.delete(userId);
+        io.emit('online_users', Array.from(onlineUsers.keys()));
+      }
       console.log(`🔌 Socket disconnected: ${socket.user.name}`);
     });
+
+    // Auto-join all study group rooms the user is a member of. This awaits the database, so it runs
+    // last: every socket.on above is already registered and no early event can be missed.
+    try {
+      const myGroups = await StudyGroup.find({ members: socket.user._id, isActive: true }).select('_id');
+      myGroups.forEach(g => socket.join(`group:${g._id}`));
+    } catch (err) {
+      console.warn('Could not auto-join study groups:', err.message);
+    }
   });
 };
 

@@ -103,7 +103,13 @@ function NavGroup({ label, items }) {
 
 export default function Layout() {
   const { user, logout } = useAuthStore();
-  const { connected } = useSocketStore();
+  const { status } = useSocketStore();
+  const connection = {
+    live:         { label: 'Live',          dot: 'bg-emerald-400 animate-pulse' },
+    connecting:   { label: 'Connecting…',   dot: 'bg-amber-400 animate-pulse' },
+    reconnecting: { label: 'Reconnecting…', dot: 'bg-amber-400 animate-pulse' },
+    offline:      { label: 'Offline',       dot: 'bg-slate-600' },
+  }[status] || { label: 'Offline', dot: 'bg-slate-600' };
   const { theme, toggleTheme } = useThemeStore();
   const navigate = useNavigate();
   const location = useLocation();
@@ -135,8 +141,8 @@ export default function Layout() {
           <div className="flex-1 min-w-0">
             <h1 className="font-bold text-white text-lg leading-none tracking-tight">AlumiNet</h1>
             <div className="flex items-center gap-1.5 mt-1.5">
-              <span className={`w-2 h-2 rounded-full ${connected ? 'bg-emerald-400 animate-pulse' : 'bg-slate-600'}`} />
-              <span className="text-[10px] text-slate-400 font-semibold tracking-wider uppercase">{connected ? 'Live' : 'Offline'}</span>
+              <span className={`w-2 h-2 rounded-full ${connection.dot}`} />
+              <span className="text-[10px] text-slate-400 font-semibold tracking-wider uppercase">{connection.label}</span>
             </div>
           </div>
         </div>

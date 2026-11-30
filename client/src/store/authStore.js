@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { authApi } from '../api/services';
+import { setTokenListener } from '../api/tokenRefresh';
 
 const useAuthStore = create((set) => ({
   user: null,
@@ -53,5 +54,8 @@ const useAuthStore = create((set) => ({
 
   updateUser: (updates) => set(s => ({ user: { ...s.user, ...updates } })),
 }));
+
+// A silently refreshed access token must reach the store too, so subscribers (the socket) see it
+setTokenListener((accessToken) => useAuthStore.setState({ accessToken }));
 
 export default useAuthStore;
