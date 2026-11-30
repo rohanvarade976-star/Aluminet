@@ -94,21 +94,21 @@ export default function Sidebar() {
       {/* Top (fixed): verification status, one compact line */}
       {verifStatus === 'none' && user?.role !== 'admin' && (
         <NavLink to="/verify"
-          className="flex-shrink-0 mx-3 mt-3 px-2.5 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/15 transition-colors flex items-center gap-2 group">
+          className="flex-shrink-0 mx-3 mt-3 mb-3 px-2.5 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/15 transition-colors flex items-center gap-2 group">
           <span className="w-4 h-4 rounded-full bg-amber-500/25 text-amber-400 text-[10px] font-bold flex items-center justify-center flex-shrink-0">!</span>
           <span className="flex-1 min-w-0 text-[11px] font-bold text-amber-300 truncate">Verify your account</span>
           <ChevronRight className="w-3 h-3 text-amber-400/60 group-hover:translate-x-0.5 transition-transform flex-shrink-0" />
         </NavLink>
       )}
       {verifStatus === 'approved' && (
-        <div className="flex-shrink-0 mx-3 mt-3 px-2.5 py-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 flex items-center gap-1.5">
+        <div className="flex-shrink-0 mx-3 mt-3 mb-3 px-2.5 py-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 flex items-center gap-1.5">
           <CheckCircle className="w-3 h-3 text-emerald-400 flex-shrink-0" />
           <p className="text-[11px] font-bold text-emerald-300">Verified</p>
         </div>
       )}
 
       {/* Middle: the only part that scrolls */}
-      <nav className="flex-1 min-h-0 overflow-y-auto px-3 pt-4 pb-2 scrollbar-hidden">
+      <nav className="sidebar-scroll flex-1 min-h-0 overflow-y-auto px-3 pt-5 pb-4 scrollbar-hidden">
         {groups.map(g => <NavGroup key={g.label} {...g} />)}
       </nav>
 

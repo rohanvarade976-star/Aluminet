@@ -5,12 +5,11 @@
 const User = require('./users.model');
 const { PUBLIC_USER_SELECT, FULL_USER_SELECT, OWNER_USER_SELECT } = require('./users.fields');
 const ApiError = require('../../utils/ApiError');
-const JobPosting = require('../jobs/jobs.model');
+const { recommendedJobsFor } = require('../jobs/jobs.recommend');
 const { awardAchievement } = require('../achievements/achievements.service');
 // Avatar storage is shared infrastructure, not a module
 const MentorSession = require('../mentorship/mentorship.model');
 const { findMatchesForStudent, clearMatchCache } = require('../mentorship/matching.engine');
-const escapeRegex = require('../../utils/escapeRegex');
 const { saveAvatar, deleteAvatar, detectImageType } = require('../../services/storage');
 
 // What a user may change on their own profile (never email, role or password)
@@ -33,35 +32,19 @@ async function getProfile(viewer, id) {
   return user;
 }
 
-// Open jobs that list at least one of the student's skills (case-insensitive), newest first. Only the newest
-// JOB_CANDIDATES are looked at, so a board with thousands of jobs is not loaded for every dashboard visit.
-const JOB_CANDIDATES = 100;
-function findJobsSharingSkills(student, now) {
-  const skills = (student.skills || []).map((s) => s.trim()).filter(Boolean);
-  if (!skills.length) return Promise.resolve([]);
-  return JobPosting.find({
-    isActive: true,
-    $or: [{ deadline: { $exists: false } }, { deadline: null }, { deadline: { $gte: now } }],
-    skills: { $in: skills.map((s) => new RegExp(`^\\s*${escapeRegex(s)}\\s*$`, 'i')) },
-  })
-    .select('title company location type skills salary deadline applyLink applyEmail experienceLevel createdAt')
-    .sort({ createdAt: -1 })
-    .limit(JOB_CANDIDATES);
-}
-
 // Dashboard numbers for the logged-in student
 async function getMySummary(student) {
   const now = new Date();
   const mine = { mentee: student._id };
 
-  const [upcomingSessions, completedSessions, matches, next, jobs] = await Promise.all([
+  const [upcomingSessions, completedSessions, matches, next, recommendedJobs] = await Promise.all([
     MentorSession.countDocuments({ ...mine, status: { $in: ['pending', 'confirmed'] }, scheduledAt: { $gte: now } }),
     MentorSession.countDocuments({ ...mine, status: 'completed' }),
     findMatchesForStudent(student),
     MentorSession.findOne({ ...mine, status: 'confirmed', scheduledAt: { $gte: now } })
       .sort({ scheduledAt: 1 })
       .populate('mentor', 'name avatar currentRole currentCompany'),
-    findJobsSharingSkills(student, now),
+    recommendedJobsFor(student, { limit: 3, now }),
   ]);
 
   // Profile completeness
@@ -82,15 +65,6 @@ async function getMySummary(student) {
       currentRole: next.mentor.currentRole, currentCompany: next.mentor.currentCompany,
     },
   };
-
-  // Up to 3 open jobs sharing the most skills with the student (case-insensitive); ties go to the newest
-  const mySkills = new Set((student.skills || []).map((s) => s.toLowerCase().trim()));
-  const recommendedJobs = jobs
-    .map((job) => ({ job, shared: (job.skills || []).filter((s) => mySkills.has(s.toLowerCase().trim())) }))
-    .filter((x) => x.shared.length > 0)
-    .sort((a, b) => b.shared.length - a.shared.length || b.job.createdAt - a.job.createdAt)
-    .slice(0, 3)
-    .map(({ job, shared }) => ({ ...job.toObject(), matchingSkills: shared }));
 
   return {
     upcomingSessions, completedSessions, matchCount: matches.length, topMatches: matches.slice(0, 3),

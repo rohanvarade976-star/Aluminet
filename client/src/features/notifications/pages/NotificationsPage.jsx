@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { notificationsListArgs } from '../queries';
+import { notificationMeta, UNREAD_ROW } from '../notificationTypes';
 import { useDeleteNotification, useMarkAllRead, useMarkRead, useUnreadCount } from '../hooks';
 import { Bell, Check, Trash2, BellOff } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
@@ -9,13 +10,6 @@ import usePagedList from '../../../lib/usePagedList';
 import toast from 'react-hot-toast';
 import PageContainer from '../../../components/ui/PageContainer';
 import PageHeader from '../../../components/ui/PageHeader';
-
-const TYPE_ICONS = {
-  session_request:'📅', session_confirmed:'✅', session_cancelled:'❌',
-  verification_approved:'🛡️', verification_rejected:'⚠️', forum_reply:'💬',
-  event_reminder:'🎤', job_posted:'💼', study_group_invite:'📚',
-  achievement_earned:'🏆', mention:'📣',
-};
 
 export default function NotificationsPage() {
   // The list is cached; the unread number is the same cached value the bell shows
@@ -48,16 +42,18 @@ export default function NotificationsPage() {
         </div>
       ) : (
         <div className="space-y-2">
-          {notifications.map(n => (
+          {notifications.map(n => {
+            const { Icon, classes } = notificationMeta(n.type);
+            return (
             <div key={n._id}
-              className={`card p-4 flex items-start gap-3 transition-all hover:shadow-card-hover ${!n.isRead ? 'border-l-4 border-l-primary-500 bg-primary-50/30' : ''}`}>
-              <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center text-xl flex-shrink-0 dark:bg-slate-800/50 dark:border-slate-800">
-                {TYPE_ICONS[n.type] || '🔔'}
+              className={`card p-4 flex items-start gap-3 transition-all hover:shadow-card-hover ${!n.isRead ? `border-l-4 border-l-primary-500 ${UNREAD_ROW}` : ''}`}>
+              <div className={`w-10 h-10 rounded-xl ${classes.bg} border ${classes.ring} flex items-center justify-center flex-shrink-0`}>
+                <Icon className={`w-5 h-5 ${classes.icon}`} />
               </div>
               <div className="flex-1 min-w-0 cursor-pointer" onClick={() => !n.isRead && markOne(n._id)}>
                 <div className="flex items-start justify-between gap-2">
-                  <p className={`text-sm font-semibold ${n.isRead ? 'text-slate-600 dark:text-slate-300' : 'text-slate-900 dark:text-white'}`}>{n.title}</p>
-                  {!n.isRead && <span className="w-2 h-2 bg-primary-500 rounded-full flex-shrink-0 mt-1.5" />}
+                  <p className={`text-sm font-semibold break-words ${n.isRead ? 'text-slate-600 dark:text-slate-300' : 'text-slate-900 dark:text-white'}`}>{n.title}</p>
+                  {!n.isRead && <span className="w-2 h-2 bg-primary-500 rounded-full flex-shrink-0 mt-1.5" aria-label="Unread" />}
                 </div>
                 <p className="text-sm text-slate-500 mt-0.5 dark:text-slate-400">{n.message}</p>
                 <div className="flex items-center gap-3 mt-1.5">
@@ -70,7 +66,8 @@ export default function NotificationsPage() {
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
             </div>
-          ))}
+            );
+          })}
           {list.hasMore && <LoadMore onClick={list.loadMore} loading={list.loadingMore} shown={notifications.length} total={list.total} />}
         </div>
       )}

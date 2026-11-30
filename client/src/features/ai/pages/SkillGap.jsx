@@ -24,7 +24,7 @@ export default function SkillGap() {
       const { data } = await aiApi.getSkillGap(targetRole.trim());
       setResult(data.skillGap);
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Analysis failed. Check your Groq API key.');
+      toast.error(err.response?.data?.error || 'Analysis failed. Please try again.');
     } finally {
       setLoading(false);
     }

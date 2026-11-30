@@ -51,8 +51,10 @@ export default function ChatBot() {
     try {
       const { data } = await aiApi.chat(userMsg.content, messages.slice(-6));
       setMessages(prev => [...prev, { role: 'assistant', content: data.reply }]);
-    } catch {
-      setMessages(prev => [...prev, { role: 'assistant', content: "Sorry, I'm having trouble connecting right now. Please try again!" }]);
+    } catch (err) {
+      // the server says clearly when the AI is unavailable; anything else is a connection problem
+      const text = err.response?.data?.error || "Sorry, I'm having trouble connecting right now. Please try again!";
+      setMessages(prev => [...prev, { role: 'assistant', content: text }]);
     } finally { setLoading(false); }
   };
 

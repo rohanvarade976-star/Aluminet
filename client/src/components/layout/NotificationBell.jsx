@@ -1,17 +1,11 @@
 import { useEffect, useState, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Bell, CheckCircle, MessageSquare, Calendar, Star, Info, Check } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Bell, CheckCircle, Check } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { recentNotificationsQuery } from '../../features/notifications/queries';
 import { useMarkAllRead, useMarkRead, useUnreadCount } from '../../features/notifications/hooks';
+import { notificationMeta, UNREAD_ROW } from '../../features/notifications/notificationTypes';
 import { formatDistanceToNow } from 'date-fns';
-
-const typeConfig = {
-  message: { icon: MessageSquare, color: 'text-primary-500 dark:text-primary-400', bg: 'bg-primary-100 dark:bg-primary-900/30' },
-  session: { icon: Calendar, color: 'text-green-500 dark:text-green-400', bg: 'bg-green-100 dark:bg-green-900/30' },
-  system: { icon: Info, color: 'text-primary-500 dark:text-primary-400', bg: 'bg-primary-100 dark:bg-primary-900/30' },
-  achievement: { icon: Star, color: 'text-amber-500 dark:text-amber-400', bg: 'bg-amber-100 dark:bg-amber-900/30' }
-};
 
 export default function NotificationBell() {
   const [isOpen, setIsOpen] = useState(false);
@@ -37,6 +31,16 @@ export default function NotificationBell() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  // Escape closes it, and so does going to another page
+  const { pathname } = useLocation();
+  useEffect(() => { setIsOpen(false); }, [pathname]);
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setIsOpen(false); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [isOpen]);
+
   const handleMarkAllRead = (e) => {
     e.stopPropagation();
     markAllRead.mutate();
@@ -49,9 +53,10 @@ export default function NotificationBell() {
   };
 
   return (
-    <div className="relative" ref={dropdownRef}>
+    <div className="sm:relative" ref={dropdownRef}>
       <button 
         onClick={() => setIsOpen(!isOpen)}
+        aria-label="Notifications" aria-expanded={isOpen}
         className={`relative p-2.5 rounded-xl transition-all ${isOpen ? 'bg-slate-200 dark:bg-white/10 text-slate-900 dark:text-white shadow-inner' : 'text-slate-500 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10 hover:text-slate-900 dark:hover:text-white'}`}
       >
         <Bell className="w-5 h-5" />
@@ -66,7 +71,8 @@ export default function NotificationBell() {
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 sm:-right-4 mt-4 lg:right-auto lg:left-full lg:top-0 lg:mt-0 lg:ml-6 w-[320px] sm:w-[380px] bg-white/80 dark:bg-slate-900/80 backdrop-blur-3xl rounded-2xl border border-slate-200 dark:border-white/20 shadow-[0_10px_40px_rgba(0,0,0,0.1)] dark:shadow-[0_10px_40px_rgba(0,0,0,0.5)] z-[100] animate-scale-in overflow-hidden lg:origin-top-left origin-top-right">
+        // Phones: a full-width sheet under the top bar. From sm up: right edge aligned with the bell, at most 24rem wide
+        <div className="absolute inset-x-2 top-full mt-2 sm:inset-x-auto sm:right-0 sm:w-96 sm:max-w-[calc(100vw-1rem)] bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-white/15 shadow-float z-[100] animate-scale-in overflow-hidden origin-top-right">
           <div className="p-4 border-b border-slate-200 dark:border-white/10 flex items-center justify-between bg-slate-100/50 dark:bg-white/5">
             <div className="flex items-center gap-2">
               <h3 className="font-bold text-slate-900 dark:text-white text-base">Notifications</h3>
@@ -96,26 +102,25 @@ export default function NotificationBell() {
             ) : (
               <div className="divide-y divide-slate-100 dark:divide-white/5">
                 {notifications.map((n) => {
-                  const conf = typeConfig[n.type] || typeConfig.system;
-                  const Icon = conf.icon;
+                  const { Icon, classes } = notificationMeta(n.type);
                   return (
                     <button key={n._id} onClick={() => handleNotificationClick(n)}
-                      className={`w-full text-left p-4 flex items-start gap-4 hover:bg-slate-50 dark:hover:bg-white/10 transition-colors ${!n.isRead ? 'bg-primary-50 dark:bg-primary-500/10' : ''}`}>
-                      <div className={`w-10 h-10 rounded-xl ${conf.bg} flex items-center justify-center flex-shrink-0 border border-slate-200 dark:border-white/10 mt-0.5`}>
-                        <Icon className={`w-5 h-5 ${conf.color}`} />
+                      className={`w-full text-left px-4 py-3.5 flex items-start gap-3 hover:bg-slate-50 dark:hover:bg-white/10 transition-colors ${!n.isRead ? UNREAD_ROW : ''}`}>
+                      <div className={`w-9 h-9 rounded-xl ${classes.bg} border ${classes.ring} flex items-center justify-center flex-shrink-0`}>
+                        <Icon className={`w-[18px] h-[18px] ${classes.icon}`} />
                       </div>
-                      <div className="flex-1 min-w-0 pr-2">
-                        <p className={`text-sm ${!n.isRead ? 'font-bold text-slate-900 dark:text-white' : 'font-semibold text-slate-700 dark:text-slate-300'}`}>
+                      <div className="flex-1 min-w-0">
+                        <p className={`text-sm line-clamp-2 break-words ${!n.isRead ? 'font-bold text-slate-900 dark:text-white' : 'font-semibold text-slate-700 dark:text-slate-300'}`}>
                           {n.title}
                         </p>
-                        <p className={`text-xs mt-1 leading-relaxed truncate ${!n.isRead ? 'text-slate-700 dark:text-slate-300 font-medium' : 'text-slate-500 dark:text-slate-400'}`}>
+                        <p className={`text-xs mt-0.5 leading-relaxed line-clamp-2 break-words ${!n.isRead ? 'text-slate-700 dark:text-slate-300' : 'text-slate-500 dark:text-slate-400'}`}>
                           {n.message}
                         </p>
-                        <p className="text-[10px] font-bold text-slate-400 dark:text-slate-500 mt-2 uppercase tracking-wide">
+                        <p className="text-[10px] font-semibold text-slate-400 dark:text-slate-500 mt-1.5 uppercase tracking-wide">
                           {formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })}
                         </p>
                       </div>
-                      {!n.isRead && <div className="w-2.5 h-2.5 rounded-full bg-primary-500 flex-shrink-0 mt-2 shadow-[0_0_8px_rgba(217,70,239,0.8)]" />}
+                      {!n.isRead && <span className="w-2 h-2 rounded-full bg-primary-500 flex-shrink-0 mt-2" aria-label="Unread" />}
                     </button>
                   );
                 })}

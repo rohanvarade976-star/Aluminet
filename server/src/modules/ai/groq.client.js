@@ -1,4 +1,5 @@
 const Groq = require('groq-sdk');
+const { parseJsonReply, cleanText } = require('./ai.parse');
 
 // Single source of truth for model names
 const MODELS = {
@@ -26,24 +27,30 @@ const chat = async (messages, options = {}) => {
     temperature: options.temperature ?? 0.7,
     max_tokens: options.maxTokens || 1024,
   });
-  return response.choices[0]?.message?.content || '';
+  // reasoning models put their thinking in <think> blocks: the answer is what follows
+  return cleanText(response.choices[0]?.message?.content || '');
 };
 
+// Asks for JSON. Returns the parsed data after `validate` (from ai.parse.js) has checked its shape, or null when the
+// reply is not usable. A failed request throws (see aiErrorMessage). Never returns invented data.
 const jsonChat = async (messages, options = {}) => {
-  const text = await chat(messages, { ...options, model: options.model || MODELS.default });
-  // Strip markdown code blocks if present
-  const clean = text.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
-  try {
-    return JSON.parse(clean);
-  } catch {
-    // Try to extract JSON from within the response
-    const match = clean.match(/[\[{][\s\S]*[\]}]/);
-    if (match) {
-      try { return JSON.parse(match[0]); } catch {}
-    }
-    console.warn('groq.client: Failed to parse JSON response:', clean.substring(0, 200));
+  const { validate, ...chatOptions } = options;
+  const text = await chat(messages, { ...chatOptions, model: options.model || MODELS.default });
+  const value = parseJsonReply(text);
+  const checked = value !== null && validate ? validate(value) : value;
+  if (checked === null || checked === undefined) {
+    console.warn('groq.client: reply was not usable JSON:', text.substring(0, 200));
     return null;
   }
+  return checked;
 };
 
-module.exports = { getGroq, chat, jsonChat, MODELS };
+// A short, secret-free reason for the server log. A 401 means the key itself is the problem.
+const aiErrorMessage = (err) => {
+  if (err?.status === 401) return 'Groq rejected the API key (401): it is invalid or expired. Create a new key at console.groq.com and set GROQ_API_KEY.';
+  if (err?.status === 404 || err?.status === 400) return `Groq refused the request (${err.status}): check the model name "${MODELS.default}". ${String(err.message).slice(0, 160)}`;
+  if (err?.status === 429) return 'Groq rate limit reached (429).';
+  return String(err?.message || err).slice(0, 200);
+};
+
+module.exports = { getGroq, chat, jsonChat, aiErrorMessage, MODELS };

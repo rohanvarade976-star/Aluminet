@@ -228,6 +228,13 @@
 .stagger-3 { animation-delay: 0.15s; }
 .stagger-4 { animation-delay: 0.20s; }
 
+/* ── Sidebar nav: the list fades out at the top and bottom edge while it scrolls under the fixed parts.
+   The first 20px are the nav's own top padding, so the first label (OVERVIEW) is fully visible when not scrolled. ── */
+.sidebar-scroll {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 20px, #000 calc(100% - 20px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 20px, #000 calc(100% - 20px), transparent 100%);
+}
+
 /* ── Scrollbar hidden ── */
 .scrollbar-hidden::-webkit-scrollbar { display: none; }
 .scrollbar-hidden { -ms-overflow-style: none; scrollbar-width: none; }
