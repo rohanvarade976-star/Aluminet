@@ -28,6 +28,7 @@ const notifRoutes        = require('./routes/notification.routes');
 const jobsRoutes         = require('./routes/jobs.routes');
 const studyGroupRoutes   = require('./routes/studygroups.routes');
 const achievementRoutes  = require('./routes/achievements.routes');
+const searchRoutes       = require('./routes/search.routes');
 
 const app = express();
 const server = http.createServer(app);
@@ -75,6 +76,7 @@ app.use('/api/notifications', notifRoutes);
 app.use('/api/jobs',          jobsRoutes);
 app.use('/api/study-groups',  studyGroupRoutes);
 app.use('/api/achievements',  achievementRoutes);
+app.use('/api/search',        searchRoutes);
 
 app.get('/api/health', (req, res) =>
   res.json({ status: 'AlumiNet v4 running 🚀', ai: 'Groq (qwen/qwen3.8-27b)', timestamp: new Date() })

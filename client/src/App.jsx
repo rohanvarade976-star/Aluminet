@@ -29,6 +29,7 @@ import ResumeAnalyzer from "./pages/AI/ResumeAnalyzer";
 import VerifyMe from "./pages/Verification/VerifyMe";
 import AdminVerify from "./pages/Verification/AdminVerify";
 import JobsBoard from "./pages/Jobs/JobsBoard";
+import SearchPage from './pages/Search/SearchPage';
 import StudyGroups from "./pages/StudyGroups/StudyGroups";
 import NotificationsPage from "./pages/Notifications/NotificationsPage";
 import AchievementsPage from "./pages/Achievements/AchievementsPage";
@@ -108,6 +109,7 @@ export default function App() {
           <Route path="interview-prep" element={<ProtectedRoute roles={[ROLES.STUDENT]}><InterviewPrep /></ProtectedRoute>} />
           <Route path="verify" element={<ProtectedRoute roles={[ROLES.STUDENT, ROLES.ALUMNI]}><VerifyMe /></ProtectedRoute>} />
           <Route path="admin/verify" element={<ProtectedRoute roles={["admin"]}><AdminVerify /></ProtectedRoute>} />
+          <Route path="search" element={<SearchPage />} />
           <Route path="jobs" element={<JobsBoard />} />
           <Route path="study-groups" element={<StudyGroups />} />
           <Route path="notifications" element={<NotificationsPage />} />

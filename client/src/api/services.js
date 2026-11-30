@@ -19,6 +19,10 @@ export const userApi = {
   search: (q, role) => api.get('/users/search', { params: { q, role } }),
 };
 
+export const searchApi = {
+  query: (q, limit) => api.get('/search', { params: { q, limit } }),
+};
+
 export const mentorApi = {
   getAll: (p) => api.get('/mentors', { params: p }),
   getMatches: () => api.get('/mentors/matches'),

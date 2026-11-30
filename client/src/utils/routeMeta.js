@@ -13,6 +13,7 @@ const ROUTES = {
   '/resume': { title: 'Resume Analyzer', subtitle: 'AI feedback' },
   '/verify': { title: 'Verification', subtitle: 'Account trust' },
   '/admin/verify': { title: 'Verifications', subtitle: 'Admin queue' },
+  '/search': { title: 'Search', subtitle: 'Across AlumiNet' },
   '/notifications': { title: 'Notifications', subtitle: 'Updates' },
   '/achievements': { title: 'Achievements', subtitle: 'Points & badges' },
   '/profile/edit': { title: 'Edit Profile', subtitle: 'Your details' },
