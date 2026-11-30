@@ -13,6 +13,7 @@ const StudyGroup = require('../study-groups/studyGroups.model');
 const Message = require('../chat/chat.model');
 const VerificationRequest = require('../verification/verification.model');
 const ApiError = require('../../utils/ApiError');
+const escapeRegex = require('../../utils/escapeRegex');
 
 async function getDashboardStats() {
   const [
@@ -109,10 +110,10 @@ async function listUsers({ role, search, page = 1, limit = 20, flagged }) {
   const filter = {};
   if (role) filter.role = role;
   if (flagged === 'true') filter.isFlagged = true;
-  if (search) filter.$or = [
-    { name: { $regex: search, $options: 'i' } },
-    { email: { $regex: search, $options: 'i' } }
-  ];
+  if (search) {
+    const re = new RegExp(escapeRegex(search), 'i'); // plain text, not a pattern
+    filter.$or = [{ name: re }, { email: re }];
+  }
 
   const users = await User.find(filter)
     .select(FULL_USER_SELECT)

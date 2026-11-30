@@ -175,6 +175,11 @@ await call('PUT', `/api/admin/users/${me.student._id}`, tok.student, { isActive:
 await call('PUT', '/api/admin/fraud/not-an-id/resolve', tok.admin, undefined, 'admin resolve fraud log (bad id)');
 await call('PUT', '/api/admin/fraud/000000000000000000000000/resolve', tok.admin, undefined, 'admin resolve fraud log (unknown id)');
 await call('GET', '/api/admin/users?role=alumni&limit=3', tok.admin, undefined, 'admin users (filtered)');
+await call('GET', '/api/admin/users?search=%28', tok.admin, undefined, 'admin users (search "(")');
+{
+  const r = await call('GET', '/api/admin/users?search=.*', tok.admin, undefined, 'admin users (search ".*")');
+  rec('admin users search ".*" matches nothing (literal text)', (r.data?.users || []).length === 0);
+}
 await call('GET', '/api/admin/fraud', tok.student, undefined, 'admin fraud logs (student -> 403)');
 
 // ── jobs: validation (these do not write anything) ──
