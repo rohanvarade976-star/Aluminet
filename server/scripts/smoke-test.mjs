@@ -375,6 +375,18 @@ if (WRITE) {
     await call('DELETE', `/api/chat/messages/${msgTwo?._id}`, tok.student, undefined, 'chat delete message (sender, REST) [write]');
     await call('DELETE', '/api/chat/messages/not-an-id', tok.student, undefined, 'chat delete message (bad id) [write]');
     await call('DELETE', '/api/chat/messages/000000000000000000000000', tok.student, undefined, 'chat delete message (unknown id) [write]');
+    // handlers must exist the instant the socket connects: a join_room sent from inside the 'connect'
+    // callback (no delay at all) has to be handled, so the alumnus (already in the room) hears user_joined
+    const joined = [];
+    sAlumni.on('user_joined', (e) => joined.push(e));
+    const sFresh = await new Promise((resolve, reject) => {
+      const k = io(BASE, { auth: { token: tok.student }, transports: ['websocket'], reconnection: false });
+      k.on('connect', () => { k.emit('join_room', room); resolve(k); });
+      k.on('connect_error', reject);
+    });
+    await until(() => joined.length >= 1);
+    rec('socket: join_room sent inside the connect callback is handled [write]', joined.length >= 1 && joined[0].room === room);
+    sFresh.close();
     sStudent.close(); sAlumni.close();
   }
 

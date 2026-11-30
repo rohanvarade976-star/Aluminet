@@ -9,7 +9,7 @@ const socketio = require('socket.io');
 const app = require('./app');
 const connectDB = require('./config/db');
 const { isEmailConfigured } = require('./services/emailService');
-const { initSocket } = require('./socket/socketHandler');
+const { initSocket } = require('./socket');
 const { startFraudDecayJob } = require('./jobs/fraudDecay.job');
 
 const server = http.createServer(app);
