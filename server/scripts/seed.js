@@ -28,7 +28,7 @@ const StudyGroup = require('../src/modules/study-groups/studyGroups.model');
 const Notification = require('../src/modules/notifications/notifications.model');
 const Achievement = require('../src/modules/achievements/achievements.model');
 const FraudLog = require('../src/models/FraudLog');
-const ResumeAnalysis = require('../src/models/ResumeAnalysis');
+const ResumeAnalysis = require('../src/modules/ai/ai.model');
 
 const PASSWORD = 'demo123';
 const DAY = 86400000;

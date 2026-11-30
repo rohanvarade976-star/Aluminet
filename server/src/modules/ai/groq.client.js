@@ -41,7 +41,7 @@ const jsonChat = async (messages, options = {}) => {
     if (match) {
       try { return JSON.parse(match[0]); } catch {}
     }
-    console.warn('groqService: Failed to parse JSON response:', clean.substring(0, 200));
+    console.warn('groq.client: Failed to parse JSON response:', clean.substring(0, 200));
     return null;
   }
 };

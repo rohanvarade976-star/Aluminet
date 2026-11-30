@@ -18,7 +18,7 @@ const fs = require('fs');
 require('../src/config/env'); // loads server/.env
 const mongoose = require('mongoose');
 const VerificationRequest = require('../src/modules/verification/verification.model');
-const ResumeAnalysis = require('../src/models/ResumeAnalysis');
+const ResumeAnalysis = require('../src/modules/ai/ai.model');
 const { UPLOADS_DIR, PRIVATE_DIR } = require('../src/utils/uploadPaths');
 
 const DRY_RUN = process.argv.includes('--dry-run');

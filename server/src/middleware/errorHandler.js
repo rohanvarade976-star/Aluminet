@@ -3,7 +3,7 @@
  *
  *   - status: err.statusCode (ApiError) or err.status (body-parser, multer wrappers), default 500
  *   - 4xx: the error's own message is shown (it is meant for the client)
- *   - 5xx: the real message in development; "Internal server error" in production
+ *   - 5xx: the real message in development; "Internal server error" in production (unless it is an ApiError)
  *   - the stack trace is only ever logged on the server, never sent
  */
 const isProduction = () => process.env.NODE_ENV === 'production';
@@ -19,7 +19,8 @@ function errorHandler(err, req, res, next) {
   if (serverError) console.error(err.stack || err);
   else if (!isProduction()) console.warn(`${status} ${err.message}`);
 
-  const message = serverError && isProduction()
+  // An ApiError's message is written for the client, so it is shown even for a 5xx
+  const message = serverError && isProduction() && err.name !== 'ApiError'
     ? 'Internal server error'
     : (err.message || 'Internal server error');
 
