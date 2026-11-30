@@ -183,6 +183,33 @@ await call('POST', '/api/study-groups/not-an-id/join', tok.student, undefined, '
 await call('POST', '/api/study-groups/not-an-id/messages', tok.student, { content: 'x' }, 'study-groups message (bad id)');
 await call('GET', '/api/achievements/not-an-id', tok.student, undefined, 'achievements of user (bad id)');
 
+// ── notification ownership: someone else's notification (or an unknown id) is a 404 and is left alone ──
+{
+  const theirs = await call('GET', '/api/notifications', tok.alumni, undefined, 'notifications list (alumni)');
+  const theirId = theirs.data?.notifications?.[0]?._id;
+  await call('PUT', `/api/notifications/${theirId}/read`, tok.student, undefined, "notifications mark read (someone else's -> 404)");
+  await call('DELETE', `/api/notifications/${theirId}`, tok.student, undefined, "notifications delete (someone else's -> 404)");
+  await call('PUT', '/api/notifications/000000000000000000000000/read', tok.student, undefined, 'notifications mark read (unknown id -> 404)');
+  const after = await call('GET', '/api/notifications', tok.alumni, undefined, 'notifications list (alumni, again)');
+  rec("notifications: the other user's notification is still there", (after.data?.notifications || []).some((n) => n._id === theirId));
+}
+
+// ── event duration validation (no writes: these are all rejected) ──
+const evBase = { title: 'T', description: 'D', scheduledAt: new Date(Date.now() + 86400000).toISOString() };
+await call('POST', '/api/events', tok.alumni, { ...evBase, duration: 5 }, 'events create (duration 5 -> 400)');
+await call('POST', '/api/events', tok.alumni, { ...evBase, duration: 1000 }, 'events create (duration 1000 -> 400)');
+await call('POST', '/api/events', tok.alumni, { ...evBase, duration: 'abc' }, 'events create (duration "abc" -> 400)');
+
+// ── search text is plain text, not a pattern ──
+await call('GET', '/api/forum?search=%28', tok.student, undefined, 'forum list (search "(")');
+await call('GET', '/api/study-groups?search=%28', tok.student, undefined, 'study-groups list (search "(")');
+{
+  const all = await call('GET', '/api/forum?search=.*', tok.student, undefined, 'forum list (search ".*")');
+  rec('forum search ".*" matches nothing (literal text)', (all.data?.posts || []).length === 0);
+  const groups = await call('GET', '/api/study-groups?search=.*', tok.student, undefined, 'study-groups list (search ".*")');
+  rec('study-groups search ".*" matches nothing (literal text)', (groups.data?.groups || []).length === 0);
+}
+
 // ── write round trips (only with --write) ──
 if (WRITE) {
   // events
@@ -191,6 +218,10 @@ if (WRITE) {
     scheduledAt: new Date(Date.now() + 5 * 86400000).toISOString(), maxAttendees: 50, tags: ['smoke'], isPublished: true,
   }, 'events create (alumni) [write]');
   const evId = ev.data?.event?._id;
+  rec('events create: duration defaults to 60 [write]', ev.data?.event?.duration === 60);
+  const ev90 = await call('POST', '/api/events', tok.alumni, { ...evBase, duration: 90 }, 'events create (duration 90) [write]');
+  rec('events create: duration 90 is saved [write]', ev90.data?.event?.duration === 90);
+  await call('DELETE', `/api/events/${ev90.data?.event?._id}`, tok.alumni, undefined, 'events delete (duration test) [write]');
   await call('POST', `/api/events/${evId}/rsvp`, tok.student, undefined, 'events rsvp (student) [write]');
   await call('POST', `/api/events/${evId}/rsvp`, tok.student, undefined, 'events rsvp cancel (student) [write]');
   await call('PUT', `/api/events/${evId}`, tok.alumni, { title: 'Smoke Test Event (edited)' }, 'events update (host) [write]');
@@ -206,6 +237,11 @@ if (WRITE) {
   await call('POST', '/api/forum', tok.student, { title: 'only a title' }, 'forum create (missing content -> 400) [write]');
   await call('POST', `/api/forum/${postId}/replies`, tok.alumni, { content: 'A reply' }, 'forum reply (alumni) [write]');
   await call('POST', `/api/forum/${postId}/upvote`, tok.alumni, undefined, 'forum upvote (alumni) [write]');
+  {
+    const mine = await call('GET', '/api/notifications?limit=50', tok.student, undefined, 'notifications list after upvote (author) [write]');
+    rec('forum upvote: the author gets a post_upvoted notification [write]',
+      (mine.data?.notifications || []).some((n) => n.type === 'post_upvoted' && n.link === `/forum/${postId}`));
+  }
   await call('POST', `/api/forum/${postId}/upvote`, tok.alumni, undefined, 'forum un-upvote (alumni) [write]');
   await call('GET', `/api/forum/${postId}`, tok.alumni, undefined, 'forum thread with reply [write]');
   await call('DELETE', `/api/forum/${postId}`, tok.alumni, undefined, 'forum delete (non-author alumni -> 403) [write]');
@@ -224,9 +260,9 @@ if (WRITE) {
   // notifications
   const notes = await call('GET', '/api/notifications', tok.student, undefined, 'notifications list [write]');
   const noteId = notes.data?.notifications?.[0]?._id;
-  await call('PUT', `/api/notifications/${noteId}/read`, tok.student, undefined, 'notifications mark one read [write]');
+  await call('PUT', `/api/notifications/${noteId}/read`, tok.student, undefined, 'notifications mark one read (own) [write]');
   await call('PUT', '/api/notifications/read-all', tok.student, undefined, 'notifications mark all read [write]');
-  await call('DELETE', `/api/notifications/${noteId}`, tok.student, undefined, 'notifications delete one [write]');
+  await call('DELETE', `/api/notifications/${noteId}`, tok.student, undefined, 'notifications delete one (own) [write]');
 }
 
 // ── search ──

@@ -4,6 +4,7 @@
  */
 const StudyGroup = require('./studyGroups.model');
 const ApiError = require('../../utils/ApiError');
+const escapeRegex = require('../../utils/escapeRegex');
 const { createNotification } = require('../notifications/notifications.service');
 const { awardAchievement } = require('../achievements/achievements.service');
 
@@ -30,11 +31,10 @@ async function createGroup(user, input) {
 async function listGroups({ search, department, page = 1, limit = 12 }) {
   const filter = { isActive: true, isPublic: true };
   if (department) filter.department = department;
-  if (search) filter.$or = [
-    { name: { $regex: search, $options: 'i' } },
-    { subject: { $regex: search, $options: 'i' } },
-    { tags: { $in: [new RegExp(search, 'i')] } }
-  ];
+  if (search) {
+    const re = new RegExp(escapeRegex(search), 'i'); // plain text, not a pattern
+    filter.$or = [{ name: re }, { subject: re }, { tags: re }];
+  }
   const groups = await StudyGroup.find(filter)
     .populate('creator', 'name avatar')
     .populate('members', 'name avatar')

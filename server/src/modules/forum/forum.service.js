@@ -4,6 +4,7 @@
  */
 const ForumPost = require('./forum.model');
 const ApiError = require('../../utils/ApiError');
+const escapeRegex = require('../../utils/escapeRegex');
 const { createNotification } = require('../notifications/notifications.service');
 const { awardAchievement } = require('../achievements/achievements.service');
 
@@ -23,11 +24,10 @@ async function createPost(user, { title, content, category, tags }, io) {
 async function listPosts({ category, search, page = 1, limit = 15 }) {
   const filter = {};
   if (category) filter.category = category;
-  if (search) filter.$or = [
-    { title: { $regex: search, $options: 'i' } },
-    { content: { $regex: search, $options: 'i' } },
-    { tags: { $in: [new RegExp(search, 'i')] } }
-  ];
+  if (search) {
+    const re = new RegExp(escapeRegex(search), 'i'); // plain text, not a pattern
+    filter.$or = [{ title: re }, { content: re }, { tags: re }];
+  }
   const posts = await ForumPost.find(filter)
     .populate('author', 'name avatar role currentRole')
     .select('-replies')

@@ -9,7 +9,7 @@ const { awardAchievement } = require('../achievements/achievements.service');
 const { sendEmail } = require('../../services/emailService');
 
 // What a client may set when creating an event (the host is always the caller)
-const CREATE_FIELDS = ['title', 'description', 'type', 'scheduledAt', 'maxAttendees', 'meetLink', 'tags', 'isPublished'];
+const CREATE_FIELDS = ['title', 'description', 'type', 'scheduledAt', 'duration', 'maxAttendees', 'meetLink', 'tags', 'isPublished'];
 
 // The only fields updateEvent accepts (host, speakers and attendees can never be changed this way)
 const UPDATABLE_EVENT_FIELDS = ['title', 'description', 'type', 'scheduledAt', 'duration', 'meetLink', 'maxAttendees', 'tags', 'isPublished'];

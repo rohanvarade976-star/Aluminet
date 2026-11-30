@@ -12,11 +12,11 @@ exports.markRead = asyncHandler(async (req, res) => {
 });
 
 exports.markOneRead = asyncHandler(async (req, res) => {
-  await notifications.markOneRead(req.params.id);
+  await notifications.markOneRead(req.user, req.params.id);
   res.json({ message: 'Marked as read' });
 });
 
 exports.deleteNotification = asyncHandler(async (req, res) => {
-  await notifications.deleteNotification(req.params.id);
+  await notifications.deleteNotification(req.user, req.params.id);
   res.json({ message: 'Deleted' });
 });
