@@ -11,6 +11,9 @@ require('dotenv').config({ path: path.join(__dirname, '../../.env') });
 // The app cannot work without these
 const REQUIRED_ENV = ['MONGODB_URI', 'JWT_SECRET', 'JWT_REFRESH_SECRET', 'GROQ_API_KEY'];
 
+// Optional: each has a default, so a missing one is never an error (see server/.env.example)
+const OPTIONAL_ENV = ['GROQ_MODEL', 'AI_RATE_LIMIT_MAX', 'AUTH_RATE_LIMIT_MAX', 'API_RATE_LIMIT_MAX', 'FRAUD_WRITE_LIMIT', 'CLIENT_URL', 'PORT'];
+
 function missingEnv(names = REQUIRED_ENV) {
   return names.filter((name) => !process.env[name] || !process.env[name].trim());
 }
@@ -27,4 +30,4 @@ function validateEnv(names = REQUIRED_ENV) {
 // Browser origin allowed by CORS (HTTP and Socket.io)
 const clientUrl = () => process.env.CLIENT_URL || 'http://localhost:5173';
 
-module.exports = { REQUIRED_ENV, missingEnv, validateEnv, clientUrl };
+module.exports = { REQUIRED_ENV, OPTIONAL_ENV, missingEnv, validateEnv, clientUrl };

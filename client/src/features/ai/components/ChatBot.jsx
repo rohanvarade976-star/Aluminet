@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Bot, Send, X, Minimize2, Maximize2, Sparkles } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { aiApi } from '../api';
 import useAuthStore from '../../auth/store';
 import { isBotVisible } from '../botVisibility';
@@ -55,6 +56,7 @@ export default function ChatBot() {
       // the server says clearly when the AI is unavailable; anything else is a connection problem
       const text = err.response?.data?.error || "Sorry, I'm having trouble connecting right now. Please try again!";
       setMessages(prev => [...prev, { role: 'assistant', content: text }]);
+      if (err.response?.status === 429) toast.error(text); // the per-user AI limit
     } finally { setLoading(false); }
   };
 

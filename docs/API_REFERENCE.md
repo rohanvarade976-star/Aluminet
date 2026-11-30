@@ -15,7 +15,7 @@
 - `GET /api/mentors/sessions` - Fetch scheduled mentorship sessions for current user.
 
 ### Generative AI Suite (`/api/ai`)
-- `POST /api/ai/chat` - Message the AlumiBot AI career assistant (`qwen/qwen3.8-27b`).
+- `POST /api/ai/chat` - Message the AlumiBot AI career assistant (model set by `GROQ_MODEL`, default `openai/gpt-oss-20b`).
 - `GET /api/ai/skill-gap?targetRole=:role` - Generate skill gap analysis and roadmap.
 - `GET /api/ai/interview-questions?role=:role&level=:level` - Generate tiered interview prep questions.
 - `GET /api/ai/forum-suggestion/:postId` - Generate AI contextual answer for a discussion post.

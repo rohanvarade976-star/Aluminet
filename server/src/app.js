@@ -11,6 +11,7 @@ const rateLimit = require('express-rate-limit');
 
 const { AVATARS_DIR } = require('./utils/uploadPaths');
 const errorHandler = require('./middleware/errorHandler');
+const { MODELS } = require('./modules/ai/groq.client');
 
 // Routes
 const authRoutes         = require('./modules/auth/auth.routes');
@@ -68,7 +69,7 @@ app.use('/api/achievements',  achievementRoutes);
 app.use('/api/search',        searchRoutes);
 
 app.get('/api/health', (req, res) =>
-  res.json({ status: 'AlumiNet v4 running 🚀', ai: 'Groq (qwen/qwen3.8-27b)', timestamp: new Date() })
+  res.json({ status: 'AlumiNet v4 running 🚀', ai: `Groq (${MODELS.default})`, timestamp: new Date() })
 );
 
 // Global error handler (must come last)

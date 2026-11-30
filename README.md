@@ -10,7 +10,7 @@ A production-grade, full-stack platform bridging the gap between university engi
 | Module | Technical Overview |
 |---|---|
 | 🎯 **Intelligent Alumni Matching** | Deterministic weighted overlap algorithm evaluating technical skill coverage (60%) and career interests (40%) with a strict 70% threshold. |
-| 🤖 **Generative AI Career Suite** | Powered by Groq (`qwen/qwen3.8-27b`) for sub-second career guidance, personalized skill-gap roadmaps, and mock technical interview questions. |
+| 🤖 **Generative AI Career Suite** | Powered by Groq (`openai/gpt-oss-20b` by default, set `GROQ_MODEL` to change it) for sub-second career guidance, personalized skill-gap roadmaps, and mock technical interview questions. |
 | 💬 **Real-Time Collaboration** | Socket.io WebSockets with room multiplexing, optimistic updates via Zustand, typing indicators, read receipts, and online presence tracking. |
 | 🛡️ **Identity Verification & RBAC** | Institutional ID verification workflow separating Student, Alumni, and Admin access levels. |
 | 🚨 **Automated Fraud Prevention** | IP burst detection and cumulative fraud scoring with automated account flagging and a scheduled 24-hour score decay routine. |
@@ -28,7 +28,7 @@ A production-grade, full-stack platform bridging the gap between university engi
 - **Backend:** Node.js, Express.js (REST API, MVC Architecture)
 - **Database:** MongoDB Atlas, Mongoose ODM
 - **Real-Time:** Socket.io
-- **AI Engine:** Groq SDK (`qwen/qwen3.8-27b`)
+- **AI Engine:** Groq SDK (`openai/gpt-oss-20b`, configurable with `GROQ_MODEL`)
 - **Authentication:** JWT (Access & Refresh tokens), Bcrypt.js (12 rounds)
 - **Security:** Helmet, Express Rate Limit, Express Validator
 

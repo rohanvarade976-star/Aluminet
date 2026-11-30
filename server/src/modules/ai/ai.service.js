@@ -13,14 +13,17 @@ const pdfParse = require('pdf-parse');
 const ResumeAnalysis = require('./ai.model');
 const { chat, jsonChat, aiErrorMessage, MODELS } = require('./groq.client');
 const parse = require('./ai.parse');
+const { MESSAGES, userMessage } = require('./ai.errors');
 const prompts = require('./ai.prompts');
 const User = require('../users/users.model');
 const ForumPost = require('../forum/forum.model');
 const { recommendedJobsFor } = require('../jobs/jobs.recommend');
 const ApiError = require('../../utils/ApiError');
 
-const UNAVAILABLE = 'The AI service is unavailable right now. Please try again in a moment.';
-const UNREADABLE = 'The AI gave an answer we could not read. Please try again.';
+// Token budgets. gpt-oss spends some tokens thinking before it answers, so these leave generous room: a reply that
+// still hits the limit is reported as unreadable (groq.client.js), never used.
+const MAX_TOKENS = { chat: 800, resume: 1500, jobs: 1500, forum: 500, skillGap: 1200, interview: 1500 };
+const UNREADABLE = MESSAGES.unreadable;
 
 // Ask the model for JSON of a given shape. Throws a 503 if the request fails or the reply is not usable.
 async function askJson(messages, options, label) {
@@ -29,7 +32,7 @@ async function askJson(messages, options, label) {
     result = await jsonChat(messages, options);
   } catch (err) {
     console.warn(`${label}: AI request failed:`, aiErrorMessage(err));
-    throw new ApiError(503, UNAVAILABLE);
+    throw new ApiError(503, userMessage(err)); // busy (429), too slow, cut off, or unavailable
   }
   if (result === null || result === undefined) throw new ApiError(503, UNREADABLE);
   return result;
@@ -44,13 +47,13 @@ async function askText(messages, options, label) {
   } catch (err) {
     if (err instanceof ApiError) throw err;
     console.warn(`${label}: AI request failed:`, aiErrorMessage(err));
-    throw new ApiError(503, UNAVAILABLE);
+    throw new ApiError(503, userMessage(err));
   }
 }
 
 // ── Chatbot ────────────────────────────────────────────────────
 async function chatReply(user, { message, history = [] }) {
-  const reply = await askText(prompts.chatMessages(user, history, message), { model: MODELS.default, maxTokens: 512 }, 'Chat');
+  const reply = await askText(prompts.chatMessages(user, history, message), { model: MODELS.default, maxTokens: MAX_TOKENS.chat }, 'Chat');
   return { reply };
 }
 
@@ -74,7 +77,7 @@ async function analyzeResume(user, file) {
 
     const analysis = await askJson(
       prompts.resumeMessages(resumeText),
-      { maxTokens: 900, validate: parse.asResumeAnalysis },
+      { maxTokens: MAX_TOKENS.resume, validate: parse.asResumeAnalysis },
       'Resume',
     );
 
@@ -100,7 +103,7 @@ async function getResumeAnalysis(user) {
 async function getJobRecommendations(authUser) {
   const user = await User.findById(authUser._id);
   try {
-    const jobs = await jsonChat(prompts.jobRecommendationMessages(user), { maxTokens: 1000, validate: parse.asJobRecs });
+    const jobs = await jsonChat(prompts.jobRecommendationMessages(user), { maxTokens: MAX_TOKENS.jobs, validate: parse.asJobRecs });
     if (jobs) return { source: 'ai', unavailable: false, jobs, boardJobs: [] };
     console.warn('Jobs: the AI reply was not usable, showing board jobs');
   } catch (err) {
@@ -113,20 +116,20 @@ async function getJobRecommendations(authUser) {
 async function getForumSuggestion(postId) {
   const post = await ForumPost.findById(postId);
   if (!post) throw ApiError.notFound('Post not found');
-  const suggestion = await askText(prompts.forumSuggestionMessages(post), { model: MODELS.default, maxTokens: 300 }, 'Forum');
+  const suggestion = await askText(prompts.forumSuggestionMessages(post), { model: MODELS.default, maxTokens: MAX_TOKENS.forum }, 'Forum');
   return { suggestion };
 }
 
 // ── Skill gap ─────────────────────────────────────────────────
 async function getSkillGap(authUser, targetRole) {
   const user = await User.findById(authUser._id);
-  const skillGap = await askJson(prompts.skillGapMessages(user, targetRole), { maxTokens: 800, validate: parse.asSkillGap }, 'SkillGap');
+  const skillGap = await askJson(prompts.skillGapMessages(user, targetRole), { maxTokens: MAX_TOKENS.skillGap, validate: parse.asSkillGap }, 'SkillGap');
   return { skillGap };
 }
 
 // ── Interview prep ─────────────────────────────────────────────
 async function getInterviewQuestions(role, level = 'fresher') {
-  const questions = await askJson(prompts.interviewMessages(role, level), { maxTokens: 900, validate: parse.asInterviewQuestions }, 'InterviewPrep');
+  const questions = await askJson(prompts.interviewMessages(role, level), { maxTokens: MAX_TOKENS.interview, validate: parse.asInterviewQuestions }, 'InterviewPrep');
   return { questions };
 }
 

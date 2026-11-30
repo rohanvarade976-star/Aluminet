@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
 import { jobRecsQuery } from '../queries';
 import PageSkeleton from '../../../components/ui/PageSkeleton';
 import EmptyState from '../../../components/ui/EmptyState';
@@ -98,17 +100,22 @@ export default function JobRecommendations() {
   const data = recs.data;
   const refreshing = recs.isFetching && !recs.isPending;
   const retry = () => recs.refetch();
+
+  // The server's own words when it refuses (for example the per-user AI limit: "wait 30 seconds"): shown as a toast
+  const errorText = recs.isError ? (recs.error?.response?.data?.error || 'Could not load recommendations. Please try again.') : '';
+  useEffect(() => { if (errorText) toast.error(errorText); }, [errorText, recs.errorUpdatedAt]);
+
   if (recs.isPending) return <PageSkeleton />;
 
   const mySkills = new Set((user?.skills || []).map(s => s.toLowerCase()));
   const aiJobs = data?.jobs || [];
   const boardJobs = data?.boardJobs || [];
-  const unavailable = recs.isError || !!data?.unavailable;
+  const unavailable = !recs.isError && !!data?.unavailable;
 
   return (
     <PageContainer>
       <PageHeader icon={Briefcase} iconTone="ai" title="AI Job Recommendations" subtitle="Personalized roles based on your profile and skills"
-        actions={!unavailable && (
+        actions={!unavailable && !recs.isError && (
           <button onClick={retry} disabled={refreshing} className="btn-secondary">
             <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} /> Refresh
           </button>
@@ -122,7 +129,16 @@ export default function JobRecommendations() {
         </div>
       )}
 
-      {unavailable ? (
+      {recs.isError ? (
+        <div className="card p-4 flex flex-wrap items-center justify-between gap-3 border-l-4 border-warning-500">
+          <p className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300">
+            <Info className="w-4 h-4 mt-0.5 flex-shrink-0 text-warning-600" /> {errorText}
+          </p>
+          <button onClick={retry} disabled={refreshing} className="btn-secondary btn-sm">
+            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} /> Try again
+          </button>
+        </div>
+      ) : unavailable ? (
         <>
           <div className="card p-4 mb-5 flex flex-wrap items-center justify-between gap-3 border-l-4 border-primary-500">
             <p className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300">

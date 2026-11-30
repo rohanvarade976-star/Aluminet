@@ -15,7 +15,7 @@ AlumiNet is engineered as a monolithic MERN architecture designed for maintainab
    │
    ├── Core Services
    │    ├── Matching Engine (Weighted Skills 60% + Interests 40%)
-   │    ├── AI Service (Groq SDK: qwen/qwen3.8-27b)
+   │    ├── AI Service (Groq SDK: openai/gpt-oss-20b, set by GROQ_MODEL)
    │    └── Notification & Real-Time Handler
    │
    └── Persistence Layer (MongoDB Atlas via Mongoose)

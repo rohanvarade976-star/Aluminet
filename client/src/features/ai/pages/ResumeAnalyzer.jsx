@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
 import { aiApi } from '../api';
 import { savedResumeQuery } from '../queries';
 import { qk } from '../../../lib/queryKeys';
@@ -19,7 +20,7 @@ export default function ResumeAnalyzer() {
 
   const handleFile = (f) => {
     if (f && (f.type === 'application/pdf' || f.type === 'text/plain')) setFile(f);
-    else alert('Please upload a PDF or TXT file');
+    else toast.error('Please upload a PDF or TXT file');
   };
 
   const analyzeMutation = useMutation({
@@ -28,7 +29,7 @@ export default function ResumeAnalyzer() {
       queryClient.setQueryData(qk.ai.resume(), data.analysis); // the new analysis replaces the saved one
       setReplacing(false);
     },
-    onError: (err) => alert(err.response?.data?.error || 'Analysis failed'),
+    onError: (err) => toast.error(err.response?.data?.error || 'Analysis failed. Please try again.'),
   });
   const loading = analyzeMutation.isPending;
   const analyze = () => {
