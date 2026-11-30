@@ -1,4 +1,7 @@
 const User = require('../models/User');
+const MentorSession = require('../models/MentorSession');
+const JobPosting = require('../models/JobPosting');
+const { findMatchesForStudent } = require('../services/matchingEngine');
 const { awardAchievement } = require('./achievements.controller');
 const { PUBLIC_USER_SELECT, FULL_USER_SELECT, OWNER_USER_SELECT } = require('../utils/userFields');
 
@@ -11,6 +14,67 @@ exports.getProfile = async (req, res) => {
       .select(isAdmin ? FULL_USER_SELECT : isOwner ? OWNER_USER_SELECT : PUBLIC_USER_SELECT);
     if (!user) return res.status(404).json({ error: 'User not found' });
     res.json({ user });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+// Profile fields that count toward completeness, with a label for the "missing" list
+const PROFILE_FIELDS = [
+  ['bio', 'Bio'], ['skills', 'Skills'], ['interests', 'Interests'], ['department', 'Department'],
+  ['graduationYear', 'Graduation year'], ['linkedIn', 'LinkedIn'], ['github', 'GitHub'], ['avatar', 'Profile photo'],
+];
+
+// Dashboard numbers for the logged-in student
+exports.getMySummary = async (req, res) => {
+  try {
+    const student = req.user;
+    const now = new Date();
+    const mine = { mentee: student._id };
+
+    const [upcomingSessions, completedSessions, matches, next, jobs] = await Promise.all([
+      MentorSession.countDocuments({ ...mine, status: { $in: ['pending', 'confirmed'] }, scheduledAt: { $gte: now } }),
+      MentorSession.countDocuments({ ...mine, status: 'completed' }),
+      findMatchesForStudent(student),
+      MentorSession.findOne({ ...mine, status: 'confirmed', scheduledAt: { $gte: now } })
+        .sort({ scheduledAt: 1 })
+        .populate('mentor', 'name avatar currentRole currentCompany'),
+      JobPosting.find({ isActive: true, $or: [{ deadline: { $exists: false } }, { deadline: null }, { deadline: { $gte: now } }] })
+        .select('title company location type skills salary deadline applyLink applyEmail experienceLevel createdAt'),
+    ]);
+
+    // Profile completeness
+    const filled = (key) => {
+      const v = student[key];
+      return Array.isArray(v) ? v.length > 0 : !!v;
+    };
+    const missing = PROFILE_FIELDS.filter(([key]) => !filled(key)).map(([, label]) => label);
+    const profileCompleteness = {
+      percent: Math.round(((PROFILE_FIELDS.length - missing.length) / PROFILE_FIELDS.length) * 100),
+      missing,
+    };
+
+    const nextSession = next && {
+      _id: next._id, title: next.title, scheduledAt: next.scheduledAt, duration: next.duration, meetLink: next.meetLink,
+      mentor: next.mentor && {
+        _id: next.mentor._id, name: next.mentor.name, avatar: next.mentor.avatar,
+        currentRole: next.mentor.currentRole, currentCompany: next.mentor.currentCompany,
+      },
+    };
+
+    // Up to 3 open jobs sharing the most skills with the student (case-insensitive); ties go to the newest
+    const mySkills = new Set((student.skills || []).map((s) => s.toLowerCase().trim()));
+    const recommendedJobs = jobs
+      .map((job) => ({ job, shared: (job.skills || []).filter((s) => mySkills.has(s.toLowerCase().trim())) }))
+      .filter((x) => x.shared.length > 0)
+      .sort((a, b) => b.shared.length - a.shared.length || b.job.createdAt - a.job.createdAt)
+      .slice(0, 3)
+      .map(({ job, shared }) => ({ ...job.toObject(), matchingSkills: shared }));
+
+    res.json({
+      upcomingSessions, completedSessions, matchCount: matches.length, points: student.points || 0,
+      profileCompleteness, nextSession: nextSession || null, recommendedJobs,
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

@@ -1,6 +1,6 @@
 const router = require('express').Router();
-const { getProfile, updateProfile, uploadAvatar, searchUsers } = require('../controllers/user.controller');
-const { protect } = require('../middleware/auth.middleware');
+const { getProfile, getMySummary, updateProfile, uploadAvatar, searchUsers } = require('../controllers/user.controller');
+const { protect, authorize } = require('../middleware/auth.middleware');
 const multer = require('multer');
 
 const path = require('path');
@@ -26,6 +26,7 @@ const upload = multer({
 });
 
 router.get('/search', protect, searchUsers);
+router.get('/me/summary', protect, authorize('student'), getMySummary); // before /:id
 router.get('/:id', protect, getProfile);
 router.put('/profile', protect, updateProfile);
 router.post('/avatar', protect, upload.single('avatar'), uploadAvatar);

@@ -22,10 +22,12 @@ exports.createEvent = async (req, res) => {
 
 exports.getEvents = async (req, res) => {
   try {
-    const { type, status, page = 1, limit = 10 } = req.query;
+    const { type, status, upcoming, page = 1, limit = 10 } = req.query;
     const filter = { isPublished: true };
     if (type) filter.type = type;
     if (status) filter.status = status;
+    // upcoming=true: only events that haven't started yet (the sort below is already soonest first)
+    if (upcoming === 'true') filter.scheduledAt = { $gte: new Date() };
 
     const events = await Event.find(filter)
       .populate('host', 'name avatar currentRole currentCompany')

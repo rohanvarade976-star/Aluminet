@@ -56,4 +56,15 @@ function matchMentors(student, mentors) {
   return results;
 }
 
-module.exports = { matchMentors };
+/**
+ * Matches a student against every available mentor (verified, active, unflagged alumni).
+ * Shared by GET /mentors/matches and the student dashboard summary.
+ */
+async function findMatchesForStudent(student) {
+  const User = require('../models/User'); // required lazily: matchMentors itself stays DB-free
+  const mentors = await User.find({ role: 'alumni', verificationStatus: 'approved', isActive: true, isFlagged: false })
+    .select('name avatar department currentCompany currentRole skills interests bio graduationYear location');
+  return matchMentors(student, mentors);
+}
+
+module.exports = { matchMentors, findMatchesForStudent };

@@ -1,6 +1,6 @@
 const User = require('../models/User');
 const MentorSession = require('../models/MentorSession');
-const { matchMentors } = require('../services/matchingEngine');
+const { findMatchesForStudent } = require('../services/matchingEngine');
 const { sendEmail } = require('../services/emailService');
 const { awardAchievement } = require('./achievements.controller');
 const { createNotification } = require('./notification.controller');
@@ -9,12 +9,7 @@ const { createNotification } = require('./notification.controller');
 exports.getMatches = async (req, res) => {
   try {
     const student = await User.findById(req.user._id);
-    // Only verified alumni can be mentors
-    const mentors = await User.find({ role: 'alumni', verificationStatus: 'approved', isActive: true, isFlagged: false })
-      .select('name avatar department currentCompany currentRole skills interests bio graduationYear location');
-
-    let matches = matchMentors(student, mentors);
-
+    const matches = await findMatchesForStudent(student);
 
     res.json({ matches });
   } catch (err) {
