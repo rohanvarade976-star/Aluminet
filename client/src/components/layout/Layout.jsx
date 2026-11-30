@@ -5,6 +5,7 @@ import AnimatedPage from '../ui/AnimatedPage';
 import Sidebar from './Sidebar';
 import Header from './Header';
 import RouteFallback from './RouteFallback';
+import ErrorBoundary from './ErrorBoundary';
 import { preloadNavForRole } from '../../app/routePreload';
 import useAuthStore from '../../features/auth/store';
 import { isBotVisible } from '../../features/ai/botVisibility';
@@ -48,9 +49,12 @@ export default function Layout() {
         <main className={`flex-1 flex flex-col relative z-10 overflow-y-auto min-h-0 bg-[#F8FAFC] dark:bg-slate-950 ${botPadding}`}>
           {/* Only the page can suspend: the sidebar and header above stay mounted */}
           <AnimatedPage key={location.pathname}>
-            <Suspense fallback={<RouteFallback />}>
-              <Outlet />
-            </Suspense>
+            {/* A page that fails to load shows its error here; the key clears it when you go to another page */}
+            <ErrorBoundary inline key={location.pathname}>
+              <Suspense fallback={<RouteFallback />}>
+                <Outlet />
+              </Suspense>
+            </ErrorBoundary>
           </AnimatedPage>
         </main>
       </div>
