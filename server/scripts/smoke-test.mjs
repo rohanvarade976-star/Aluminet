@@ -137,6 +137,21 @@ const verifs = await call('GET', '/api/verification/all?status=pending', tok.adm
 await call('GET', '/api/verification/all?status=pending', tok.student, undefined, 'verification all (student -> 403)');
 await call('GET', `/api/verification/${verifs.data?.verifs?.[0]?._id}/file/collegeId`, tok.admin, undefined, 'verification file (empty -> 404)');
 
+await call('GET', '/api/verification/not-an-id/file/collegeId', tok.admin, undefined, 'verification file (bad id)');
+await call('GET', `/api/verification/${verifs.data?.verifs?.[0]?._id}/file/passport`, tok.admin, undefined, 'verification file (unknown field)');
+await call('PUT', '/api/verification/not-an-id/review', tok.admin, { status: 'approved' }, 'verification review (bad id)');
+await call('PUT', '/api/verification/000000000000000000000000/review', tok.admin, { status: 'approved' }, 'verification review (unknown id)');
+await call('PUT', `/api/verification/${verifs.data?.verifs?.[0]?._id}/review`, tok.admin, { status: 'maybe' }, 'verification review (invalid status -> 400)');
+await call('PUT', `/api/verification/${verifs.data?.verifs?.[0]?._id}/review`, tok.student, { status: 'approved' }, 'verification review (student -> 403)');
+await call('GET', '/api/verification/all?status=approved', tok.admin, undefined, 'verification all approved (admin)');
+{
+  // a document of the wrong type is rejected before anything is saved
+  const form = new FormData();
+  form.append('collegeId', new Blob(['this is not an image'], { type: 'text/plain' }), 'id.txt');
+  const r = await fetch(BASE + '/api/verification/submit', { method: 'POST', headers: { Authorization: `Bearer ${tok.student}` }, body: form });
+  rec('verification submit (text file -> 400)', r.status);
+}
+
 // ── admin ──
 await call('GET', '/api/admin/stats', tok.admin, undefined, 'admin stats');
 await call('GET', '/api/admin/users?limit=5', tok.admin, undefined, 'admin users');
@@ -288,6 +303,14 @@ if (WRITE) {
   const mineAfter = await call('GET', '/api/mentors/sessions', tok.student, undefined, 'mentors sessions after booking [write]');
   rec('mentors sessions: the booked session is listed as cancelled [write]',
     (mineAfter.data?.sessions || []).some((x) => x._id === sid && x.status === 'cancelled'));
+
+  // verification review (admin decides, then flips it back so the demo data stays sensible)
+  const pendingVerifs = await call('GET', '/api/verification/all?status=pending', tok.admin, undefined, 'verification all pending [write]');
+  const vid = pendingVerifs.data?.verifs?.[0]?._id;
+  await call('PUT', `/api/verification/${vid}/review`, tok.admin, { status: 'approved', reviewNote: 'smoke test' }, 'verification approve (admin) [write]');
+  await call('PUT', `/api/verification/${vid}/review`, tok.admin, { status: 'rejected', reviewNote: 'smoke test' }, 'verification reject (admin) [write]');
+  const rejected = await call('GET', '/api/verification/all?status=rejected', tok.admin, undefined, 'verification all rejected [write]');
+  rec('verification: the reviewed request is now listed as rejected [write]', (rejected.data?.verifs || []).some((v) => v._id === vid));
 
   // notifications
   const notes = await call('GET', '/api/notifications', tok.student, undefined, 'notifications list [write]');

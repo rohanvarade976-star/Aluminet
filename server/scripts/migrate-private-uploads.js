@@ -17,7 +17,7 @@ const path = require('path');
 const fs = require('fs');
 require('../src/config/env'); // loads server/.env
 const mongoose = require('mongoose');
-const VerificationRequest = require('../src/models/VerificationRequest');
+const VerificationRequest = require('../src/modules/verification/verification.model');
 const ResumeAnalysis = require('../src/models/ResumeAnalysis');
 const { UPLOADS_DIR, PRIVATE_DIR } = require('../src/utils/uploadPaths');
 
