@@ -167,6 +167,15 @@ await call('GET', '/api/admin/fraud', tok.admin, undefined, 'admin fraud logs');
 await call('GET', '/api/admin/stats', tok.student, undefined, 'admin stats (student -> 403)');
 await call('GET', '/api/admin/stats', null, undefined, 'admin stats (no token -> 401)');
 await call('PUT', `/api/admin/users/${me.alumni._id}`, tok.admin, { isActive: false }, 'admin deactivate demo user (-> 403)');
+await call('PUT', '/api/admin/users/not-an-id', tok.admin, { isActive: false }, 'admin update user (bad id)');
+await call('PUT', '/api/admin/users/000000000000000000000000', tok.admin, { isActive: false }, 'admin update user (unknown id)');
+await call('PUT', `/api/admin/users/${me.student._id}`, tok.admin, { role: 'superuser' }, 'admin update user (bad role -> 400)');
+await call('PUT', `/api/admin/users/${me.student._id}`, tok.admin, { isActive: 'maybe' }, 'admin update user (isActive not a boolean -> 400)');
+await call('PUT', `/api/admin/users/${me.student._id}`, tok.student, { isActive: false }, 'admin update user (student -> 403)');
+await call('PUT', '/api/admin/fraud/not-an-id/resolve', tok.admin, undefined, 'admin resolve fraud log (bad id)');
+await call('PUT', '/api/admin/fraud/000000000000000000000000/resolve', tok.admin, undefined, 'admin resolve fraud log (unknown id)');
+await call('GET', '/api/admin/users?role=alumni&limit=3', tok.admin, undefined, 'admin users (filtered)');
+await call('GET', '/api/admin/fraud', tok.student, undefined, 'admin fraud logs (student -> 403)');
 
 // ── jobs: validation (these do not write anything) ──
 await call('POST', '/api/jobs', tok.alumni, { company: 'Acme', description: 'x' }, 'jobs create (alumni, missing title -> 400)');
@@ -315,6 +324,8 @@ if (WRITE) {
   // chat over sockets + REST (a message is sent, read, deleted; two sockets talk to each other)
   {
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    // poll instead of sleeping a fixed time: the database round trip varies from run to run
+    const until = async (cond, ms = 5000) => { const end = Date.now() + ms; while (Date.now() < end) { if (cond()) return true; await wait(50); } return cond(); };
     const connect = (token) => new Promise((resolve, reject) => {
       const sock = io(BASE, { auth: { token }, transports: ['websocket'], reconnection: false });
       const t = setTimeout(() => reject(new Error('socket timeout')), 6000);
@@ -336,29 +347,32 @@ if (WRITE) {
     sStudent.emit('join_room', room);
     sStudent.emit('send_message', { room, content: 'smoke test message one' });
     sStudent.emit('send_message', { room, content: 'smoke test message two' });
-    await wait(1200);
-    rec('socket: messages sent right after joining reach the other user [write]', heard.sent.length === 2 && heard.sent[0].content === 'smoke test message one');
+    await until(() => heard.sent.length >= 2);
+    // two quick sends are handled concurrently, so they may arrive in either order: look them up by text
+    const msgOne = heard.sent.find((m) => m.content === 'smoke test message one');
+    const msgTwo = heard.sent.find((m) => m.content === 'smoke test message two');
+    rec('socket: messages sent right after joining reach the other user [write]', heard.sent.length === 2 && !!msgOne && !!msgTwo);
 
     sStudent.emit('typing', { room, isTyping: true });
-    await wait(400);
+    await until(() => heard.typing.length >= 1);
     rec('socket: typing indicator is delivered [write]', heard.typing.length === 1 && heard.typing[0].isTyping === true);
 
     sAlumni.emit('mark_messages_read', { room });
-    await wait(600);
+    await until(() => heard.read.length >= 1);
     rec('socket: read receipt reaches the sender [write]', heard.read.length === 1 && heard.read[0].room === room);
 
-    sStudent.emit('delete_message', { room, messageId: heard.sent[0]._id });
-    await wait(600);
-    rec('socket: delete_message is broadcast [write]', heard.deleted.length === 1 && heard.deleted[0].messageId === heard.sent[0]._id);
+    sStudent.emit('delete_message', { room, messageId: msgOne?._id });
+    await until(() => heard.deleted.length >= 1);
+    rec('socket: delete_message is broadcast [write]', heard.deleted.length === 1 && heard.deleted[0].messageId === msgOne?._id);
 
     sStudent.emit('send_message', { room: `${me.admin._id}_${me.alumni._id}`, content: 'not my room' });
-    await wait(500);
+    await until(() => heard.errors.length >= 1);
     rec('socket: sending to a room the user is not in is refused [write]', heard.errors.includes('Not authorized to access this room'));
 
     const history = await call('GET', `/api/chat/rooms/${room}`, tok.student, undefined, 'chat room messages after sending [write]');
     rec('chat history: the sent messages are stored [write]', (history.data?.messages || []).some((m) => m.content === 'smoke test message two'));
-    await call('DELETE', `/api/chat/messages/${heard.sent[1]._id}`, tok.alumni, undefined, 'chat delete message (not the sender -> 403) [write]');
-    await call('DELETE', `/api/chat/messages/${heard.sent[1]._id}`, tok.student, undefined, 'chat delete message (sender, REST) [write]');
+    await call('DELETE', `/api/chat/messages/${msgTwo?._id}`, tok.alumni, undefined, 'chat delete message (not the sender -> 403) [write]');
+    await call('DELETE', `/api/chat/messages/${msgTwo?._id}`, tok.student, undefined, 'chat delete message (sender, REST) [write]');
     await call('DELETE', '/api/chat/messages/not-an-id', tok.student, undefined, 'chat delete message (bad id) [write]');
     await call('DELETE', '/api/chat/messages/000000000000000000000000', tok.student, undefined, 'chat delete message (unknown id) [write]');
     sStudent.close(); sAlumni.close();
@@ -378,6 +392,23 @@ if (WRITE) {
     rec('auth login lockout: five 401s then a 429 [write]', codes.join(',') === '401,401,401,401,401,429');
     rec('auth login lockout: the 429 carries Retry-After 900 [write]', retryAfter === '900');
     rec('auth login lockout: further attempts are refused by the guard [write]', guarded.status === 429 && !!guarded.headers.get('retry-after'));
+  }
+
+  // admin: flag and unflag a user, resolve a fraud log (the lockout test above leaves one)
+  {
+    const found = await call('GET', '/api/users/search?q=Aarav', tok.admin, undefined, 'users search (for the flag test) [write]');
+    const aarav = found.data?.users?.[0]?._id;
+    const flagged = await call('PUT', `/api/admin/users/${aarav}`, tok.admin, { isFlagged: true }, 'admin flag a user [write]');
+    rec('admin flag: the user comes back flagged [write]', flagged.data?.user?.isFlagged === true);
+    const unflagged = await call('PUT', `/api/admin/users/${aarav}`, tok.admin, { isFlagged: false }, 'admin unflag a user [write]');
+    rec('admin unflag: the user comes back unflagged [write]', unflagged.data?.user?.isFlagged === false);
+    const logs = await call('GET', '/api/admin/fraud', tok.admin, undefined, 'admin fraud logs [write]');
+    const logId = logs.data?.logs?.[0]?._id;
+    if (logId) {
+      await call('PUT', `/api/admin/fraud/${logId}/resolve`, tok.admin, undefined, 'admin resolve fraud log [write]');
+      const after = await call('GET', '/api/admin/fraud', tok.admin, undefined, 'admin fraud logs after resolving [write]');
+      rec('admin resolve: the log is gone from the open list [write]', !(after.data?.logs || []).some((l) => l._id === logId));
+    }
   }
 
   // verification review (admin decides, then flips it back so the demo data stays sensible)

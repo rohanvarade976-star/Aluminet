@@ -1,4 +1,4 @@
-const FraudLog = require('../models/FraudLog');
+const FraudLog = require('../modules/admin/admin.model');
 const User = require('../modules/users/users.model');
 const SystemState = require('../models/SystemState');
 
