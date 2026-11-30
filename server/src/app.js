@@ -1,18 +1,15 @@
-require('dotenv').config();
+// The Express application: middleware, static avatars, route mounting and the error handler.
+// It does not listen and knows nothing about Socket.io or the database; src/server.js does that
+// and hands the Socket.io instance over with app.set('io', io).
+const { clientUrl } = require('./config/env'); // loads server/.env before anything below reads process.env
 const express = require('express');
-const http = require('http');
-const socketio = require('socket.io');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
 const rateLimit = require('express-rate-limit');
-const path = require('path');
 
-const connectDB = require('./config/db');
 const { AVATARS_DIR } = require('./utils/uploadPaths');
-const { isEmailConfigured } = require('./services/emailService');
-const { initSocket } = require('./socket/socketHandler');
-const { runDecayIfDue } = require('./middleware/fraud.middleware');
+const errorHandler = require('./middleware/errorHandler');
 
 // Routes
 const authRoutes         = require('./routes/auth.routes');
@@ -31,19 +28,9 @@ const achievementRoutes  = require('./routes/achievements.routes');
 const searchRoutes       = require('./routes/search.routes');
 
 const app = express();
-const server = http.createServer(app);
-const io = socketio(server, {
-  cors: {
-    origin: process.env.CLIENT_URL || 'http://localhost:5173',
-    methods: ['GET', 'POST'],
-    credentials: true
-  }
-});
-
-connectDB();
 
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
-app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173', credentials: true }));
+app.use(cors({ origin: clientUrl(), credentials: true }));
 app.use(express.json({ limit: '10mb' }));
 app.use(morgan('dev'));
 // Only avatars are public. Verification documents and resumes live in uploads/private
@@ -60,8 +47,8 @@ const limiter = rateLimit({
 });
 app.use('/api/', limiter);
 
-// Attach socket.io to every request
-app.use((req, res, next) => { req.io = io; next(); });
+// Attach socket.io to every request (the instance is set by src/server.js)
+app.use((req, res, next) => { req.io = app.get('io'); next(); });
 
 app.use('/api/auth',          authRoutes);
 app.use('/api/users',         userRoutes);
@@ -82,24 +69,7 @@ app.get('/api/health', (req, res) =>
   res.json({ status: 'AlumiNet v4 running 🚀', ai: 'Groq (qwen/qwen3.8-27b)', timestamp: new Date() })
 );
 
-// Global error handler
-app.use((err, req, res, next) => {
-  console.error(err.stack);
-  const errorMsg = process.env.NODE_ENV === 'production' ? 'Internal server error' : err.message;
-  res.status(err.status || 500).json({ error: errorMsg });
-});
+// Global error handler (must come last)
+app.use(errorHandler);
 
-initSocket(io);
-
-// Fraud score decay: runs at most once per 24 hours. The last run time is stored in MongoDB,
-// so restarting the server doesn't decay again. Check shortly after startup (DB ready), then hourly.
-setTimeout(runDecayIfDue, 10000);
-setInterval(runDecayIfDue, 60 * 60 * 1000);
-
-const PORT = process.env.PORT || 5000;
-server.listen(PORT, () => {
-  console.log(`🚀 AlumiNet v4 server on port ${PORT} | AI: Groq qwen/qwen3.8-27b`);
-  console.log(isEmailConfigured()
-    ? '📧 Email: SMTP configured'
-    : '⚠️  Email: NOT configured — set EMAIL_USER & EMAIL_PASS in server/.env (forgot-password will show dev link only)');
-});
+module.exports = app;

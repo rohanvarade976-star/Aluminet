@@ -5,8 +5,8 @@
   "scripts": {
     "install:all": "npm install && cd server && npm install && cd ../client && npm install",
     "dev": "concurrently \"cd server && npm run dev\" \"cd client && npm run dev\"",
-    "seed": "cd server && node seed.js",
-    "demo:reset": "cd server && node seed.js",
+    "seed": "cd server && node scripts/seed.js",
+    "demo:reset": "cd server && node scripts/seed.js",
     "build": "cd client && npm run build",
     "start": "cd server && npm start"
   },

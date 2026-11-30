@@ -1,13 +1,13 @@
 /**
  * AlumiNet demo seed.
  *
- *   node seed.js            wipe the database and refill it with the demo dataset
- *   node seed.js --force    same, but allowed when NODE_ENV=production
+ *   node scripts/seed.js            wipe the database and refill it with the demo dataset (run from server/)
+ *   node scripts/seed.js --force    same, but allowed when NODE_ENV=production
  *
  * Every seeded user has isDemo: true (the email service never mails them) and the
  * password "demo123". Dates are relative to the moment the seed runs.
  */
-require('dotenv').config();
+require('../src/config/env'); // loads server/.env (the seed only needs MONGODB_URI, so no full validation)
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
@@ -17,18 +17,18 @@ if (process.env.NODE_ENV === 'production' && !process.argv.includes('--force')) 
   process.exit(1);
 }
 
-const User = require('./models/User');
-const VerificationRequest = require('./models/VerificationRequest');
-const MentorSession = require('./models/MentorSession');
-const JobPosting = require('./models/JobPosting');
-const Event = require('./models/Event');
-const ForumPost = require('./models/ForumPost');
-const Message = require('./models/Message');
-const StudyGroup = require('./models/StudyGroup');
-const Notification = require('./models/Notification');
-const Achievement = require('./models/Achievement');
-const FraudLog = require('./models/FraudLog');
-const ResumeAnalysis = require('./models/ResumeAnalysis');
+const User = require('../src/models/User');
+const VerificationRequest = require('../src/models/VerificationRequest');
+const MentorSession = require('../src/models/MentorSession');
+const JobPosting = require('../src/models/JobPosting');
+const Event = require('../src/models/Event');
+const ForumPost = require('../src/models/ForumPost');
+const Message = require('../src/models/Message');
+const StudyGroup = require('../src/models/StudyGroup');
+const Notification = require('../src/models/Notification');
+const Achievement = require('../src/models/Achievement');
+const FraudLog = require('../src/models/FraudLog');
+const ResumeAnalysis = require('../src/models/ResumeAnalysis');
 
 const PASSWORD = 'demo123';
 const DAY = 86400000;

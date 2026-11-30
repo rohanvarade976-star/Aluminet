@@ -15,11 +15,11 @@
  */
 const path = require('path');
 const fs = require('fs');
-require('dotenv').config({ path: path.join(__dirname, '../.env') });
+require('../src/config/env'); // loads server/.env
 const mongoose = require('mongoose');
-const VerificationRequest = require('../models/VerificationRequest');
-const ResumeAnalysis = require('../models/ResumeAnalysis');
-const { UPLOADS_DIR, PRIVATE_DIR } = require('../utils/uploadPaths');
+const VerificationRequest = require('../src/models/VerificationRequest');
+const ResumeAnalysis = require('../src/models/ResumeAnalysis');
+const { UPLOADS_DIR, PRIVATE_DIR } = require('../src/utils/uploadPaths');
 
 const DRY_RUN = process.argv.includes('--dry-run');
 

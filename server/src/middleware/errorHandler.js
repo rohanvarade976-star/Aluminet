@@ -1,0 +1,30 @@
+/**
+ * Central error handler: every error ends up as { error: "<message>" } with an HTTP status.
+ *
+ *   - status: err.statusCode (ApiError) or err.status (body-parser, multer wrappers), default 500
+ *   - 4xx: the error's own message is shown (it is meant for the client)
+ *   - 5xx: the real message in development; "Internal server error" in production
+ *   - the stack trace is only ever logged on the server, never sent
+ */
+const isProduction = () => process.env.NODE_ENV === 'production';
+
+// eslint-disable-next-line no-unused-vars
+function errorHandler(err, req, res, next) {
+  if (res.headersSent) return next(err);
+
+  const status = Number(err.statusCode || err.status) || 500;
+  const serverError = status >= 500;
+
+  if (serverError || !isProduction()) console.error(err.stack || err);
+
+  const message = serverError && isProduction()
+    ? 'Internal server error'
+    : (err.message || 'Internal server error');
+
+  const body = { error: message };
+  if (err.details !== undefined && !serverError) body.details = err.details;
+
+  res.status(status).json(body);
+}
+
+module.exports = errorHandler;

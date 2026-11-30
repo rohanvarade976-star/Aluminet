@@ -80,14 +80,14 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 
 ```bash
 cd server
-node seed.js
+node scripts/seed.js
 ```
 
 Or run `scripts\seed.bat` on Windows.
 
 ## Demo data
 
-`npm run demo:reset` (from the repo root) wipes the database and refills it with a connected demo dataset: 2 admins, 25 alumni and 13 students, with sessions, jobs, events, forum threads, chats and study groups. It refuses to run when `NODE_ENV=production` unless you add `--force` (`cd server && node seed.js --force`).
+`npm run demo:reset` (from the repo root) wipes the database and refills it with a connected demo dataset: 2 admins, 25 alumni and 13 students, with sessions, jobs, events, forum threads, chats and study groups. It refuses to run when `NODE_ENV=production` unless you add `--force` (`cd server && node scripts/seed.js --force`).
 
 All demo accounts use the password `demo123`. The three main logins are:
 

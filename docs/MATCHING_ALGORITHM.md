@@ -1,7 +1,7 @@
 # AlumiNet Matching Algorithm Specification
 
 ## Purpose
-The AlumiNet matching engine (`server/services/matchingEngine.js`) algorithmically pairs current university students with graduated alumni who possess the exact skills and industry interests required to mentor them.
+The AlumiNet matching engine (`server/src/services/matchingEngine.js`) algorithmically pairs current university students with graduated alumni who possess the exact skills and industry interests required to mentor them.
 
 ## Mathematical Formulation
 

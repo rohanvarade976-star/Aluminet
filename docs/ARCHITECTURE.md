@@ -30,3 +30,24 @@ AlumiNet is engineered as a monolithic MERN architecture designed for maintainab
 - **MVC Design Pattern:** Separation of concerns across Models, Controllers, Routes, Services, and Middleware.
 - **Security & RBAC:** All sensitive routes enforce token verification and role permissions.
 - **Automated Fraud Scoring:** Heuristic middleware evaluates request anomalies, with a background decay timer (`decayFraudScores`) running every 24 hours.
+
+
+## Server folder layout
+
+```
+server/
+  src/
+    app.js             Express app: middleware, routes, static avatars, error handler (no listen)
+    server.js          Entry point: env check, HTTP server, Socket.io, MongoDB, jobs, listen
+    config/            env.js (loads .env, checks required variables), db.js
+    controllers/       Request handlers, one file per route group
+    routes/            Express routers
+    models/            Mongoose models
+    middleware/        auth, fraud detection, errorHandler
+    services/          email, Groq AI, matching engine, avatar storage
+    socket/            Socket.io event handlers
+    jobs/              Scheduled jobs (fraud score decay)
+    utils/             ApiError, asyncHandler, upload paths, room access, user field lists
+  scripts/             seed.js, migrate-private-uploads.js
+  uploads/             Avatars (public) and private documents (outside src/)
+```
