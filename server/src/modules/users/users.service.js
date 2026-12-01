@@ -104,7 +104,7 @@ async function uploadAvatar(user, file) {
 
   const updated = await User.findByIdAndUpdate(user._id, { avatar: avatarUrl }, { new: true }).select(OWNER_USER_SELECT);
 
-  // Replacing a photo removes the old file (a no-op for DiceBear and other external URLs)
+  // Replacing a photo removes the old file (a no-op for any URL the storage service did not create)
   if (previous && previous !== avatarUrl) await deleteAvatar(previous);
 
   return { message: 'Avatar updated successfully', user: updated, avatarUrl };

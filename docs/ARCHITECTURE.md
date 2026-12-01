@@ -114,7 +114,7 @@ client/src/
     api.js             The feature's backend calls, for example jobsApi (all built on lib/axios.js)
     store.js           Feature state where there is some: auth/store.js (login), chat/socketStore.js (socket)
   components/
-    ui/                Small generic pieces: Avatar, Spinner, StatCard, TabBar, EmptyState, ...
+    ui/                Small generic pieces: AvatarImage, Spinner, StatCard, TabBar, EmptyState, ...
     layout/            The app shell: Layout, Sidebar, Header, NotificationBell, GlobalSearch, ErrorBoundary
   lib/                 axios.js (API client with token refresh), tokenRefresh.js, assetUrl.js
   constants/           roles.js, navItems.js (sidebar menu per role)
@@ -139,3 +139,7 @@ Rules of thumb:
 - **Indexes.** Each index is declared next to its schema, with a comment naming the query it serves, and
   `server/tests/indexes.test.js` checks they exist. Mongoose builds missing indexes when the server starts; to also
   drop indexes the models no longer declare, run `npm run indexes:sync` in `server/`.
+
+## Avatars
+
+Profile photos are uploaded files only (`POST /api/users/avatar`, stored by `services/storage`). No avatar is generated: a user with no photo has `avatar: ''`, including seeded and newly registered users. The client `AvatarImage` shows the person's initials (first letter of the first and last name) on a soft colour chosen from the name when there is no photo or the image fails to load. It looks the same at every size.

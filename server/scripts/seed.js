@@ -43,10 +43,6 @@ const meet = (() => {
   const codes = ['qkx-mnbt-rvd', 'hfa-zlpw-ycs', 'jwe-oxqa-tgn', 'bdv-ketr-umi', 'nsc-yhlp-fza', 'rgo-wuxd-kbj', 'pzm-ctay-evq', 'lti-gnso-dhw'];
   return () => `https://meet.google.com/${codes[i++ % codes.length]}`;
 })();
-// DiceBear "personas": a neutral, professional style. The mouth and eyes are limited to calm or friendly options
-// (no frown, surprise, pacifier or sleeping eyes), with a soft solid background. The same seed always gives the same face.
-const AVATAR_STYLE = 'mouth=smile,bigSmile,smirk&eyes=open,happy&backgroundType=solid&backgroundColor=b6e3f4,c0aede,d1d4f9,ffd5dc,ffdfbf';
-const avatarUrl = (first, roll) => `https://api.dicebear.com/9.x/personas/svg?seed=${encodeURIComponent(`${first}${roll}`)}&${AVATAR_STYLE}`;
 
 // ── People ───────────────────────────────────────────────────────
 // [name, admissionYear, department, company, role, location, skills, interests, bio, status]
@@ -181,12 +177,12 @@ const seed = async () => {
   let roll = 9001;
   const userDocs = [];
   const byName = {};
-  const add = (doc) => { const d = { _id: new mongoose.Types.ObjectId(), isDemo: true, password: passwordHash, ...doc }; if (!d.avatar) d.avatar = avatarUrl(d.name.split(' ')[0], d.email.split('@')[0]); userDocs.push(d); byName[d.name] = d; return d; };
+  const add = (doc) => { const d = { _id: new mongoose.Types.ObjectId(), isDemo: true, password: passwordHash, ...doc }; userDocs.push(d); byName[d.name] = d; return d; };
 
-  add({ name: 'Aluminet Admin', email: 'aluminet.admin@mitaoe.ac.in', role: 'admin', avatar: avatarUrl('Admin', '0001'), isVerified: true,
+  add({ name: 'Aluminet Admin', email: 'aluminet.admin@mitaoe.ac.in', role: 'admin', isVerified: true,
     verificationStatus: 'approved', department: CE, bio: 'Platform administrator for AlumiNet.', skills: ['Administration'], location: 'Pune, India',
     lastLogin: daysFromNow(0), loginCount: 64, createdAt: daysFromNow(-170) });
-  add({ name: 'Aluminet Moderator', email: 'aluminet.moderator@mitaoe.ac.in', role: 'admin', avatar: avatarUrl('Moderator', '0002'), isVerified: true,
+  add({ name: 'Aluminet Moderator', email: 'aluminet.moderator@mitaoe.ac.in', role: 'admin', isVerified: true,
     verificationStatus: 'approved', department: IT, bio: 'Community moderator for AlumiNet.', skills: ['Moderation'], location: 'Pune, India',
     lastLogin: daysFromNow(-1), loginCount: 31, createdAt: daysFromNow(-168) });
 
@@ -195,7 +191,7 @@ const seed = async () => {
     const r = roll++;
     const approved = status !== 'pending';
     return {
-      name, email: emailFor(year, r), avatar: avatarUrl(name.split(' ')[0], r),
+      name, email: emailFor(year, r),
       isVerified: true, verificationStatus: approved ? 'approved' : 'pending',
       lastLogin: daysFromNow(-Math.floor(Math.random() * 9)), loginCount: 3 + Math.floor(Math.random() * 40),
       createdAt: daysFromNow(-(10 + ((r * 37) % 165))),

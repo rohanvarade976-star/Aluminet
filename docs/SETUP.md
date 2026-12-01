@@ -100,7 +100,7 @@ All demo accounts use the password `demo123`. The three main logins are:
 
 To show the quick-login buttons on the Login page, add `VITE_DEMO_MODE=true` to `client/.env` and restart the Vite dev server (or rebuild).
 
-Demo users are never sent email, and their password, email and role can't be changed (admins can't deactivate them either), so the demo stays usable. Run `npm run demo:reset` to put everything back.
+Demo users have no profile photo: the app shows their initials on a coloured background until a photo is uploaded. Demo users are never sent email, and their password, email and role can't be changed (admins can't deactivate them either), so the demo stays usable. Run `npm run demo:reset` to put everything back.
 
 ## 5. Run the application
 

@@ -12,7 +12,7 @@
  *                    package is loaded lazily, so local mode never needs it installed.
  *
  * deleteAvatar only touches images this service created (a local avatar file or a Cloudinary
- * avatar); any other URL, such as a DiceBear one, is ignored.
+ * avatar); any other URL is ignored.
  */
 const fs = require('fs');
 const path = require('path');

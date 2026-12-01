@@ -5,7 +5,7 @@ import { profileQuery } from '../queries';
 import BookModal from '../../mentorship/components/BookModal';
 import useAuthStore from '../../auth/store';
 import PageSkeleton from '../../../components/ui/PageSkeleton';
-import { MapPin, Briefcase, GraduationCap, Edit, Github, Linkedin, CalendarDays, Award, MessageSquare, BadgeCheck } from 'lucide-react';
+import { MapPin, Briefcase, GraduationCap, Edit, Github, Linkedin, CalendarDays, Award, MessageSquare, BadgeCheck, Camera } from 'lucide-react';
 import AvatarImage from '../../../components/ui/AvatarImage';
 import PageContainer from '../../../components/ui/PageContainer';
 
@@ -47,6 +47,11 @@ export default function ViewProfile() {
                   <AvatarImage src={profile.avatar} name={profile.name} fallbackClassName="text-primary-700 font-bold text-3xl dark:text-primary-300" />
                 </div>
                 <div className="flex gap-2 pb-2">
+                  {isOwnProfile && !profile.avatar && (
+                    <Link to="/profile/edit" className="btn-secondary btn-sm">
+                      <Camera className="w-3.5 h-3.5" /> Upload photo
+                    </Link>
+                  )}
                   {isOwnProfile && (
                     <Link to="/profile/edit" className="btn-secondary btn-sm">
                       <Edit className="w-3.5 h-3.5" /> Edit Profile
