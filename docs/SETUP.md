@@ -65,6 +65,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 2. Sign up (free)
 3. Generate an API key
 4. Paste it into `GROQ_API_KEY`
+5. Optional: set `GROQ_MODEL` to use another model your key can access. The free tier limits each model separately, so if the AI answers slowly or says it is busy, check the limits in the Groq console.
 
 **Cloudinary (optional)**
 1. Sign up at https://cloudinary.com
@@ -99,7 +100,7 @@ All demo accounts use the password `demo123`. The three main logins are:
 
 To show the quick-login buttons on the Login page, add `VITE_DEMO_MODE=true` to `client/.env` and restart the Vite dev server (or rebuild).
 
-Demo users are never sent email, and their password, email and role can't be changed (admins can't deactivate them either), so the demo stays usable. Run `npm run demo:reset` to put everything back.
+Demo users have no profile photo: the app shows their initials on a coloured background until a photo is uploaded. Demo users are never sent email, and their password, email and role can't be changed (admins can't deactivate them either), so the demo stays usable. Run `npm run demo:reset` to put everything back.
 
 ## 5. Run the application
 
@@ -144,6 +145,8 @@ The server tests need no setup: they use `src/app.js` directly, an in-memory Mon
 | `JWT_EXPIRE` | Access token lifetime | `15m` |
 | `JWT_REFRESH_EXPIRE` | Refresh token lifetime | `7d` |
 | `GROQ_API_KEY` | Groq AI API key | From https://console.groq.com |
+| `GROQ_MODEL` | Groq model for the AI features (optional) | `openai/gpt-oss-20b` (the default) |
+| `AI_RATE_LIMIT_MAX` | Max AI requests per user per minute (optional) | `10` in production, `60` otherwise |
 | `CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name (optional) | From the Cloudinary dashboard |
 | `CLOUDINARY_API_KEY` | Cloudinary API key (optional) | From the Cloudinary dashboard |
 | `CLOUDINARY_API_SECRET` | Cloudinary API secret (optional) | From the Cloudinary dashboard |

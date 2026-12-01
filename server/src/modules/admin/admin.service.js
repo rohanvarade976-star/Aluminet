@@ -118,11 +118,13 @@ async function listUsers(query) {
     filter.$or = [{ name: re }, { email: re }];
   }
 
-  const users = await User.find(filter)
-    .select(FULL_USER_SELECT)
-    .sort({ createdAt: -1 })
-    .skip(skip).limit(limit);
-  const total = await User.countDocuments(filter);
+  const [users, total] = await Promise.all([
+    User.find(filter)
+      .select(FULL_USER_SELECT)
+      .sort({ createdAt: -1 })
+      .skip(skip).limit(limit),
+    User.countDocuments(filter),
+  ]);
   return { users, ...pageInfo({ total, page, limit }) };
 }
 

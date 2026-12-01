@@ -1,48 +1,98 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { eventApi } from '../api';
 import useAuthStore from '../../auth/store';
-import Spinner from '../../../components/ui/Spinner';
+import PageSkeleton from '../../../components/ui/PageSkeleton';
 import LoadMore from '../../../components/ui/LoadMore';
 import usePagedList from '../../../lib/usePagedList';
-import { Calendar, Clock, Users, Plus, Search, Video, ExternalLink } from 'lucide-react';
+import { eventsListArgs } from '../queries';
+import { Calendar, Clock, Users, Plus, CheckCircle2 } from 'lucide-react';
 import { format } from 'date-fns';
 import AvatarImage from '../../../components/ui/AvatarImage';
+import PageContainer from '../../../components/ui/PageContainer';
+import PageHeader from '../../../components/ui/PageHeader';
 
 const TYPE_STYLES = {
-  webinar:    'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300',
-  workshop:   'bg-purple-50 text-purple-700 dark:bg-purple-500/10 dark:text-purple-300',
+  webinar:    'bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300',
+  workshop:   'bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300',
   talk:       'bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-300',
   networking: 'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
   other:      'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
 };
 
+function EventCard({ ev, past, registered }) {
+  return (
+    <div className={`card-hover p-5 flex flex-col h-full ${past ? 'opacity-90' : ''}`}>
+      <div className="flex items-center gap-2 flex-wrap mb-2">
+        <span className={`badge capitalize ${TYPE_STYLES[ev.type] || 'badge-gray'}`}>{ev.type}</span>
+        {past
+          ? <span className="badge-gray opacity-80">Past</span>
+          : <span className="badge-success">Upcoming</span>}
+        {!past && registered && (
+          <span className="badge-primary"><CheckCircle2 className="w-3 h-3" /> Registered</span>
+        )}
+      </div>
+      <h3 className="font-bold text-slate-900 text-base leading-snug dark:text-white mb-2">{ev.title}</h3>
+      <p className="text-sm text-slate-500 line-clamp-2 mb-4 dark:text-slate-400">{ev.description}</p>
+      <div className="space-y-2 mb-4">
+        <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+          <Calendar className="w-4 h-4 text-primary-500 flex-shrink-0 dark:text-primary-400" />
+          <span>{format(new Date(ev.scheduledAt), 'MMMM d, yyyy')}</span>
+        </div>
+        <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+          <Clock className="w-4 h-4 text-primary-500 flex-shrink-0 dark:text-primary-400" />
+          <span>{format(new Date(ev.scheduledAt), 'h:mm a')} · {ev.duration} minutes</span>
+        </div>
+        <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+          <Users className="w-4 h-4 text-primary-500 flex-shrink-0 dark:text-primary-400" />
+          <span>{ev.attendees?.length || 0} / {ev.maxAttendees} registered</span>
+        </div>
+      </div>
+      <div className="mt-auto flex items-center gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+        {ev.host && (
+          <div className="flex items-center gap-2 flex-1 min-w-0">
+            <div className="w-7 h-7 rounded-full bg-primary-100 flex items-center justify-center overflow-hidden flex-shrink-0 dark:bg-primary-500/20">
+              <AvatarImage src={ev.host.avatar} name={ev.host.name} fallbackClassName="text-primary-700 font-bold text-xs dark:text-primary-300" />
+            </div>
+            <span className="text-xs text-slate-500 truncate dark:text-slate-400">{ev.host.name}</span>
+          </div>
+        )}
+        <Link to={`/events/${ev._id}`} className="btn-secondary btn-sm ml-auto flex-shrink-0">View details</Link>
+      </div>
+    </div>
+  );
+}
+
+function EventGrid({ list, past, userId }) {
+  return (
+    <div className="grid md:grid-cols-2 gap-4">
+      {list.items.map(ev => (
+        <EventCard key={ev._id} ev={ev} past={past}
+          registered={ev.attendees?.some(a => String(a?._id || a) === String(userId))} />
+      ))}
+      {list.hasMore && <div className="md:col-span-2"><LoadMore onClick={list.loadMore} loading={list.loadingMore} shown={list.items.length} total={list.total} /></div>}
+    </div>
+  );
+}
+
 export default function EventList() {
   const { user } = useAuthStore();
   const [filter, setFilter] = useState('all');
 
-  // The type filter is applied on the server, so "Load more" always continues the filtered list
-  const list = usePagedList(async (page) => {
-    const { data } = await eventApi.getAll({ page, limit: 20, type: filter !== 'all' ? filter : undefined });
-    return { items: data.events || [], total: data.total, pages: data.pages };
-  }, [filter]);
+  // The type filter is applied on the server, so "Load more" always continues the filtered list.
+  // Upcoming (soonest first) and past (most recent first) are two separate lists.
+  const type = filter !== 'all' ? filter : undefined;
+  const upcoming = usePagedList(...eventsListArgs({ type, when: 'upcoming' }));
+  const past = usePagedList(...eventsListArgs({ type, when: 'past' }));
 
-  if (!list.loaded) return <Spinner full />;
+  if (!upcoming.loaded || !past.loaded) return <PageSkeleton />;
 
-  const filtered = list.items;
   const types = ['all','webinar','workshop','talk','networking'];
+  const nothing = upcoming.items.length === 0 && past.items.length === 0;
 
   return (
-    <div className="p-6 max-w-5xl mx-auto animate-fade-in">
-      <div className="flex items-start justify-between mb-6">
-        <div>
-          <h1 className="page-title">Events & Webinars</h1>
-          <p className="page-subtitle">Attend sessions hosted by alumni and industry experts</p>
-        </div>
-        {['alumni','admin'].includes(user?.role) && (
-          <Link to="/events/create" className="btn-primary"><Plus className="w-4 h-4" /> Create Event</Link>
-        )}
-      </div>
+    <PageContainer>
+      <PageHeader icon={Calendar} title="Events & Webinars" subtitle="Attend sessions hosted by alumni and industry experts"
+        actions={['alumni','admin'].includes(user?.role) && <Link to="/events/create" className="btn-primary"><Plus className="w-4 h-4" /> Create Event</Link>} />
 
       {/* Filter */}
       <div className="flex gap-2 mb-6 flex-wrap">
@@ -55,58 +105,25 @@ export default function EventList() {
         ))}
       </div>
 
-      {filtered.length === 0 ? (
+      {nothing ? (
         <div className="card p-14 text-center">
           <Calendar className="w-12 h-12 text-slate-200 mx-auto mb-3" />
           <p className="font-semibold text-slate-400">No events found</p>
         </div>
       ) : (
-        <div className="grid md:grid-cols-2 gap-4">
-          {filtered.map(ev => (
-            <div key={ev._id} className="card-hover p-5">
-              <div className="flex items-start justify-between gap-3 mb-3">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className={`badge capitalize ${TYPE_STYLES[ev.type] || 'badge-gray'}`}>{ev.type}</span>
-                    {new Date(ev.scheduledAt) > new Date() && <span className="badge-success">Upcoming</span>}
-                  </div>
-                  <h3 className="font-bold text-slate-900 text-base leading-snug dark:text-white">{ev.title}</h3>
-                </div>
-              </div>
-              <p className="text-sm text-slate-500 line-clamp-2 mb-4 dark:text-slate-400">{ev.description}</p>
-              <div className="space-y-2 mb-4">
-                <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-                  <Calendar className="w-4 h-4 text-primary-500 flex-shrink-0 dark:text-primary-400" />
-                  <span>{format(new Date(ev.scheduledAt), 'MMMM d, yyyy')}</span>
-                </div>
-                <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-                  <Clock className="w-4 h-4 text-primary-500 flex-shrink-0 dark:text-primary-400" />
-                  <span>{format(new Date(ev.scheduledAt), 'h:mm a')} · {ev.duration} minutes</span>
-                </div>
-                <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-                  <Users className="w-4 h-4 text-primary-500 flex-shrink-0 dark:text-primary-400" />
-                  <span>{ev.attendees?.length || 0} / {ev.maxAttendees} registered</span>
-                </div>
-              </div>
-              {ev.host && (
-                <div className="flex items-center gap-2 p-3 bg-slate-50 rounded-xl mb-4 dark:bg-slate-800/50">
-                  <div className="w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center overflow-hidden flex-shrink-0 dark:bg-primary-500/20">
-                    <AvatarImage src={ev.host.avatar} name={ev.host.name} fallbackClassName="text-primary-700 font-bold text-xs dark:text-primary-300" />
-                  </div>
-                  <div>
-                    <p className="text-xs text-slate-400">Hosted by</p>
-                    <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">{ev.host.name}</p>
-                  </div>
-                </div>
-              )}
-              <Link to={`/events/${ev._id}`} className="btn-primary w-full text-sm">
-                <ExternalLink className="w-4 h-4" /> View Details & RSVP
-              </Link>
-            </div>
-          ))}
-          {list.hasMore && <div className="md:col-span-2"><LoadMore onClick={list.loadMore} loading={list.loadingMore} shown={filtered.length} total={list.total} /></div>}
-        </div>
+        <>
+          {upcoming.items.length > 0
+            ? <EventGrid list={upcoming} past={false} userId={user?._id} />
+            : <p className="text-sm text-slate-500 dark:text-slate-400">No upcoming events right now.</p>}
+
+          {past.items.length > 0 && (
+            <section className="mt-10">
+              <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-4">Past events</h2>
+              <EventGrid list={past} past userId={user?._id} />
+            </section>
+          )}
+        </>
       )}
-    </div>
+    </PageContainer>
   );
 }

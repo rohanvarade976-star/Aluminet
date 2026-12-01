@@ -7,6 +7,7 @@ const MentorSession = require('./mentorship.model');
 const { findMatchesForStudent } = require('./matching.engine');
 const User = require('../users/users.model');
 const ApiError = require('../../utils/ApiError');
+const escapeRegex = require('../../utils/escapeRegex');
 const { parsePagination, pageInfo } = require('../../utils/paginate');
 const { awardAchievement } = require('../achievements/achievements.service');
 const { createNotification } = require('../notifications/notifications.service');
@@ -16,22 +17,29 @@ const SESSION_STATUSES = ['pending', 'confirmed', 'completed', 'cancelled'];
 
 // Mentors that match the student's skills and interests at 70% or more
 async function getMatches(user) {
-  const student = await User.findById(user._id);
-  return { matches: await findMatchesForStudent(student) };
+  return { matches: await findMatchesForStudent(user) }; // req.user already has the skills and interests
 }
 
 async function listMentors(query) {
   const { skills, department } = query;
+  const search = typeof query.search === 'string' ? query.search.trim().slice(0, 100) : '';
   const { page, limit, skip } = parsePagination(query);
   // Only verified alumni can be mentors
   const filter = { role: 'alumni', verificationStatus: 'approved', isActive: true, isFlagged: false };
   if (skills) filter.skills = { $in: skills.split(',') };
   if (department) filter.department = department;
+  if (search) {
+    const re = new RegExp(escapeRegex(search), 'i'); // plain text, not a pattern
+    filter.$or = [{ name: re }, { currentCompany: re }, { currentRole: re }, { skills: re }];
+  }
 
-  const mentors = await User.find(filter)
-    .select('name avatar department currentCompany currentRole skills bio location graduationYear')
-    .skip(skip).limit(limit);
-  const total = await User.countDocuments(filter);
+  const [mentors, total] = await Promise.all([
+    User.find(filter)
+      .select('name avatar department currentCompany currentRole skills bio location graduationYear')
+      .sort({ _id: 1 }) // a stable order, so pages never overlap
+      .skip(skip).limit(limit),
+    User.countDocuments(filter),
+  ]);
   return { mentors, ...pageInfo({ total, page, limit }) };
 }
 

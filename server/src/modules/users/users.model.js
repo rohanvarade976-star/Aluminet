@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const { SECRET_USER_FIELDS, OWNER_HIDDEN_FIELDS } = require('./users.fields');
+const { invalidateUserCache } = require('../../utils/userCache');
 
 const userSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true },
@@ -49,6 +50,22 @@ userSchema.methods.toSafeObject = function () {
   [...SECRET_USER_FIELDS, ...OWNER_HIDDEN_FIELDS].forEach((f) => delete obj[f]);
   return obj;
 };
+
+// Keep the auth cache honest: any write to a user forgets that user (see utils/userCache.js).
+// save() and create(), findOneAndUpdate / findByIdAndUpdate, updateOne and delete name one user; updateMany and
+// deleteMany clear the whole cache.
+const forgetDoc = (doc) => { if (doc) invalidateUserCache(doc._id); };
+userSchema.post('save', forgetDoc);
+userSchema.post('findOneAndUpdate', forgetDoc);
+userSchema.post('findOneAndDelete', forgetDoc);
+userSchema.post('findOneAndReplace', forgetDoc);
+userSchema.post('updateOne', function () { invalidateUserCache(this.getFilter()._id); });
+userSchema.post('deleteOne', { document: false, query: true }, function () { invalidateUserCache(this.getFilter()._id); });
+userSchema.post('deleteOne', { document: true, query: false }, forgetDoc);
+userSchema.post('replaceOne', function () { invalidateUserCache(this.getFilter()._id); });
+userSchema.post('updateMany', () => invalidateUserCache());
+userSchema.post('deleteMany', () => invalidateUserCache());
+userSchema.post('insertMany', () => invalidateUserCache());
 
 userSchema.index({ name: 'text', skills: 'text', currentRole: 'text' });
 

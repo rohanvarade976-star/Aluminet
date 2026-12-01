@@ -5,11 +5,11 @@
 const User = require('./users.model');
 const { PUBLIC_USER_SELECT, FULL_USER_SELECT, OWNER_USER_SELECT } = require('./users.fields');
 const ApiError = require('../../utils/ApiError');
-const JobPosting = require('../jobs/jobs.model');
+const { recommendedJobsFor } = require('../jobs/jobs.recommend');
 const { awardAchievement } = require('../achievements/achievements.service');
 // Avatar storage is shared infrastructure, not a module
 const MentorSession = require('../mentorship/mentorship.model');
-const { findMatchesForStudent } = require('../mentorship/matching.engine');
+const { findMatchesForStudent, clearMatchCache } = require('../mentorship/matching.engine');
 const { saveAvatar, deleteAvatar, detectImageType } = require('../../services/storage');
 
 // What a user may change on their own profile (never email, role or password)
@@ -37,15 +37,14 @@ async function getMySummary(student) {
   const now = new Date();
   const mine = { mentee: student._id };
 
-  const [upcomingSessions, completedSessions, matches, next, jobs] = await Promise.all([
+  const [upcomingSessions, completedSessions, matches, next, recommendedJobs] = await Promise.all([
     MentorSession.countDocuments({ ...mine, status: { $in: ['pending', 'confirmed'] }, scheduledAt: { $gte: now } }),
     MentorSession.countDocuments({ ...mine, status: 'completed' }),
     findMatchesForStudent(student),
     MentorSession.findOne({ ...mine, status: 'confirmed', scheduledAt: { $gte: now } })
       .sort({ scheduledAt: 1 })
       .populate('mentor', 'name avatar currentRole currentCompany'),
-    JobPosting.find({ isActive: true, $or: [{ deadline: { $exists: false } }, { deadline: null }, { deadline: { $gte: now } }] })
-      .select('title company location type skills salary deadline applyLink applyEmail experienceLevel createdAt'),
+    recommendedJobsFor(student, { limit: 3, now }),
   ]);
 
   // Profile completeness
@@ -67,17 +66,9 @@ async function getMySummary(student) {
     },
   };
 
-  // Up to 3 open jobs sharing the most skills with the student (case-insensitive); ties go to the newest
-  const mySkills = new Set((student.skills || []).map((s) => s.toLowerCase().trim()));
-  const recommendedJobs = jobs
-    .map((job) => ({ job, shared: (job.skills || []).filter((s) => mySkills.has(s.toLowerCase().trim())) }))
-    .filter((x) => x.shared.length > 0)
-    .sort((a, b) => b.shared.length - a.shared.length || b.job.createdAt - a.job.createdAt)
-    .slice(0, 3)
-    .map(({ job, shared }) => ({ ...job.toObject(), matchingSkills: shared }));
-
   return {
-    upcomingSessions, completedSessions, matchCount: matches.length, points: student.points || 0,
+    upcomingSessions, completedSessions, matchCount: matches.length, topMatches: matches.slice(0, 3),
+    points: student.points || 0,
     profileCompleteness, nextSession: nextSession || null, recommendedJobs,
   };
 }
@@ -91,6 +82,7 @@ async function updateProfile(user, input, io) {
   PROFILE_UPDATE_FIELDS.forEach((key) => { if (input[key] !== undefined) updates[key] = input[key]; });
 
   const updatedUser = await User.findByIdAndUpdate(user._id, updates, { new: true }).select(OWNER_USER_SELECT);
+  clearMatchCache(user._id); // skills or interests may have changed
 
   // Award profile_complete if all key fields are filled
   const updated = await User.findById(user._id);
@@ -112,7 +104,7 @@ async function uploadAvatar(user, file) {
 
   const updated = await User.findByIdAndUpdate(user._id, { avatar: avatarUrl }, { new: true }).select(OWNER_USER_SELECT);
 
-  // Replacing a photo removes the old file (a no-op for DiceBear and other external URLs)
+  // Replacing a photo removes the old file (a no-op for any URL the storage service did not create)
   if (previous && previous !== avatarUrl) await deleteAvatar(previous);
 
   return { message: 'Avatar updated successfully', user: updated, avatarUrl };

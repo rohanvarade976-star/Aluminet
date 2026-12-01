@@ -1,10 +1,14 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { userApi } from '../api';
 import useAuthStore from '../../auth/store';
-import { Camera, Save, X, Trash2, Check } from 'lucide-react';
+import { Camera, Save, X, Trash2, Check, User } from 'lucide-react';
 import toast from 'react-hot-toast';
 import AvatarImage from '../../../components/ui/AvatarImage';
+import PageContainer from '../../../components/ui/PageContainer';
+import PageHeader from '../../../components/ui/PageHeader';
+import { qk } from '../../../lib/queryKeys';
 
 const AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
@@ -34,9 +38,8 @@ function cropToSquare(file) {
 export default function EditProfile() {
   const { user, updateUser } = useAuthStore();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const fileRef = useRef();
-  const [loading, setLoading] = useState(false);
-  const [avatarLoading, setAvatarLoading] = useState(false);
   const [form, setForm] = useState({
     name:           user?.name || '',
     bio:            user?.bio || '',
@@ -76,46 +79,50 @@ export default function EditProfile() {
     }
   };
 
-  const savePhoto = async () => {
+  // Your photo appears next to your name in many cached lists, so those refetch after a change
+  const refreshAfterPhotoChange = () => ['users', 'mentors', 'forum'].forEach(k =>
+    queryClient.invalidateQueries({ queryKey: [k] }));
+
+  const uploadPhoto = useMutation({
+    mutationFn: (formData) => userApi.uploadAvatar(formData).then(r => r.data),
+    onSuccess: (data) => {
+      updateUser({ avatar: data.avatarUrl }); // sidebar, header and every other avatar read the store
+      clearPending();
+      refreshAfterPhotoChange();
+      toast.success('Profile photo updated!');
+    },
+    onError: (err) => setAvatarError(err.response?.data?.error || 'Upload failed. Please try again.'),
+  });
+  const deletePhoto = useMutation({
+    mutationFn: () => userApi.removeAvatar(),
+    onSuccess: () => {
+      updateUser({ avatar: '' });
+      clearPending();
+      refreshAfterPhotoChange();
+      toast.success('Profile photo removed');
+    },
+    onError: (err) => setAvatarError(err.response?.data?.error || 'Could not remove the photo.'),
+  });
+  const avatarLoading = uploadPhoto.isPending || deletePhoto.isPending;
+
+  const savePhoto = () => {
     if (!pendingPhoto) return;
     const formData = new FormData();
     formData.append('avatar', pendingPhoto.blob, 'avatar.jpg');
-    setAvatarLoading(true);
     setAvatarError('');
-    try {
-      const { data } = await userApi.uploadAvatar(formData);
-      updateUser({ avatar: data.avatarUrl }); // sidebar, header and every other avatar read the store
-      clearPending();
-      toast.success('Profile photo updated!');
-    } catch (err) {
-      setAvatarError(err.response?.data?.error || 'Upload failed. Please try again.');
-    } finally { setAvatarLoading(false); }
+    uploadPhoto.mutate(formData);
   };
 
-  const removePhoto = async () => {
-    setAvatarLoading(true);
+  const removePhoto = () => {
     setAvatarError('');
-    try {
-      await userApi.removeAvatar();
-      updateUser({ avatar: '' });
-      clearPending();
-      toast.success('Profile photo removed');
-    } catch (err) {
-      setAvatarError(err.response?.data?.error || 'Could not remove the photo.');
-    } finally { setAvatarLoading(false); }
+    deletePhoto.mutate();
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    try {
-      const payload = {
-        ...form,
-        skills: form.skills.split(',').map(s => s.trim()).filter(Boolean),
-        interests: form.interests.split(',').map(s => s.trim()).filter(Boolean),
-        graduationYear: form.graduationYear ? Number(form.graduationYear) : undefined,
-      };
-      const { data } = await userApi.updateProfile(payload);
+  // Saving the profile changes your page, the dashboard summary (profile completeness, recommended jobs) and
+  // the mentor matches that are computed from your skills and interests
+  const saveProfile = useMutation({
+    mutationFn: (payload) => userApi.updateProfile(payload).then(r => r.data),
+    onSuccess: () => {
       updateUser({
         name: form.name,
         bio: form.bio,
@@ -133,19 +140,29 @@ export default function EditProfile() {
         linkedIn: form.linkedIn,
         github: form.github,
       });
+      queryClient.invalidateQueries({ queryKey: qk.users.all() });
+      queryClient.invalidateQueries({ queryKey: qk.me.summary() });
+      queryClient.invalidateQueries({ queryKey: qk.mentors.all() });
       toast.success('Profile updated!');
       navigate(`/profile/${user._id}`);
-    } catch (err) {
-      toast.error(err.response?.data?.error || 'Update failed');
-    } finally { setLoading(false); }
+    },
+    onError: (err) => toast.error(err.response?.data?.error || 'Update failed'),
+  });
+  const loading = saveProfile.isPending;
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    saveProfile.mutate({
+      ...form,
+      skills: form.skills.split(',').map(s => s.trim()).filter(Boolean),
+      interests: form.interests.split(',').map(s => s.trim()).filter(Boolean),
+      graduationYear: form.graduationYear ? Number(form.graduationYear) : undefined,
+    });
   };
 
   return (
-    <div className="p-6 max-w-2xl mx-auto">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Edit Profile</h1>
-        <p className="text-gray-500 mt-1 dark:text-slate-400">Keep your profile updated to get better mentor matches</p>
-      </div>
+    <PageContainer>
+      <PageHeader icon={User} title="Edit Profile" subtitle="Keep your profile updated to get better mentor matches" />
 
       {/* Avatar */}
       <div className="card p-5 mb-5 flex flex-col sm:flex-row sm:items-center gap-5">
@@ -167,14 +184,14 @@ export default function EditProfile() {
 
           {pendingPhoto ? (
             <div className="flex flex-wrap items-center gap-2 mt-3">
-              <button type="button" onClick={savePhoto} disabled={avatarLoading} className="btn-primary text-sm inline-flex items-center gap-1.5">
+              <button type="button" onClick={savePhoto} disabled={avatarLoading} className="btn-primary">
                 <Check className="w-4 h-4" /> {avatarLoading ? 'Uploading…' : 'Save photo'}
               </button>
-              <button type="button" onClick={clearPending} disabled={avatarLoading} className="btn-secondary text-sm">Cancel</button>
+              <button type="button" onClick={clearPending} disabled={avatarLoading} className="btn-secondary">Cancel</button>
             </div>
           ) : (
             <div className="flex flex-wrap items-center gap-2 mt-3">
-              <button type="button" onClick={() => fileRef.current?.click()} disabled={avatarLoading} className="btn-secondary text-sm inline-flex items-center gap-1.5">
+              <button type="button" onClick={() => fileRef.current?.click()} disabled={avatarLoading} className="btn-secondary">
                 <Camera className="w-4 h-4" /> {user?.avatar ? 'Change photo' : 'Upload photo'}
               </button>
               {user?.avatar && (
@@ -264,14 +281,14 @@ export default function EditProfile() {
         </div>
 
         <div className="flex gap-3 pt-2">
-          <button type="button" onClick={() => navigate(-1)} className="btn-secondary flex-1 flex items-center justify-center gap-2">
+          <button type="button" onClick={() => navigate(-1)} className="btn-secondary flex-1 flex justify-center gap-2">
             <X className="w-4 h-4" /> Cancel
           </button>
-          <button type="submit" disabled={loading} className="btn-primary flex-1 flex items-center justify-center gap-2">
+          <button type="submit" disabled={loading} className="btn-primary flex-1 flex justify-center gap-2">
             <Save className="w-4 h-4" /> {loading ? 'Saving…' : 'Save Changes'}
           </button>
         </div>
       </form>
-    </div>
+    </PageContainer>
   );
 }

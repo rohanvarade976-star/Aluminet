@@ -1,39 +1,32 @@
-import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { mentorApi } from '../../mentorship/api';
-import { eventApi } from '../../events/api';
+import { sessionsForDashboardQuery } from '../../mentorship/queries';
+import { useUpdateSession } from '../../mentorship/hooks';
 import useAuthStore from '../../auth/store';
+import { canJoinSession } from '../../mentorship/sessionTime';
 import StatCard from '../../../components/ui/StatCard';
-import Spinner from '../../../components/ui/Spinner';
+import PageSkeleton from '../../../components/ui/PageSkeleton';
 import { BookOpen, Calendar, CheckCircle, Clock, Plus, Users, Star } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 import AvatarImage from '../../../components/ui/AvatarImage';
+import PageContainer from '../../../components/ui/PageContainer';
+import PageHeader from '../../../components/ui/PageHeader';
 
 export default function AlumniDashboard() {
   const { user } = useAuthStore();
-  const [sessions, setSessions] = useState([]);
-  const [events, setEvents] = useState([]);
-  const [loading, setLoading] = useState(true);
+  // Cached: the numbers show at once on a revisit and refresh quietly. (The events list this page once loaded was never shown.)
+  const sessionsQ = useQuery(sessionsForDashboardQuery());
+  const sessions = sessionsQ.data || [];
+  const loading = sessionsQ.isPending;
 
-  useEffect(() => {
-    Promise.all([
-      mentorApi.getSessions({ limit: 50 }).then(r => setSessions(r.data.sessions || [])).catch(() => {}),
-      eventApi.getAll({ limit: 5 }).then(r => setEvents(r.data.events || [])).catch(() => {}),
-    ]).finally(() => setLoading(false));
-  }, []);
+  // Accept (confirmed) or decline (cancelled) a pending request; the mutation refreshes the sessions lists and summary
+  const updateSession = useUpdateSession();
+  const respond = (session, status, failText) => updateSession.mutate({ id: session._id, patch: { status } }, {
+    onError: (err) => toast.error(err.response?.data?.error || failText),
+  });
 
-  // Accept (confirmed) or decline (cancelled) a pending request; show the server's error if it refuses
-  const respond = async (session, status, failText) => {
-    try {
-      await mentorApi.updateSession(session._id, { status });
-      setSessions(prev => prev.map(x => x._id === session._id ? { ...x, status } : x));
-    } catch (err) {
-      toast.error(err.response?.data?.error || failText);
-    }
-  };
-
-  if (loading) return <Spinner full />;
+  if (loading) return <PageSkeleton />;
 
   const pending  = sessions.filter(s => s.status === 'pending');
   const confirmed = sessions.filter(s => s.status === 'confirmed');
@@ -41,19 +34,14 @@ export default function AlumniDashboard() {
   const avgRating = completed.filter(s => s.rating).reduce((a, b, _, arr) => a + b.rating / arr.length, 0);
 
   return (
-    <div className="page-container max-w-6xl animate-fade-in">
-      <div className="page-header">
-        <h1 className="page-title">
-          Welcome back, <span className="bg-gradient-to-r from-violet-600 to-fuchsia-600 dark:from-violet-400 dark:to-fuchsia-400 bg-clip-text text-transparent">{user?.name?.split(' ')[0]}</span> 👋
-        </h1>
-        <p className="page-subtitle">Manage your mentorship sessions and make an impact.</p>
-      </div>
+    <PageContainer>
+      <PageHeader title={<>Welcome back, <span className="text-primary-600 dark:text-primary-400">{user?.name?.split(' ')[0]}</span></>} subtitle="Manage your mentorship sessions and make an impact." />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-7">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-7">
         <StatCard icon={Clock}       label="Pending"   value={pending.length}   color="amber" />
-        <StatCard icon={BookOpen}    label="Confirmed" value={confirmed.length} color="blue" />
+        <StatCard icon={BookOpen}    label="Confirmed" value={confirmed.length} color="primary" />
         <StatCard icon={CheckCircle} label="Completed" value={completed.length} color="green" />
-        <StatCard icon={Star}        label="Avg Rating" value={avgRating ? avgRating.toFixed(1) : '—'} color="purple" />
+        <StatCard icon={Star}        label="Avg Rating" value={avgRating ? avgRating.toFixed(1) : '—'} color="primary" />
       </div>
 
       <div className="grid lg:grid-cols-2 gap-5 mb-5">
@@ -113,11 +101,10 @@ export default function AlumniDashboard() {
                 <p className="text-sm font-semibold text-slate-800 truncate dark:text-slate-100">{s.title}</p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">with {s.mentee?.name} · {format(new Date(s.scheduledAt), 'MMM d, h:mm a')}</p>
               </div>
-              {s.meetLink && (
-                <a href={s.meetLink} target="_blank" rel="noreferrer"
-                  className="text-xs bg-primary-600 text-white px-2.5 py-1.5 rounded-lg hover:bg-primary-700 font-medium transition-all flex-shrink-0">
-                  Join
-                </a>
+              {canJoinSession(s) ? (
+                <a href={s.meetLink} target="_blank" rel="noreferrer" className="btn-primary btn-sm flex-shrink-0">Join</a>
+              ) : (
+                <Link to="/sessions" className="btn-secondary btn-sm flex-shrink-0">View</Link>
               )}
             </div>
           ))}
@@ -125,10 +112,10 @@ export default function AlumniDashboard() {
       </div>
 
       {/* Create event CTA */}
-      <div className="rounded-2xl overflow-hidden bg-gradient-to-r from-primary-600 to-indigo-600 p-6 shadow-lg">
+      <div className="rounded-2xl overflow-hidden bg-primary-600 p-6 shadow-lg">
         <div className="flex items-center justify-between gap-4">
           <div className="text-white">
-            <h3 className="text-xl font-bold mb-1">Share your expertise 🎤</h3>
+            <h3 className="text-xl font-bold mb-1">Share your expertise</h3>
             <p className="text-primary-100 text-sm">Host a webinar, workshop or talk for students on AlumiNet</p>
           </div>
           <Link to="/events/create"
@@ -137,6 +124,6 @@ export default function AlumniDashboard() {
           </Link>
         </div>
       </div>
-    </div>
+    </PageContainer>
   );
 }

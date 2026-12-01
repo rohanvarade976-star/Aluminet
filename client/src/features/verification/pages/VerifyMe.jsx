@@ -1,29 +1,42 @@
-import { useState, useEffect } from 'react';
-import { CheckCircle, Upload, Clock, XCircle, Shield, AlertTriangle, FileCheck } from 'lucide-react';
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { CheckCircle, Upload, Clock, XCircle, Shield, AlertTriangle, FileCheck, Paperclip } from 'lucide-react';
 import { verificationApi } from '../api';
+import { myVerificationQuery } from '../queries';
+import { qk } from '../../../lib/queryKeys';
 import useAuthStore from '../../auth/store';
 import toast from 'react-hot-toast';
+import PageContainer from '../../../components/ui/PageContainer';
+import PageHeader from '../../../components/ui/PageHeader';
 
 export default function VerifyMe() {
   const { user } = useAuthStore();
-  const [verif, setVerif] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
+  const queryClient = useQueryClient();
   const [files, setFiles] = useState({});
 
-  useEffect(() => { verificationApi.getMyStatus().then(r=>setVerif(r.data.verif)).finally(()=>setLoading(false)); }, []);
+  // Cached: your status shows at once on a revisit and refreshes quietly
+  const statusQ = useQuery(myVerificationQuery());
+  const verif = statusQ.data || null;
+  const loading = statusQ.isPending;
 
-  const handleSubmit = async (e) => {
+  // Submitting puts you in the admin queue, so the admin lists and the pending count refetch
+  const submit = useMutation({
+    mutationFn: (form) => verificationApi.submit(form).then(r => r.data),
+    onSuccess: (data) => {
+      queryClient.setQueryData(qk.verification.mine(), data.verif);
+      queryClient.invalidateQueries({ queryKey: [...qk.admin.all(), 'verifications'] });
+      queryClient.invalidateQueries({ queryKey: qk.admin.stats() });
+      toast.success('Documents submitted! Admin will review within 24-48 hours.');
+    },
+    onError: (err) => toast.error(err.response?.data?.error || 'Submission failed'),
+  });
+  const submitting = submit.isPending;
+
+  const handleSubmit = (e) => {
     e.preventDefault();
-    setSubmitting(true);
     const form = new FormData();
     Object.entries(files).forEach(([k,v]) => form.append(k,v));
-    try {
-      const { data } = await verificationApi.submit(form);
-      setVerif(data.verif);
-      toast.success('Documents submitted! Admin will review within 24-48 hours.');
-    } catch (err) { toast.error(err.response?.data?.error || 'Submission failed'); }
-    finally { setSubmitting(false); }
+    submit.mutate(form);
   };
 
   const FileUpload = ({ name, label, required }) => (
@@ -44,28 +57,25 @@ export default function VerifyMe() {
   );
 
   if (loading) return (
-    <div className="p-6 max-w-2xl mx-auto">
+    <PageContainer>
       <div className="skeleton h-8 w-48 mb-4 rounded-xl" />
       <div className="skeleton h-32 rounded-2xl mb-4" />
       <div className="skeleton h-64 rounded-2xl" />
-    </div>
+    </PageContainer>
   );
 
   const status = verif?.status || 'none';
   const statusConfig = {
     none:     { icon: Shield,       color: 'bg-slate-50 border-slate-200 dark:bg-slate-800/50 dark:border-slate-700',   iconColor: 'text-slate-400',   title: 'Not submitted yet',   desc: 'Submit your documents to get verified' },
-    pending:  { icon: Clock,        color: 'bg-blue-50 border-blue-200 dark:bg-blue-500/10 dark:border-blue-500/30',     iconColor: 'text-blue-500 dark:text-blue-400',    title: 'Under Review',        desc: 'Admin is reviewing your documents (24-48 hours)' },
+    pending:  { icon: Clock,        color: 'bg-primary-50 border-primary-200 dark:bg-primary-500/10 dark:border-primary-500/30',     iconColor: 'text-primary-500 dark:text-primary-400',    title: 'Under Review',        desc: 'Admin is reviewing your documents (24-48 hours)' },
     approved: { icon: CheckCircle,  color: 'bg-success-50 border-success-200 dark:bg-success-500/10 dark:border-success-500/30', iconColor: 'text-success-600 dark:text-success-400', title: 'Verified Account ✅', desc: 'You have full access to all AlumiNet features' },
     rejected: { icon: XCircle,      color: 'bg-danger-50 border-danger-200',  iconColor: 'text-danger-600',  title: 'Verification Rejected', desc: verif?.reviewNote || 'Please resubmit with correct documents' },
   };
   const sc = statusConfig[status];
 
   return (
-    <div className="p-6 max-w-2xl mx-auto animate-fade-in">
-      <div className="page-header">
-        <h1 className="page-title flex items-center gap-2"><Shield className="w-6 h-6 text-primary-600 dark:text-primary-400" /> Account Verification</h1>
-        <p className="page-subtitle">Verify your identity to unlock all platform features</p>
-      </div>
+    <PageContainer>
+      <PageHeader icon={Shield} title="Account Verification" subtitle="Verify your identity to unlock all platform features" />
 
       {/* Status */}
       <div className={`card p-5 mb-6 border-2 ${sc.color}`}>
@@ -96,19 +106,19 @@ export default function VerifyMe() {
 
       {/* Upload form */}
       {(status === 'none' || status === 'rejected') && (
-        <form onSubmit={handleSubmit} className="card p-6 space-y-5">
-          <h3 className="section-title">{user?.role === 'student' ? '📎 Upload Student ID Card' : '📎 Upload Verification Documents'}</h3>
+        <form onSubmit={handleSubmit} className="card p-6 space-y-5 max-w-3xl">
+          <h3 className="section-title flex items-center gap-2"><Paperclip className="w-4 h-4" />{user?.role === 'student' ? 'Upload Student ID Card' : 'Upload Verification Documents'}</h3>
           {user?.role === 'student' && <FileUpload name="collegeId" label="College ID Card" required />}
           {user?.role === 'alumni' && (<>
             <FileUpload name="degree" label="Degree Certificate" required />
             <FileUpload name="offerLetter" label="Offer Letter or Employment Proof (optional)" />
           </>)}
-          <button type="submit" disabled={submitting || Object.keys(files).length === 0} className="btn-primary w-full py-3">
+          <button type="submit" disabled={submitting || Object.keys(files).length === 0} className="btn-primary w-full">
             {submitting ? 'Submitting…' : 'Submit for Verification'}
           </button>
           <p className="text-xs text-slate-400 text-center">Documents are reviewed within 24-48 hours. Files are securely stored.</p>
         </form>
       )}
-    </div>
+    </PageContainer>
   );
 }

@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { aiApi } from '../api';
 import { MessageSquare, RefreshCw, ChevronDown, ChevronUp, Lightbulb } from 'lucide-react';
 import toast from 'react-hot-toast';
+import PageContainer from '../../../components/ui/PageContainer';
+import PageHeader from '../../../components/ui/PageHeader';
 
 const DIFFICULTY_COLOR = {
   Easy:   'bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-300',
@@ -9,9 +11,9 @@ const DIFFICULTY_COLOR = {
   Hard:   'bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-300',
 };
 const TYPE_COLOR = {
-  behavioral:  'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300',
-  technical:   'bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300',
-  situational: 'bg-pink-100 text-pink-700 dark:bg-pink-500/20 dark:text-pink-300',
+  behavioral:  'bg-primary-100 text-primary-700 dark:bg-primary-500/20 dark:text-primary-300',
+  technical:   'bg-primary-100 text-primary-700 dark:bg-primary-500/20 dark:text-primary-300',
+  situational: 'bg-primary-100 text-primary-700 dark:bg-primary-500/20 dark:text-primary-300',
 };
 
 function QuestionCard({ q, index }) {
@@ -19,7 +21,7 @@ function QuestionCard({ q, index }) {
   return (
     <div className="card-glass p-5 transition-all">
       <div className="flex items-start gap-3">
-        <div className="w-8 h-8 rounded-xl bg-violet-100 dark:bg-violet-500/20 flex items-center justify-center text-sm font-bold text-violet-600 dark:text-violet-300 flex-shrink-0">
+        <div className="w-8 h-8 rounded-xl bg-primary-100 dark:bg-primary-500/20 flex items-center justify-center text-sm font-bold text-primary-600 dark:text-primary-300 flex-shrink-0">
           {index + 1}
         </div>
         <div className="flex-1">
@@ -31,14 +33,14 @@ function QuestionCard({ q, index }) {
           {q.tips && (
             <div className="mt-3">
               <button onClick={() => setOpen(o => !o)}
-                className="flex items-center gap-1.5 text-xs font-bold text-violet-600 dark:text-violet-400 hover:text-violet-700 dark:hover:text-violet-300 transition-colors">
+                className="flex items-center gap-1.5 text-xs font-bold text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 transition-colors">
                 <Lightbulb className="w-3.5 h-3.5" />
                 {open ? 'Hide tip' : 'Show tip'}
                 {open ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
               </button>
               {open && (
-                <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 p-3 bg-violet-50 dark:bg-violet-500/10 rounded-xl border border-violet-100 dark:border-violet-500/20">
-                  💡 {q.tips}
+                <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 p-3 bg-primary-50 dark:bg-primary-500/10 rounded-xl border border-primary-100 dark:border-primary-500/20">
+                  <Lightbulb className="w-4 h-4 inline -mt-0.5 mr-1.5 text-primary-600 dark:text-primary-300" />{q.tips}
                 </p>
               )}
             </div>
@@ -71,13 +73,8 @@ export default function InterviewPrep() {
   };
 
   return (
-    <div className="page-container max-w-4xl animate-fade-in">
-      <div className="mb-8">
-        <h1 className="page-title flex items-center gap-2">
-          <MessageSquare className="w-6 h-6 text-violet-500 dark:text-violet-400" /> Interview Prep
-        </h1>
-        <p className="page-subtitle">Get AI-generated interview questions tailored to your role and level</p>
-      </div>
+    <PageContainer>
+      <PageHeader icon={MessageSquare} iconTone="ai" title="Interview Prep" subtitle="Get AI-generated interview questions tailored to your role and level" />
 
       <form onSubmit={generate} className="card-glass p-6 mb-8">
         <div className="grid sm:grid-cols-2 gap-4 mb-4">
@@ -110,9 +107,9 @@ export default function InterviewPrep() {
         <div className="animate-fade-in">
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-bold text-slate-900 dark:text-white text-lg">
-              {questions.length} questions for <span className="text-violet-600 dark:text-violet-400">{form.role}</span>
+              {questions.length} questions for <span className="text-primary-600 dark:text-primary-400">{form.role}</span>
             </h2>
-            <button onClick={generate} disabled={loading} className="btn-secondary text-sm">
+            <button onClick={generate} disabled={loading} className="btn-secondary">
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Regenerate
             </button>
           </div>
@@ -121,6 +118,6 @@ export default function InterviewPrep() {
           </div>
         </div>
       )}
-    </div>
+    </PageContainer>
   );
 }

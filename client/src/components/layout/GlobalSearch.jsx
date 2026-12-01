@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, Briefcase, Calendar, MessageSquare, ArrowRight, Loader2 } from 'lucide-react';
-import { searchApi } from '../../features/search/api';
+import { useQuery } from '@tanstack/react-query';
+import { searchQuery } from '../../features/search/queries';
 import AvatarImage from '../ui/AvatarImage';
+import { preloadRoute } from '../../app/routePreload';
 
 const DEBOUNCE_MS = 300;
 const MIN_CHARS = 2;
@@ -33,7 +35,7 @@ const ICONS = { job: Briefcase, event: Calendar, post: MessageSquare };
 export function ResultIcon({ item }) {
   if (item.kind === 'user') {
     return (
-      <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 flex items-center justify-center overflow-hidden flex-shrink-0 font-bold text-xs">
+      <div className="w-8 h-8 rounded-full bg-primary-100 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300 flex items-center justify-center overflow-hidden flex-shrink-0 font-bold text-xs">
         <AvatarImage src={item.avatar} name={item.name} letters={2} />
       </div>
     );
@@ -50,17 +52,27 @@ export default function GlobalSearch() {
   const navigate = useNavigate();
   const wrapRef = useRef(null);
   const inputRef = useRef(null);
-  const requestId = useRef(0);
 
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
-  const [data, setData] = useState(null);       // last successful response
-  const [searched, setSearched] = useState(''); // the query that response belongs to
+  const [debounced, setDebounced] = useState(''); // the text the search is run for (after the typing pause)
   const [active, setActive] = useState(-1);     // highlighted row; -1 = none
 
   const q = query.trim();
+
+  // Wait for a typing pause, then run the search as a cached query (the same words again are instant)
+  useEffect(() => {
+    if (q.length < MIN_CHARS) { setDebounced(''); return undefined; }
+    const timer = setTimeout(() => setDebounced(q), DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [q]);
+  const search = useQuery(searchQuery(debounced));
+  const data = search.data ?? null;
+  const fresh = q.length >= MIN_CHARS && debounced === q && !search.isPending; // the data on screen belongs to what is typed now
+  const loading = q.length >= MIN_CHARS && !fresh;
+  const error = search.isError;
+  useEffect(() => { setActive(-1); }, [search.data]);
+
   const groups = useMemo(() => buildGroups(data), [data]);
   // Keyboard order: every result row, then the "See all results" row
   const flat = useMemo(() => groups.flatMap(g => g.items), [groups]);
@@ -79,29 +91,8 @@ export default function GlobalSearch() {
     navigate(item.to);
   }, [navigate]);
 
-  // Debounced fetch; a counter drops answers that arrive after a newer query was sent
-  useEffect(() => {
-    if (q.length < MIN_CHARS) {
-      requestId.current++;
-      setData(null); setSearched(''); setLoading(false); setError(false);
-      return undefined;
-    }
-    setLoading(true);
-    const timer = setTimeout(async () => {
-      const id = ++requestId.current;
-      try {
-        const res = await searchApi.query(q);
-        if (id !== requestId.current) return;
-        setData(res.data); setSearched(q); setError(false); setActive(-1);
-      } catch {
-        if (id !== requestId.current) return;
-        setData(null); setSearched(q); setError(true);
-      } finally {
-        if (id === requestId.current) setLoading(false);
-      }
-    }, DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  }, [q]);
+  // the highlighted result (hover or arrow keys): start downloading its page
+  useEffect(() => { if (active >= 0 && flat[active]) preloadRoute(flat[active].to); }, [active, flat]);
 
   // Ctrl+K / Cmd+K focuses the search from anywhere
   useEffect(() => {
@@ -150,9 +141,8 @@ export default function GlobalSearch() {
   }, [active]);
 
   const showPanel = open && q.length >= MIN_CHARS;
-  const fresh = searched === q; // the data on screen belongs to what is typed now
   const rowClass = (on) => `w-full flex items-center gap-3 px-3 py-2 text-left transition-colors ${
-    on ? 'bg-blue-50 dark:bg-blue-500/15' : 'hover:bg-slate-50 dark:hover:bg-slate-700/40'}`;
+    on ? 'bg-primary-50 dark:bg-primary-500/15' : 'hover:bg-slate-50 dark:hover:bg-slate-700/40'}`;
 
   let rowIndex = -1;
   return (
@@ -171,7 +161,7 @@ export default function GlobalSearch() {
         onChange={(e) => { setQuery(e.target.value); setOpen(true); setActive(-1); }}
         onFocus={() => setOpen(true)}
         onKeyDown={onKeyDown}
-        className="w-full pl-9 pr-14 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all dark:placeholder-slate-500"
+        className="w-full pl-9 pr-14 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500/30 focus:border-primary-500 transition-all dark:placeholder-slate-500"
       />
       <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-slate-400 bg-slate-200/70 dark:bg-slate-700 px-1.5 py-0.5 rounded pointer-events-none">
         {isMac ? '⌘ K' : 'Ctrl K'}
@@ -217,7 +207,7 @@ export default function GlobalSearch() {
 
           {fresh && !error && groups.length > 0 && (
             <button type="button" data-row={seeAllIndex} role="option" aria-selected={active === seeAllIndex}
-              className={`${rowClass(active === seeAllIndex)} border-t border-slate-100 dark:border-slate-700 mt-1 text-xs font-semibold text-blue-600 dark:text-blue-400`}
+              className={`${rowClass(active === seeAllIndex)} border-t border-slate-100 dark:border-slate-700 mt-1 text-xs font-semibold text-primary-600 dark:text-primary-400`}
               onMouseEnter={() => setActive(seeAllIndex)} onClick={seeAll}>
               See all results for “{q}” <ArrowRight className="w-3.5 h-3.5 ml-auto" />
             </button>

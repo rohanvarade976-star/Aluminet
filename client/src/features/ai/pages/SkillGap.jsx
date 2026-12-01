@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { aiApi } from '../api';
-import { Target, ChevronRight, Clock, ExternalLink, BookOpen, Zap } from 'lucide-react';
+import { Target, ChevronRight, Clock, ExternalLink, BookOpen, Zap, Check } from 'lucide-react';
 import toast from 'react-hot-toast';
+import PageContainer from '../../../components/ui/PageContainer';
+import PageHeader from '../../../components/ui/PageHeader';
 
 const PRIORITY_COLOR = {
   High: 'bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-300',
@@ -22,20 +24,15 @@ export default function SkillGap() {
       const { data } = await aiApi.getSkillGap(targetRole.trim());
       setResult(data.skillGap);
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Analysis failed. Check your Groq API key.');
+      toast.error(err.response?.data?.error || 'Analysis failed. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="page-container max-w-4xl animate-fade-in">
-      <div className="mb-8">
-        <h1 className="page-title flex items-center gap-2">
-          <Target className="w-6 h-6 text-rose-500 dark:text-rose-400" /> Skill Gap Analyzer
-        </h1>
-        <p className="page-subtitle">Enter your target role and get a personalized roadmap to get there</p>
-      </div>
+    <PageContainer>
+      <PageHeader icon={Target} iconTone="ai" title="Skill Gap Analyzer" subtitle="Enter your target role and get a personalized roadmap to get there" />
 
       <form onSubmit={analyze} className="card-glass p-6 mb-8">
         <label className="label">What role are you targeting?</label>
@@ -47,7 +44,7 @@ export default function SkillGap() {
             onChange={e => setTargetRole(e.target.value)}
             required
           />
-          <button type="submit" disabled={loading || !targetRole.trim()} className="btn-primary px-6">
+          <button type="submit" disabled={loading || !targetRole.trim()} className="btn-primary">
             {loading ? (
               <span className="flex items-center gap-2">
                 <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -81,7 +78,7 @@ export default function SkillGap() {
               {result.existingSkills?.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 mt-3">
                   {result.existingSkills.map(s => (
-                    <span key={s} className="badge bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-300 text-xs">✓ {s}</span>
+                    <span key={s} className="badge bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-300 text-xs"><Check className="w-3 h-3" /> {s}</span>
                   ))}
                 </div>
               )}
@@ -137,6 +134,6 @@ export default function SkillGap() {
           )}
         </div>
       )}
-    </div>
+    </PageContainer>
   );
 }

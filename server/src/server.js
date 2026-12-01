@@ -11,6 +11,7 @@ const connectDB = require('./config/db');
 const { isEmailConfigured } = require('./services/emailService');
 const { initSocket } = require('./socket');
 const { startFraudDecayJob } = require('./jobs/fraudDecay.job');
+const { MODELS } = require('./modules/ai/groq.client');
 
 const server = http.createServer(app);
 const io = socketio(server, {
@@ -28,7 +29,7 @@ startFraudDecayJob();
 
 const PORT = process.env.PORT || 5000;
 server.listen(PORT, () => {
-  console.log(`🚀 AlumiNet v4 server on port ${PORT} | AI: Groq qwen/qwen3.8-27b`);
+  console.log(`🚀 AlumiNet v4 server on port ${PORT} | AI: Groq ${MODELS.default}`);
   console.log(isEmailConfigured()
     ? '📧 Email: SMTP configured'
     : '⚠️  Email: NOT configured — set EMAIL_USER & EMAIL_PASS in server/.env (forgot-password will show dev link only)');

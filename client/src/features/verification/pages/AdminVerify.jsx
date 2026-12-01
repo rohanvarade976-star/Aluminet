@@ -1,11 +1,15 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle, XCircle, Eye, Shield, Clock, FileText, Users } from 'lucide-react';
 import { verificationApi } from '../api';
+import { verificationsQuery } from '../queries';
+import { qk } from '../../../lib/queryKeys';
 import PageHeader from '../../../components/ui/PageHeader';
 import TabBar from '../../../components/ui/TabBar';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 import AvatarImage from '../../../components/ui/AvatarImage';
+import PageContainer from '../../../components/ui/PageContainer';
 
 // Documents are private: a plain link can't send the auth token, so fetch the file
 // with the token and open it as a blob URL in a new tab.
@@ -26,21 +30,26 @@ async function openDocument(verifId, field) {
 }
 
 function ReviewModal({ verif, onClose, onDone }) {
+  const queryClient = useQueryClient();
   const [status, setStatus] = useState('approved');
   const [note, setNote] = useState('');
-  const [loading, setLoading] = useState(false);
-  const submit = async () => {
-    setLoading(true);
-    try {
-      await verificationApi.review(verif._id, { status, reviewNote: note });
+
+  // Approving or rejecting changes the queue (all three tabs), the "pending verifications" number, the person's
+  // verified badge on their profile, and who can be a mentor (matches and the alumni lists)
+  const review = useMutation({
+    mutationFn: () => verificationApi.review(verif._id, { status, reviewNote: note }),
+    onSuccess: () => {
       toast.success(`Request ${status}`);
+      queryClient.invalidateQueries({ queryKey: [...qk.admin.all(), 'verifications'] });
+      queryClient.invalidateQueries({ queryKey: qk.admin.stats() });
+      queryClient.invalidateQueries({ queryKey: qk.users.all() });
+      queryClient.invalidateQueries({ queryKey: qk.mentors.all() });
       onDone();
-    } catch {
-      toast.error('Failed');
-    } finally {
-      setLoading(false);
-    }
-  };
+    },
+    onError: () => toast.error('Failed'),
+  });
+  const loading = review.isPending;
+  const submit = () => review.mutate();
   return (
     <div className="modal-overlay">
       <div className="modal-panel max-w-md w-full">
@@ -56,17 +65,17 @@ function ReviewModal({ verif, onClose, onDone }) {
             <p className="text-sm text-slate-500 dark:text-slate-400">No documents uploaded.</p>
           )}
           {verif.collegeIdUrl && (
-            <button type="button" onClick={() => openDocument(verif._id, 'collegeId')} className="flex items-center gap-2 text-sm text-violet-600 dark:text-violet-400 hover:underline font-medium">
+            <button type="button" onClick={() => openDocument(verif._id, 'collegeId')} className="flex items-center gap-2 text-sm text-primary-600 dark:text-primary-400 hover:underline font-medium">
               <FileText className="w-4 h-4 flex-shrink-0" /> College ID Card
             </button>
           )}
           {verif.degreeUrl && (
-            <button type="button" onClick={() => openDocument(verif._id, 'degree')} className="flex items-center gap-2 text-sm text-violet-600 dark:text-violet-400 hover:underline font-medium">
+            <button type="button" onClick={() => openDocument(verif._id, 'degree')} className="flex items-center gap-2 text-sm text-primary-600 dark:text-primary-400 hover:underline font-medium">
               <FileText className="w-4 h-4 flex-shrink-0" /> Degree Certificate
             </button>
           )}
           {verif.offerLetterUrl && (
-            <button type="button" onClick={() => openDocument(verif._id, 'offerLetter')} className="flex items-center gap-2 text-sm text-violet-600 dark:text-violet-400 hover:underline font-medium">
+            <button type="button" onClick={() => openDocument(verif._id, 'offerLetter')} className="flex items-center gap-2 text-sm text-primary-600 dark:text-primary-400 hover:underline font-medium">
               <FileText className="w-4 h-4 flex-shrink-0" /> Offer Letter
             </button>
           )}
@@ -104,19 +113,13 @@ function ReviewModal({ verif, onClose, onDone }) {
 }
 
 export default function AdminVerify() {
-  const [verifs, setVerifs] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState('pending');
   const [selected, setSelected] = useState(null);
 
-  const fetch = (s) => {
-    setLoading(true);
-    verificationApi.getAll(s)
-      .then(r => setVerifs(r.data.verifs || []))
-      .finally(() => setLoading(false));
-  };
-
-  useEffect(() => { fetch(tab); }, [tab]);
+  // Cached per tab: switching back to a tab you saw shows it at once and refreshes it quietly
+  const queue = useQuery(verificationsQuery(tab));
+  const verifs = queue.data?.verifs || [];
+  const loading = queue.isPending;
 
   const tabs = [
     { key: 'pending', label: 'Pending', icon: Clock },
@@ -125,7 +128,7 @@ export default function AdminVerify() {
   ];
 
   return (
-    <div className="page-container max-w-5xl animate-fade-in">
+    <PageContainer>
       <PageHeader
         title="Verification Queue"
         subtitle="Review and approve user verification requests"
@@ -150,13 +153,13 @@ export default function AdminVerify() {
           {verifs.map(v => (
             <div key={v._id} className="card-glass p-5 flex flex-col sm:flex-row sm:items-center gap-4">
               <div className="flex items-center gap-4 flex-1 min-w-0">
-                <div className="w-12 h-12 rounded-full bg-violet-100 dark:bg-violet-500/20 flex items-center justify-center overflow-hidden flex-shrink-0 ring-2 ring-slate-200 dark:ring-white/10">
-                  <AvatarImage src={v.user?.avatar} name={v.user?.name} fallbackClassName="text-violet-700 dark:text-violet-200 font-bold text-lg" />
+                <div className="w-12 h-12 rounded-full bg-primary-100 dark:bg-primary-500/20 flex items-center justify-center overflow-hidden flex-shrink-0 ring-2 ring-slate-200 dark:ring-white/10">
+                  <AvatarImage src={v.user?.avatar} name={v.user?.name} fallbackClassName="text-primary-700 dark:text-primary-200 font-bold text-lg" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <p className="font-bold text-slate-900 dark:text-white">{v.user?.name}</p>
-                    <span className={`badge capitalize ${v.user?.role === 'alumni' ? 'badge-violet' : 'badge-primary'}`}>
+                    <span className={`badge capitalize ${v.user?.role === 'alumni' ? 'badge-gray' : 'badge-primary'}`}>
                       {v.user?.role}
                     </span>
                   </div>
@@ -171,7 +174,7 @@ export default function AdminVerify() {
               </div>
               <div className="flex sm:flex-col items-stretch sm:items-end gap-2 flex-shrink-0 sm:min-w-[120px]">
                 {tab === 'pending' ? (
-                  <button type="button" onClick={() => setSelected(v)} className="btn-primary text-sm w-full sm:w-auto justify-center">
+                  <button type="button" onClick={() => setSelected(v)} className="btn-primary w-full sm:w-auto justify-center">
                     <Eye className="w-4 h-4" /> Review
                   </button>
                 ) : (
@@ -187,9 +190,9 @@ export default function AdminVerify() {
         <ReviewModal
           verif={selected}
           onClose={() => setSelected(null)}
-          onDone={() => { setSelected(null); fetch(tab); }}
+          onDone={() => setSelected(null)}
         />
       )}
-    </div>
+    </PageContainer>
   );
 }

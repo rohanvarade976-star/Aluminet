@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { refreshAccessToken } from './tokenRefresh';
+import { clearQueryCache } from './queryClient';
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api',
@@ -27,6 +28,7 @@ api.interceptors.response.use(
       } catch {
         localStorage.removeItem('accessToken');
         localStorage.removeItem('refreshToken');
+        clearQueryCache(); // the session is over: drop the cached data too
         window.location.href = '/login';
       }
     }

@@ -1,61 +1,71 @@
-import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { eventApi } from '../api';
 import useAuthStore from '../../auth/store';
-import Spinner from '../../../components/ui/Spinner';
+import PageSkeleton from '../../../components/ui/PageSkeleton';
 import { Calendar, Users, Clock, Video, ArrowLeft, Trash2, Edit } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 import AvatarImage from '../../../components/ui/AvatarImage';
+import PageContainer from '../../../components/ui/PageContainer';
+import { qk } from '../../../lib/queryKeys';
 
 export default function EventDetail() {
   const { id } = useParams();
   const { user } = useAuthStore();
   const navigate = useNavigate();
-  const [event, setEvent] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [rsvpLoading, setRsvpLoading] = useState(false);
+  const queryClient = useQueryClient();
 
-  useEffect(() => {
-    eventApi.getOne(id)
-      .then(r => setEvent(r.data.event))
-      .finally(() => setLoading(false));
-  }, [id]);
+  // Cached per event: revisiting shows it at once and refreshes it quietly
+  const { data: event, isPending: loading } = useQuery({
+    queryKey: qk.events.detail(id),
+    queryFn: () => eventApi.getOne(id).then(r => r.data.event),
+  });
 
-  const handleRSVP = async () => {
-    setRsvpLoading(true);
-    try {
-      const { data } = await eventApi.rsvp(id);
-      setEvent(prev => ({
+  // RSVP / cancel: update this event now; the lists show attendee counts, so they refetch
+  const rsvpMutation = useMutation({
+    mutationFn: () => eventApi.rsvp(id).then(r => r.data),
+    onSuccess: (data) => {
+      queryClient.setQueryData(qk.events.detail(id), prev => prev && ({
         ...prev,
         attendees: data.attending
           ? [...(prev.attendees || []), { _id: user._id, name: user.name, avatar: user.avatar }]
-          : (prev.attendees || []).filter(a => a._id !== user._id)
+          : (prev.attendees || []).filter(a => a._id !== user._id),
       }));
       toast.success(data.message);
-    } catch (err) {
-      toast.error(err.response?.data?.error || 'RSVP failed');
-    } finally { setRsvpLoading(false); }
-  };
+      queryClient.invalidateQueries({ queryKey: qk.events.all() });
+    },
+    onError: (err) => toast.error(err.response?.data?.error || 'RSVP failed'),
+  });
+  const rsvpLoading = rsvpMutation.isPending;
+  const handleRSVP = () => rsvpMutation.mutate();
 
-  const handleDelete = async () => {
-    if (!window.confirm('Delete this event?')) return;
-    try {
-      await eventApi.delete(id);
+  const deleteMutation = useMutation({
+    mutationFn: () => eventApi.delete(id),
+    onSuccess: () => {
       toast.success('Event deleted');
+      queryClient.removeQueries({ queryKey: qk.events.detail(id) });
+      queryClient.invalidateQueries({ queryKey: qk.events.all() });
+      queryClient.invalidateQueries({ queryKey: qk.me.summary() }); // upcoming events on the dashboard
       navigate('/events');
-    } catch { toast.error('Delete failed'); }
+    },
+    onError: () => toast.error('Delete failed'),
+  });
+  const handleDelete = () => {
+    if (!window.confirm('Delete this event?')) return;
+    deleteMutation.mutate();
   };
 
-  if (loading) return <Spinner full />;
-  if (!event) return <div className="p-6 text-gray-500 dark:text-slate-400">Event not found.</div>;
+  if (loading) return <PageSkeleton />;
+  if (!event) return <PageContainer><p className="text-slate-500 dark:text-slate-400">Event not found.</p></PageContainer>;
 
   const isAttending = event.attendees?.some(a => a._id === user?._id || a === user?._id);
   const isHost = event.host?._id === user?._id || event.host === user?._id;
+  const isPastEvent = new Date(event.scheduledAt) < new Date();
   const isFull = event.attendees?.length >= event.maxAttendees;
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
+    <PageContainer>
       <Link to="/events" className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 mb-6 dark:text-slate-400 dark:hover:text-white">
         <ArrowLeft className="w-4 h-4" /> Back to Events
       </Link>
@@ -80,9 +90,9 @@ export default function EventDetail() {
               )}
             </div>
             <div className="flex flex-wrap gap-2 mt-3">
-              <span className="badge bg-blue-100 text-blue-700 capitalize dark:bg-blue-500/20 dark:text-blue-300">{event.type}</span>
+              <span className="badge bg-primary-100 text-primary-700 capitalize dark:bg-primary-500/20 dark:text-primary-300">{event.type}</span>
               <span className={`badge capitalize ${event.status === 'live' ? 'bg-red-100 text-red-600 dark:bg-red-500/20 dark:text-red-400' : 'bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-slate-300'}`}>
-                {event.status === 'live' ? '● Live Now' : event.status}
+                {event.status === 'live' ? <><span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" /> Live Now</> : event.status}
               </span>
             </div>
           </div>
@@ -134,7 +144,7 @@ export default function EventDetail() {
                   style={{ width: `${Math.min(100, ((event.attendees?.length || 0) / event.maxAttendees) * 100)}%` }} />
               </div>
             </div>
-            {event.status !== 'cancelled' && event.status !== 'completed' && (
+            {event.status !== 'cancelled' && event.status !== 'completed' && !isPastEvent && (
               <button onClick={handleRSVP} disabled={rsvpLoading || (isFull && !isAttending)}
                 className={`w-full font-medium py-2.5 rounded-xl transition-all ${
                   isAttending ? 'bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-400 dark:border-red-500/30 dark:hover:bg-red-500/15'
@@ -143,6 +153,7 @@ export default function EventDetail() {
                 {rsvpLoading ? 'Processing…' : isAttending ? 'Cancel RSVP' : isFull ? 'Event Full' : 'Register Now'}
               </button>
             )}
+            {isPastEvent && <p className="text-sm text-center text-slate-500 dark:text-slate-400">This event has already taken place.</p>}
           </div>
 
           {/* Host */}
@@ -181,6 +192,6 @@ export default function EventDetail() {
           )}
         </div>
       </div>
-    </div>
+    </PageContainer>
   );
 }

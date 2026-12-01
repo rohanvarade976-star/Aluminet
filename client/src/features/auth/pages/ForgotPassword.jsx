@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Mail, ArrowLeft, CheckCircle, AlertCircle, ExternalLink } from 'lucide-react';
+import { GraduationCap, Mail, ArrowLeft, CheckCircle, AlertCircle, ExternalLink } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { authApi } from '../api';
 
@@ -34,11 +34,11 @@ export default function ForgotPassword() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary-50 via-white to-slate-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 flex items-center justify-center p-4 transition-colors">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4 transition-colors">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-14 h-14 bg-gradient-to-br from-violet-600 to-fuchsia-600 rounded-2xl mb-4 shadow-primary">
-            <span className="text-2xl">🎓</span>
+          <div className="inline-flex items-center justify-center w-14 h-14 bg-primary-600 rounded-2xl mb-4 shadow-primary">
+            <GraduationCap className="w-7 h-7 text-white" />
           </div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Forgot Password</h1>
           <p className="text-slate-500 dark:text-slate-300 mt-1 text-sm">We&apos;ll send a reset link to your email</p>
@@ -68,7 +68,7 @@ export default function ForgotPassword() {
               {devResetUrl && (
                 <div className="text-left mb-5 p-4 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30">
                   <p className="text-xs font-bold text-amber-800 dark:text-amber-200 mb-2">Development reset link</p>
-                  <a href={devResetUrl} className="text-xs text-violet-600 dark:text-violet-400 break-all font-semibold hover:underline flex items-start gap-1">
+                  <a href={devResetUrl} className="text-xs text-primary-600 dark:text-primary-400 break-all font-semibold hover:underline flex items-start gap-1">
                     <ExternalLink className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
                     {devResetUrl}
                   </a>

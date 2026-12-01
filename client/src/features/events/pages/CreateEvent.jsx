@@ -1,14 +1,18 @@
 import { useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, Link } from 'react-router-dom';
 import { eventApi } from '../api';
 import { ArrowLeft, Calendar, AlertTriangle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import useAuthStore from '../../auth/store';
+import PageContainer from '../../../components/ui/PageContainer';
+import PageHeader from '../../../components/ui/PageHeader';
+import { qk } from '../../../lib/queryKeys';
 
 export default function CreateEvent() {
   const navigate = useNavigate();
   const { user } = useAuthStore();
-  const [loading, setLoading] = useState(false);
+  const queryClient = useQueryClient();
   const [form, setForm] = useState({
     title: '', description: '', type: 'webinar',
     scheduledAt: '', duration: 60, maxAttendees: 100,
@@ -17,44 +21,46 @@ export default function CreateEvent() {
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
+  // A new event belongs in every events list and in the dashboards' upcoming events
+  const createMutation = useMutation({
+    mutationFn: (payload) => eventApi.create(payload).then(r => r.data),
+    onSuccess: (data) => {
+      toast.success('Event created!');
+      queryClient.invalidateQueries({ queryKey: qk.events.all() });
+      queryClient.invalidateQueries({ queryKey: qk.me.summary() });
+      navigate(`/events/${data.event._id}`);
+    },
+    onError: (err) => toast.error(err.response?.data?.error || 'Failed to create event'),
+  });
+  const loading = createMutation.isPending;
+
   if (user?.role === 'alumni' && user?.verificationStatus !== 'approved') {
     return (
-      <div className="p-6 max-w-2xl mx-auto text-center mt-12">
+      <PageContainer className="text-center">
         <AlertTriangle className="w-12 h-12 text-amber-500 mx-auto mb-4 dark:text-amber-400" />
         <h2 className="text-2xl font-bold text-gray-900 mb-2 dark:text-white">Pending Verification</h2>
         <p className="text-gray-600 mb-6 dark:text-slate-300">
           You must be a verified alumni to host events. Please complete your identity verification first.
         </p>
         <Link to="/verify" className="btn-primary">Go to Verification Center</Link>
-      </div>
+      </PageContainer>
     );
   }
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
-    setLoading(true);
-    try {
-      const payload = { ...form, tags: form.tags.split(',').map(t => t.trim()).filter(Boolean) };
-      const { data } = await eventApi.create(payload);
-      toast.success('Event created!');
-      navigate(`/events/${data.event._id}`);
-    } catch (err) {
-      toast.error(err.response?.data?.error || 'Failed to create event');
-    } finally { setLoading(false); }
+    createMutation.mutate({ ...form, tags: form.tags.split(',').map(t => t.trim()).filter(Boolean) });
   };
 
   return (
-    <div className="p-6 max-w-2xl mx-auto">
+    <PageContainer>
       <Link to="/events" className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 mb-6 dark:text-slate-400 dark:hover:text-white">
         <ArrowLeft className="w-4 h-4" /> Back to Events
       </Link>
 
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Create Event</h1>
-        <p className="text-gray-500 mt-1 dark:text-slate-400">Host a webinar, talk, or workshop for students</p>
-      </div>
+      <PageHeader icon={Calendar} title="Create Event" subtitle="Host a webinar, talk, or workshop for students" />
 
-      <form onSubmit={handleSubmit} className="card p-6 space-y-5">
+      <form onSubmit={handleSubmit} className="card p-6 space-y-5 max-w-3xl">
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1 dark:text-slate-200">Event Title *</label>
           <input required className="input" placeholder="e.g. Breaking into FAANG — A Realistic Guide"
@@ -120,12 +126,12 @@ export default function CreateEvent() {
 
         <div className="flex gap-3 pt-2">
           <Link to="/events" className="btn-secondary flex-1 text-center">Cancel</Link>
-          <button type="submit" disabled={loading} className="btn-primary flex-1 flex items-center justify-center gap-2">
+          <button type="submit" disabled={loading} className="btn-primary flex-1 flex justify-center gap-2">
             <Calendar className="w-4 h-4" />
             {loading ? 'Creating…' : 'Create Event'}
           </button>
         </div>
       </form>
-    </div>
+    </PageContainer>
   );
 }

@@ -1,40 +1,50 @@
 import { useState, useRef } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
 import { aiApi } from '../api';
+import { savedResumeQuery } from '../queries';
+import { qk } from '../../../lib/queryKeys';
 import { FileText, Upload, CheckCircle, AlertCircle, Lightbulb, Target, TrendingUp, Loader, RefreshCw } from 'lucide-react';
+import PageContainer from '../../../components/ui/PageContainer';
+import PageHeader from '../../../components/ui/PageHeader';
 
 export default function ResumeAnalyzer() {
   const [file, setFile] = useState(null);
-  const [analysis, setAnalysis] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const queryClient = useQueryClient();
+  const [replacing, setReplacing] = useState(false); // "Analyze another": show the upload form again
+  // The last analysis is saved on the server and cached, so it is there when you come back
+  const saved = useQuery(savedResumeQuery());
+  const analysis = replacing ? null : (saved.data || null);
   const [drag, setDrag] = useState(false);
   const fileRef = useRef();
 
   const handleFile = (f) => {
     if (f && (f.type === 'application/pdf' || f.type === 'text/plain')) setFile(f);
-    else alert('Please upload a PDF or TXT file');
+    else toast.error('Please upload a PDF or TXT file');
   };
 
-  const analyze = async () => {
+  const analyzeMutation = useMutation({
+    mutationFn: (form) => aiApi.analyzeResume(form).then(r => r.data),
+    onSuccess: (data) => {
+      queryClient.setQueryData(qk.ai.resume(), data.analysis); // the new analysis replaces the saved one
+      setReplacing(false);
+    },
+    onError: (err) => toast.error(err.response?.data?.error || 'Analysis failed. Please try again.'),
+  });
+  const loading = analyzeMutation.isPending;
+  const analyze = () => {
     if (!file) return;
-    setLoading(true);
     const form = new FormData();
     form.append('resume', file);
-    try {
-      const { data } = await aiApi.analyzeResume(form);
-      setAnalysis(data.analysis);
-    } catch (err) { alert(err.response?.data?.error || 'Analysis failed'); }
-    finally { setLoading(false); }
+    analyzeMutation.mutate(form);
   };
 
   const scoreColor = (s) => s >= 80 ? 'text-success-600 dark:text-success-400' : s >= 60 ? 'text-warning-600' : 'text-danger-600';
   const scoreRing = (s) => s >= 80 ? '#16a34a' : s >= 60 ? '#d97706' : '#dc2626';
 
   return (
-    <div className="p-6 max-w-4xl mx-auto animate-fade-in">
-      <div className="mb-7">
-        <h1 className="page-title flex items-center gap-2"><FileText className="w-6 h-6 text-primary-600 dark:text-primary-400" /> AI Resume Analyzer</h1>
-        <p className="page-subtitle">Upload your resume for instant AI-powered feedback and improvement tips</p>
-      </div>
+    <PageContainer>
+      <PageHeader icon={FileText} iconTone="ai" title="AI Resume Analyzer" subtitle="Upload your resume for instant AI-powered feedback and improvement tips" />
 
       {!analysis && (
         <>
@@ -53,7 +63,7 @@ export default function ResumeAnalyzer() {
             )}
           </div>
           {file && (
-            <button onClick={analyze} disabled={loading} className="btn-primary w-full mt-4 py-3 text-base">
+            <button onClick={analyze} disabled={loading} className="btn-primary w-full mt-4">
               {loading ? <><Loader className="w-4 h-4 animate-spin" /> Analyzing with AI...</> : <><FileText className="w-4 h-4" /> Analyze My Resume</>}
             </button>
           )}
@@ -78,7 +88,7 @@ export default function ResumeAnalyzer() {
             <div className="flex-1">
               <h2 className="text-xl font-bold text-slate-900 mb-1 dark:text-white">Resume Score</h2>
               <p className="text-slate-500 text-sm leading-relaxed dark:text-slate-400">{analysis.summary}</p>
-              <button onClick={()=>{setAnalysis(null);setFile(null);}} className="btn-secondary mt-3 text-xs">
+              <button onClick={()=>{setReplacing(true);setFile(null);}} className="btn-secondary mt-3">
                 <RefreshCw className="w-3.5 h-3.5" /> Analyze Another
               </button>
             </div>
@@ -104,9 +114,9 @@ export default function ResumeAnalyzer() {
               </ul>
             </div>
             <div className="card p-5">
-              <h3 className="font-semibold text-slate-800 mb-3 flex items-center gap-2 dark:text-slate-100"><Target className="w-4 h-4 text-purple-600 dark:text-purple-400" /> Skills to Learn</h3>
+              <h3 className="font-semibold text-slate-800 mb-3 flex items-center gap-2 dark:text-slate-100"><Target className="w-4 h-4 text-primary-600 dark:text-primary-400" /> Skills to Learn</h3>
               <div className="flex flex-wrap gap-1.5 mb-4">
-                {analysis.missingSkills?.map(s=><span key={s} className="badge bg-purple-50 text-purple-700 dark:bg-purple-500/10 dark:text-purple-300">{s}</span>)}
+                {analysis.missingSkills?.map(s=><span key={s} className="badge bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300">{s}</span>)}
               </div>
               <h3 className="font-semibold text-slate-800 mb-2 flex items-center gap-2 dark:text-slate-100"><TrendingUp className="w-4 h-4 text-primary-600 dark:text-primary-400" /> Recommended Roles</h3>
               <div className="flex flex-wrap gap-1.5">
@@ -116,6 +126,6 @@ export default function ResumeAnalyzer() {
           </div>
         </div>
       )}
-    </div>
+    </PageContainer>
   );
 }

@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Search, Users, Briefcase, Calendar, MessageSquare } from 'lucide-react';
-import { searchApi } from '../api';
+import { useQuery } from '@tanstack/react-query';
+import { searchQuery } from '../queries';
 import PageHeader from '../../../components/ui/PageHeader';
 import TabBar from '../../../components/ui/TabBar';
 import Spinner from '../../../components/ui/Spinner';
 import EmptyState from '../../../components/ui/EmptyState';
 import { buildGroups, ResultIcon } from '../../../components/layout/GlobalSearch';
+import PageContainer from '../../../components/ui/PageContainer';
 
 const TABS = [
   { key: 'users', label: 'People', icon: Users },
@@ -19,27 +21,20 @@ const MIN_CHARS = 2;
 export default function SearchPage() {
   const [params] = useSearchParams();
   const q = (params.get('q') || '').trim();
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
   const [tab, setTab] = useState('users');
 
+  // Cached per search text: the same search again is instant
+  const search = useQuery(searchQuery(q, 20));
+  const data = q.length >= MIN_CHARS ? (search.data ?? null) : null;
+  const loading = q.length >= MIN_CHARS && search.isPending;
+  const error = search.isError;
+
+  // Open on the first type that has results
   useEffect(() => {
-    if (q.length < MIN_CHARS) { setData(null); return undefined; }
-    let cancelled = false;
-    setLoading(true); setError(false);
-    searchApi.query(q, 20)
-      .then(res => {
-        if (cancelled) return;
-        setData(res.data);
-        // Open on the first type that has results
-        const first = TABS.find(t => (res.data[t.key] || []).length > 0);
-        setTab(first ? first.key : 'users');
-      })
-      .catch(() => { if (!cancelled) { setData(null); setError(true); } })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
-  }, [q]);
+    if (!search.data) return;
+    const first = TABS.find(t => (search.data[t.key] || []).length > 0);
+    setTab(first ? first.key : 'users');
+  }, [search.data]);
 
   const groups = useMemo(() => Object.fromEntries(buildGroups(data).map(g => [g.key, g.items])), [data]);
   const tabs = TABS.map(t => ({ ...t, count: groups[t.key]?.length ?? 0 }));
@@ -47,7 +42,7 @@ export default function SearchPage() {
   const total = tabs.reduce((sum, t) => sum + t.count, 0);
 
   return (
-    <div className="page-container max-w-4xl animate-fade-in">
+    <PageContainer>
       <PageHeader
         title="Search"
         subtitle={q.length >= MIN_CHARS ? `Results for “${q}”` : 'Search people, jobs, events and discussions'}
@@ -86,6 +81,6 @@ export default function SearchPage() {
           )}
         </>
       )}
-    </div>
+    </PageContainer>
   );
 }

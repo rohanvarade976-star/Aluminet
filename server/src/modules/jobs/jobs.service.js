@@ -73,11 +73,13 @@ async function listJobs(user, query) {
     const re = new RegExp(escapeRegex(search), 'i'); // plain text, not a pattern
     filter.$or = [{ title: re }, { company: re }, { skills: re }];
   }
-  const jobs = await JobPosting.find(filter)
-    .populate('postedBy', 'name avatar currentRole currentCompany')
-    .sort({ createdAt: -1 })
-    .skip(skip).limit(limit);
-  const total = await JobPosting.countDocuments(filter);
+  const [jobs, total] = await Promise.all([
+    JobPosting.find(filter)
+      .populate('postedBy', 'name avatar currentRole currentCompany')
+      .sort({ createdAt: -1 })
+      .skip(skip).limit(limit),
+    JobPosting.countDocuments(filter),
+  ]);
   return { jobs: jobs.map((j) => shapeJob(j, user)), ...pageInfo({ total, page, limit }) };
 }
 

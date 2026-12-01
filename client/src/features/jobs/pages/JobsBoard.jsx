@@ -1,31 +1,36 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { jobsApi } from '../api';
 import useAuthStore from '../../auth/store';
-import Spinner from '../../../components/ui/Spinner';
-import { Briefcase, MapPin, Clock, Search, Plus, Bookmark, BookmarkCheck, ExternalLink, Building, Star, X, Calendar } from 'lucide-react';
+import { Briefcase, MapPin, Clock, Search, Plus, Bookmark, BookmarkCheck, Building, Star, X, Calendar } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import toast from 'react-hot-toast';
 import { ROLES } from '../../../constants/roles';
 import AvatarImage from '../../../components/ui/AvatarImage';
 import LoadMore from '../../../components/ui/LoadMore';
 import usePagedList from '../../../lib/usePagedList';
+import { qk } from '../../../lib/queryKeys';
+import { jobsListArgs } from '../queries';
+import PageContainer from '../../../components/ui/PageContainer';
+import PageHeader from '../../../components/ui/PageHeader';
 
 const TYPE_COLORS = {
   'full-time':  'badge-primary',
   'internship': 'bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-300',
   'part-time':  'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300',
-  'contract':   'bg-purple-50 text-purple-700 dark:bg-purple-500/10 dark:text-purple-300',
+  'contract':   'bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300',
   'freelance':  'bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-300',
 };
 const LEVEL_COLORS = {
-  fresher: 'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300',
+  fresher: 'bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300',
   junior:  'bg-teal-50 text-teal-700 dark:bg-teal-500/10 dark:text-teal-300',
-  mid:     'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300',
-  senior:  'bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300',
+  mid:     'bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300',
+  senior:  'bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300',
 };
 
-function PostJobModal({ onClose, onCreated }) {
+function PostJobModal({ onClose }) {
+  const queryClient = useQueryClient();
   const [form, setForm] = useState({ title:'', company:'', location:'Remote', type:'full-time', experienceLevel:'fresher', description:'', requirements:'', skills:'', salary:'', applyLink:'', applyEmail:'', department:'' });
   const [loading, setLoading] = useState(false);
   const f = k => e => setForm(p => ({ ...p, [k]: e.target.value }));
@@ -35,9 +40,11 @@ function PostJobModal({ onClose, onCreated }) {
     setLoading(true);
     try {
       const payload = { ...form, requirements: form.requirements.split('\n').filter(Boolean), skills: form.skills.split(',').map(s => s.trim()).filter(Boolean) };
-      const { data } = await jobsApi.create(payload);
+      await jobsApi.create(payload);
       toast.success('Job posted!');
-      onCreated(data.job);
+      // the new job belongs on the board, and may be a recommendation on student dashboards
+      queryClient.invalidateQueries({ queryKey: qk.jobs.all() });
+      queryClient.invalidateQueries({ queryKey: qk.me.summary() });
       onClose();
     } catch (err) { toast.error(err.response?.data?.error || 'Failed'); }
     finally { setLoading(false); }
@@ -95,52 +102,53 @@ export default function JobsBoard() {
   const [typeFilter, setTypeFilter] = useState('all');
   const [levelFilter, setLevelFilter] = useState('all');
   const [showPost, setShowPost] = useState(false);
-  const [savedJobs, setSavedJobs] = useState(new Set());
+  const queryClient = useQueryClient();
   const canPost = [ROLES.ALUMNI, ROLES.ADMIN].includes(user?.role);
   const canApply = user?.role === ROLES.STUDENT;
 
   // The filters that were submitted (typing in the form alone does not search)
   const [filters, setFilters] = useState({});
 
-  const list = usePagedList(async (page) => {
-    const { data } = await jobsApi.getAll({ ...filters, page, limit: 12 });
-    const jobs = data.jobs || [];
-    // remember which of the loaded jobs this user has saved (each page adds to the set)
-    setSavedJobs(prev => new Set([...prev, ...jobs.filter(j => j.savedByMe).map(j => j._id)]));
-    return { items: jobs, total: data.total, pages: data.pages };
-  }, [filters]);
+  const list = usePagedList(...jobsListArgs(filters));
   const jobs = list.items;
-  const setJobs = list.setItems;
   const loading = list.loading;
+  // which of the loaded jobs this user has saved (the server marks them savedByMe)
+  const savedJobs = useMemo(() => new Set(jobs.filter(j => j.savedByMe).map(j => j._id)), [jobs]);
+
+  // Apply / withdraw: update the list at once, and make the job's detail page refetch
+  const applyMutation = useMutation({
+    mutationFn: (id) => jobsApi.apply(id).then(r => ({ id, ...r.data })),
+    onSuccess: ({ id, applied, count }) => {
+      toast.success(applied ? 'Application registered!' : 'Application withdrawn');
+      list.edit(items => items.map(j => j._id === id ? { ...j, applied, applicantCount: count } : j));
+      queryClient.invalidateQueries({ queryKey: qk.jobs.detail(id) });
+    },
+    onError: (err) => toast.error(err.response?.data?.error || 'Could not update your application'),
+  });
+
+  // Save / unsave a job
+  const saveMutation = useMutation({
+    mutationFn: (id) => jobsApi.save(id).then(() => id),
+    onSuccess: (id) => {
+      toast.success(savedJobs.has(id) ? 'Removed from saved' : 'Job saved!');
+      list.edit(items => items.map(j => j._id === id ? { ...j, savedByMe: !j.savedByMe } : j));
+      queryClient.invalidateQueries({ queryKey: qk.jobs.detail(id) });
+    },
+    onError: (err) => toast.error(err.response?.data?.error || 'Could not save the job'),
+  });
 
   const handleSearch = e => {
     e.preventDefault();
     setFilters({ search, type: typeFilter !== 'all' ? typeFilter : undefined, level: levelFilter !== 'all' ? levelFilter : undefined });
   };
 
-  const handleApply = async (id) => {
-    const { data } = await jobsApi.apply(id);
-    toast.success(data.applied ? 'Application registered!' : 'Application withdrawn');
-    setJobs(prev => prev.map(j => j._id === id ? { ...j, applied: data.applied, applicantCount: data.count } : j));
-  };
-
-  const handleSave = async (id) => {
-    await jobsApi.save(id);
-    setSavedJobs(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
-    toast.success(savedJobs.has(id) ? 'Removed from saved' : 'Job saved!');
-  };
+  const handleApply = (id) => applyMutation.mutate(id);
+  const handleSave = (id) => saveMutation.mutate(id);
 
   return (
-    <div className="p-6 max-w-6xl mx-auto animate-fade-in">
-      <div className="flex items-start justify-between mb-6">
-        <div>
-          <h1 className="page-title flex items-center gap-2"><Briefcase className="w-6 h-6 text-primary-600 dark:text-primary-400" /> Alumni Job Board</h1>
-          <p className="page-subtitle">Exclusive opportunities posted by AlumiNet alumni</p>
-        </div>
-        {canPost && (
-          <button onClick={() => setShowPost(true)} className="btn-primary"><Plus className="w-4 h-4" /> Post a Job</button>
-        )}
-      </div>
+    <PageContainer>
+      <PageHeader icon={Briefcase} title="Alumni Job Board" subtitle="Exclusive opportunities posted by AlumiNet alumni"
+        actions={canPost && <button onClick={() => setShowPost(true)} className="btn-primary"><Plus className="w-4 h-4" /> Post a Job</button>} />
 
       {/* Filters */}
       <form onSubmit={handleSearch} className="card p-4 mb-5 flex flex-wrap gap-3 items-end">
@@ -174,7 +182,7 @@ export default function JobsBoard() {
         <div className="card p-14 text-center">
           <Briefcase className="w-12 h-12 text-slate-200 mx-auto mb-3" />
           <p className="font-semibold text-slate-400">No jobs found</p>
-          {canPost && <button onClick={() => setShowPost(true)} className="btn-primary mt-4 text-sm">Post the first job</button>}
+          {canPost && <button onClick={() => setShowPost(true)} className="btn-primary mt-4">Post the first job</button>}
         </div>
       ) : (
         <div className="grid md:grid-cols-2 gap-4">
@@ -182,7 +190,7 @@ export default function JobsBoard() {
             const isApplied = !!job.applied;
             const isSaved = savedJobs.has(job._id);
             return (
-              <div key={job._id} className="card-hover p-5">
+              <div key={job._id} className="card-hover p-5 flex flex-col h-full">
                 <div className="flex items-start justify-between gap-3 mb-3">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap mb-1">
@@ -196,14 +204,14 @@ export default function JobsBoard() {
                       <Building className="w-3.5 h-3.5 text-slate-400" /> {job.company}
                     </p>
                   </div>
-                  <button onClick={() => handleSave(job._id)} className="p-2 hover:bg-slate-100 rounded-xl transition-all flex-shrink-0 dark:hover:bg-slate-800">
+                  <button onClick={() => handleSave(job._id)} title={isSaved ? 'Saved' : 'Save job'} aria-label={isSaved ? 'Saved' : 'Save job'} className="p-2 hover:bg-slate-100 rounded-xl transition-all flex-shrink-0 dark:hover:bg-slate-800">
                     {isSaved ? <BookmarkCheck className="w-5 h-5 text-primary-600 dark:text-primary-400" /> : <Bookmark className="w-5 h-5 text-slate-300" />}
                   </button>
                 </div>
 
                 <p className="text-sm text-slate-500 dark:text-slate-400 line-clamp-2 mb-3">{job.description}</p>
 
-                <div className="flex flex-wrap gap-2 mb-3 text-xs text-slate-500 dark:text-slate-400">
+                <div className="flex flex-wrap gap-x-3 gap-y-1.5 mb-3 text-xs text-slate-500 dark:text-slate-400 [&>*]:whitespace-nowrap">
                   <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{job.location}</span>
                   {job.salary && <span className="flex items-center gap-1"><Star className="w-3 h-3 text-amber-500 dark:text-amber-400" />{job.salary}</span>}
                   <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{formatDistanceToNow(new Date(job.createdAt), { addSuffix: true })}</span>
@@ -217,7 +225,7 @@ export default function JobsBoard() {
                   </div>
                 )}
 
-                <div className="flex items-center gap-2 pt-3 border-t border-slate-50">
+                <div className="flex items-center gap-2 pt-3 mt-auto border-t border-slate-100 dark:border-slate-800">
                   {job.postedBy && (
                     <div className="flex items-center gap-1.5 flex-1 min-w-0">
                       <div className="w-6 h-6 rounded-full bg-primary-100 flex items-center justify-center overflow-hidden flex-shrink-0 dark:bg-primary-500/20">
@@ -226,19 +234,13 @@ export default function JobsBoard() {
                       <span className="text-xs text-slate-400 truncate">{job.postedBy.name}</span>
                     </div>
                   )}
-                  <div className="flex gap-2">
-                    <Link to={`/jobs/${job._id}`} className="btn-secondary text-xs py-1.5 px-3">Details</Link>
-                    {canApply && job.applyLink && (
-                      <a href={job.applyLink} target="_blank" rel="noreferrer" className="btn-secondary text-xs py-1.5 px-3">
-                        <ExternalLink className="w-3 h-3" /> Apply
-                      </a>
-                    )}
-                    {canApply && (
-                      <button onClick={() => handleApply(job._id)}
-                        className={`text-xs py-1.5 px-3 rounded-xl font-semibold transition-all border ${isApplied ? 'bg-success-50 text-success-700 border-success-200 dark:bg-success-500/10 dark:text-success-300 dark:border-success-500/30' : 'btn-primary'}`}>
-                        {isApplied ? '✓ Applied' : 'Apply Now'}
-                      </button>
-                    )}
+                  <div className="flex gap-2 ml-auto">
+                    <Link to={`/jobs/${job._id}`} className="btn-secondary btn-sm">Details</Link>
+                    {canApply && (isApplied ? (
+                      <span className="btn-sm inline-flex items-center rounded-lg border font-semibold cursor-not-allowed bg-success-50 text-success-700 border-success-200 dark:bg-success-500/10 dark:text-success-300 dark:border-success-500/30" aria-disabled="true">Applied</span>
+                    ) : (
+                      <button onClick={() => handleApply(job._id)} disabled={applyMutation.isPending} className="btn-primary btn-sm">Apply</button>
+                    ))}
                   </div>
                 </div>
               </div>
@@ -248,7 +250,7 @@ export default function JobsBoard() {
         </div>
       )}
 
-      {showPost && <PostJobModal onClose={() => setShowPost(false)} onCreated={job => setJobs(prev => [job, ...prev])} />}
-    </div>
+      {showPost && <PostJobModal onClose={() => setShowPost(false)} />}
+    </PageContainer>
   );
 }

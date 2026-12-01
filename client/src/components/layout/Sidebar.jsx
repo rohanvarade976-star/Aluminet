@@ -1,11 +1,12 @@
 import { NavLink, useNavigate } from 'react-router-dom';
-import { GraduationCap, Users, LogOut, CheckCircle, ChevronRight } from 'lucide-react';
+import { GraduationCap, LogOut, CheckCircle, ChevronRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 import useAuthStore from '../../features/auth/store';
 import useSocketStore from '../../features/chat/socketStore';
 import { navGroups } from '../../constants/navItems';
-import { ROLES } from '../../constants/roles';
 import AvatarImage from '../ui/AvatarImage';
+import { preloadRoute } from '../../app/routePreload';
+import { prefetchRouteData } from '../../app/routePrefetch';
 
 // Real-time connection status shown under the logo
 const CONNECTION = {
@@ -16,9 +17,14 @@ const CONNECTION = {
 };
 
 function NavItem({ to, icon: Icon, label }) {
+  const role = useAuthStore(s => s.user?.role);
+  const userId = useAuthStore(s => s.user?._id);
+  // before the click: start downloading the page's code, and fetch its main data into the cache
+  const warm = () => { preloadRoute(to, role); prefetchRouteData(to, role, userId); };
   return (
     <NavLink
       to={to} end={to === '/dashboard'}
+      onMouseEnter={warm} onFocus={warm}
       className={({ isActive }) =>
         isActive
           ? 'sidebar-link-active group'
@@ -37,9 +43,9 @@ function NavItem({ to, icon: Icon, label }) {
 
 function NavGroup({ label, items }) {
   return (
-    <div className="mb-4">
-      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-3.5 mb-1.5">{label}</p>
-      <div className="space-y-1">
+    <div className="mb-3">
+      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-3.5 mb-1">{label}</p>
+      <div className="space-y-0.5">
         {items.map(item => <NavItem key={item.to} {...item} />)}
       </div>
     </div>
@@ -66,12 +72,13 @@ export default function Sidebar() {
   }));
 
   return (
-    <aside className="w-64 flex flex-col flex-shrink-0 h-full bg-[#0B132B] text-slate-100 border-r border-slate-800/60 relative z-20">
+    // Only the nav list scrolls: the logo (and the verification badge) stay at the top, the user card at the bottom.
+    <aside className="w-64 h-full min-h-0 flex flex-col flex-shrink-0 bg-[#0B132B] text-slate-100 border-r border-slate-800/60 relative z-20">
 
-      {/* Logo */}
-      <div className="px-5 py-5 border-b border-slate-800/80">
+      {/* Top (fixed): logo and connection status */}
+      <div className="flex-shrink-0 px-5 py-4 border-b border-slate-800/80">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 bg-blue-600 shadow-sm text-white">
+          <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 bg-primary-600 shadow-sm text-white">
             <GraduationCap className="w-5 h-5" />
           </div>
           <div className="flex-1 min-w-0">
@@ -84,53 +91,31 @@ export default function Sidebar() {
         </div>
       </div>
 
-      {/* Verification banner */}
+      {/* Top (fixed): verification status, one compact line */}
       {verifStatus === 'none' && user?.role !== 'admin' && (
         <NavLink to="/verify"
-          className="mx-3 mt-3 p-3 rounded-xl border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/15 transition-all flex items-center gap-2.5 group">
-          <div className="w-7 h-7 rounded-lg bg-amber-500/20 flex items-center justify-center flex-shrink-0">
-            <span className="text-amber-400 text-xs font-bold">!</span>
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-xs font-bold text-amber-300">Verify Account</p>
-            <p className="text-[10px] text-amber-400/70 truncate">Unlock full network</p>
-          </div>
-          <ChevronRight className="w-3.5 h-3.5 text-amber-400/60 group-hover:translate-x-0.5 transition-transform" />
+          className="flex-shrink-0 mx-3 mt-3 mb-3 px-2.5 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/15 transition-colors flex items-center gap-2 group">
+          <span className="w-4 h-4 rounded-full bg-amber-500/25 text-amber-400 text-[10px] font-bold flex items-center justify-center flex-shrink-0">!</span>
+          <span className="flex-1 min-w-0 text-[11px] font-bold text-amber-300 truncate">Verify your account</span>
+          <ChevronRight className="w-3 h-3 text-amber-400/60 group-hover:translate-x-0.5 transition-transform flex-shrink-0" />
         </NavLink>
       )}
       {verifStatus === 'approved' && (
-        <div className="mx-3 mt-3 p-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 flex items-center gap-2">
-          <CheckCircle className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
-          <p className="text-[11px] font-bold text-emerald-300">Verified Account</p>
+        <div className="flex-shrink-0 mx-3 mt-3 mb-3 px-2.5 py-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 flex items-center gap-1.5">
+          <CheckCircle className="w-3 h-3 text-emerald-400 flex-shrink-0" />
+          <p className="text-[11px] font-bold text-emerald-300">Verified</p>
         </div>
       )}
 
-      {/* Nav */}
-      <nav className="flex-1 overflow-y-auto px-3.5 pt-5 pb-2 scrollbar-hidden">
+      {/* Middle: the only part that scrolls */}
+      <nav className="sidebar-scroll flex-1 min-h-0 overflow-y-auto px-3 pt-5 pb-4 scrollbar-hidden">
         {groups.map(g => <NavGroup key={g.label} {...g} />)}
       </nav>
 
-      {/* Grow your network CTA Card (as in reference UI) */}
-      <div className="p-3.5 border-t border-slate-800/80">
-        {user?.role === ROLES.STUDENT && (
-          <div className="rounded-2xl bg-gradient-to-br from-blue-950/60 to-slate-900 border border-blue-500/20 p-3.5 text-center mb-3">
-            <div className="w-9 h-9 mx-auto mb-2 rounded-xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400">
-              <GraduationCap className="w-4 h-4" />
-            </div>
-            <p className="text-xs font-bold text-white mb-0.5">Grow your network</p>
-            <p className="text-[10px] text-slate-400 mb-2.5">with AlumiNet</p>
-            <NavLink
-              to="/mentors"
-              className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-sm transition-all"
-            >
-              <Users className="w-3.5 h-3.5" /> Find Alumni
-            </NavLink>
-          </div>
-        )}
-
-        {/* User Card */}
-        <div className="flex items-center gap-2.5 p-2 rounded-xl bg-white/5 border border-white/10 mb-2">
-          <div className="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center overflow-hidden flex-shrink-0 font-bold text-xs">
+      {/* Bottom (fixed): the signed-in user */}
+      <div className="flex-shrink-0 p-3 border-t border-slate-800/80">
+        <div className="flex items-center gap-2.5 p-2 rounded-xl bg-white/5 border border-white/10">
+          <div className="w-8 h-8 rounded-full bg-primary-600 text-white flex items-center justify-center overflow-hidden flex-shrink-0 font-bold text-xs">
             <AvatarImage src={user?.avatar} name={user?.name} letters={1} />
           </div>
           <div className="flex-1 min-w-0">

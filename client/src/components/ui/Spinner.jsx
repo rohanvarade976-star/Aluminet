@@ -1,14 +1,16 @@
+import { GraduationCap } from 'lucide-react';
+
 export default function Spinner({ full = false }) {
   if (full) {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center"
-        style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 60%, #0f172a 100%)' }}>
+        style={{ background: 'linear-gradient(135deg, #0f172a 0%, #172554 60%, #0f172a 100%)' }}>
         <div className="flex flex-col items-center gap-4">
           {/* Animated logo */}
           <div className="relative">
             <div className="w-16 h-16 rounded-2xl flex items-center justify-center shadow-glow"
-              style={{ background: 'linear-gradient(135deg, #4f46e5, #7c3aed)' }}>
-              <span className="text-2xl">🎓</span>
+              style={{ background: '#2563eb' }}>
+              <GraduationCap className="w-8 h-8 text-white" />
             </div>
             <div className="absolute -inset-1 rounded-2xl border-2 border-primary-500/30 animate-ping" />
           </div>

@@ -1,9 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { adminApi } from '../api';
+import { adminStatsQuery, adminUsersArgs, fraudLogsQuery } from '../queries';
+import { qk } from '../../../lib/queryKeys';
 import StatCard from '../../../components/ui/StatCard';
 import PageHeader from '../../../components/ui/PageHeader';
-import Spinner from '../../../components/ui/Spinner';
-import { Users, GraduationCap, Calendar, BookOpen, ShieldAlert, UserCheck, Shield, CheckCircle, LayoutDashboard, FileCheck, Activity, PieChart as PieIcon, Sparkles } from 'lucide-react';
+import PageSkeleton from '../../../components/ui/PageSkeleton';
+import { Users, GraduationCap, Calendar, BookOpen, ShieldAlert, UserCheck, Shield, CheckCircle, LayoutDashboard, FileCheck, Activity, PieChart as PieIcon, Sparkles, ArrowRight } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, LineChart, Line, PieChart, Pie, Cell } from 'recharts';
 import { format } from 'date-fns';
 import { Link } from 'react-router-dom';
@@ -12,10 +15,11 @@ import useThemeStore from '../../../store/themeStore';
 import AvatarImage from '../../../components/ui/AvatarImage';
 import LoadMore from '../../../components/ui/LoadMore';
 import usePagedList from '../../../lib/usePagedList';
+import PageContainer from '../../../components/ui/PageContainer';
 
 const ACTIVITY_TABS = [
-  { key: 'newUsers', label: 'New users', color: '#7c3aed' },
-  { key: 'sessions', label: 'Sessions', color: '#2563eb' },
+  { key: 'newUsers', label: 'New users', color: '#2563eb' },
+  { key: 'sessions', label: 'Sessions', color: '#0ea5e9' },
   { key: 'messages', label: 'Messages', color: '#059669' },
 ];
 const STATUS_META = [
@@ -26,29 +30,45 @@ const STATUS_META = [
 ];
 
 export default function AdminDashboard() {
-  const [data, setData] = useState(null);
-  const [fraudLogs, setFraudLogs] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
   const [activityTab, setActivityTab] = useState('newUsers');
   const { theme } = useThemeStore();
   const isDark = theme === 'dark';
 
   // Recent users: 8 at a time, with "Load more"
-  const usersList = usePagedList(async (page) => {
-    const { data } = await adminApi.getUsers({ page, limit: 8 });
-    return { items: data.users || [], total: data.total, pages: data.pages };
-  }, []);
+  const usersList = usePagedList(...adminUsersArgs());
   const users = usersList.items;
-  const setUsers = usersList.setItems;
 
-  useEffect(() => {
-    Promise.all([
-      adminApi.getStats().then(r => setData(r.data)),
-      adminApi.getFraudLogs().then(r => setFraudLogs(r.data.logs || [])),
-    ]).finally(() => setLoading(false));
-  }, []);
+  // Cached: the page shows the last numbers at once and refreshes them quietly
+  const statsQ = useQuery(adminStatsQuery());
+  const fraudQ = useQuery(fraudLogsQuery());
+  const data = statsQ.data;
+  const fraudLogs = fraudQ.data || [];
+  const loading = statsQ.isPending || fraudQ.isPending;
 
-  if (loading || !usersList.loaded) return <Spinner full />;
+  // Activating / deactivating a user changes the user lists and the totals
+  const toggleUser = useMutation({
+    mutationFn: ({ userId, isActive }) => adminApi.updateUser(userId, { isActive: !isActive }),
+    onSuccess: (_res, { userId, isActive }) => {
+      usersList.edit(items => items.map(u => u._id === userId ? { ...u, isActive: !isActive } : u));
+      queryClient.invalidateQueries({ queryKey: qk.admin.all() });
+      toast.success('User updated');
+    },
+    onError: () => toast.error('Failed'),
+  });
+
+  // Resolving a fraud alert clears it from the list and from the "Fraud Alerts" total
+  const resolveFraud = useMutation({
+    mutationFn: (logId) => adminApi.resolveFraud(logId),
+    onSuccess: (_res, logId) => {
+      queryClient.setQueryData(qk.admin.fraud(), logs => (logs || []).filter(l => l._id !== logId));
+      queryClient.invalidateQueries({ queryKey: qk.admin.stats() });
+      toast.success('Resolved');
+    },
+    onError: () => toast.error('Failed'),
+  });
+
+  if (loading || !usersList.loaded) return <PageSkeleton />;
 
   const monthLabels = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const chartData = (data?.monthlySignups || []).map(m => ({
@@ -69,44 +89,31 @@ export default function AdminDashboard() {
     ? { background: '#1e293b', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', fontSize: 13, color: '#f8fafc' }
     : { background: '#fff', border: '1px solid #e2e8f0', borderRadius: '12px', fontSize: 13 };
 
-  const handleToggle = async (userId, isActive) => {
-    try {
-      await adminApi.updateUser(userId, { isActive: !isActive });
-      setUsers(prev => prev.map(u => u._id === userId ? { ...u, isActive: !isActive } : u));
-      toast.success('User updated');
-    } catch { toast.error('Failed'); }
-  };
-
-  const handleResolveFraud = async (logId) => {
-    try {
-      await adminApi.resolveFraud(logId);
-      setFraudLogs(prev => prev.filter(l => l._id !== logId));
-      toast.success('Resolved');
-    } catch { toast.error('Failed'); }
-  };
+  const handleToggle = (userId, isActive) => toggleUser.mutate({ userId, isActive });
+  const handleResolveFraud = (logId) => resolveFraud.mutate(logId);
 
   return (
-    <div className="page-container max-w-7xl animate-fade-in">
+    <PageContainer>
       <PageHeader
         title="Admin Dashboard"
         subtitle="Platform overview and management"
         icon={LayoutDashboard}
         actions={
-          <Link to="/admin/verify" className="btn-secondary text-sm">
+          <Link to="/admin/verify" className="btn-secondary">
             <Shield className="w-4 h-4" /> Verifications
           </Link>
         }
       />
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-4 mb-8">
+      <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-3 sm:gap-4 mb-8">
         <StatCard icon={Users} label="Total Users" value={data?.stats?.totalUsers || 0} color="primary" />
-        <StatCard icon={UserCheck} label="Students" value={data?.stats?.students || 0} color="blue" />
-        <StatCard icon={GraduationCap} label="Alumni" value={data?.stats?.alumni || 0} color="purple" />
+        <StatCard icon={UserCheck} label="Students" value={data?.stats?.students || 0} color="primary" />
+        <StatCard icon={GraduationCap} label="Alumni" value={data?.stats?.alumni || 0} color="primary" />
         <StatCard icon={Calendar} label="Events" value={data?.stats?.events || 0} color="green" />
         <StatCard icon={BookOpen} label="Sessions" value={data?.stats?.sessions || 0} color="amber" />
         <StatCard icon={ShieldAlert} label="Fraud Alerts" value={data?.stats?.pendingFraud || 0} color="red" />
         <Link to="/admin/verify" className="block">
-          <StatCard icon={FileCheck} label="Pending verifications" value={data?.stats?.pendingVerifications || 0} color="indigo" />
+          <StatCard icon={FileCheck} label="Verifications" value={data?.stats?.pendingVerifications || 0} color="primary" />
         </Link>
       </div>
 
@@ -114,13 +121,13 @@ export default function AdminDashboard() {
         <div className="lg:col-span-2 card-glass p-6">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-1">
             <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Activity className="w-5 h-5 text-violet-500 dark:text-violet-400" /> Activity, last 30 days
+              <Activity className="w-5 h-5 text-primary-500 dark:text-primary-400" /> Activity, last 30 days
             </h2>
             <div className="flex items-center gap-1 bg-slate-100 dark:bg-white/5 p-0.5 rounded-lg text-xs font-semibold">
               {ACTIVITY_TABS.map(t => (
                 <button key={t.key} type="button" onClick={() => setActivityTab(t.key)}
                   className={`px-3 py-1.5 rounded-md transition-all ${
-                    activityTab === t.key ? 'bg-violet-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'}`}>
+                    activityTab === t.key ? 'bg-primary-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'}`}>
                   {t.label}
                 </button>
               ))}
@@ -148,7 +155,7 @@ export default function AdminDashboard() {
 
         <div className="card-glass p-6">
           <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-4">
-            <PieIcon className="w-5 h-5 text-blue-500 dark:text-blue-400" /> Session status
+            <PieIcon className="w-5 h-5 text-primary-500 dark:text-primary-400" /> Session status
           </h2>
           {statusTotal > 0 ? (
             <>
@@ -196,7 +203,7 @@ export default function AdminDashboard() {
                   <XAxis dataKey="name" tick={{ fontSize: 12, fill: isDark ? '#94a3b8' : '#64748b' }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fontSize: 12, fill: isDark ? '#94a3b8' : '#64748b' }} axisLine={false} tickLine={false} allowDecimals={false} />
                   <Tooltip contentStyle={tooltipStyle} />
-                  <Bar dataKey="signups" fill="#7c3aed" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="signups" fill="#2563eb" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -212,8 +219,8 @@ export default function AdminDashboard() {
             <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <ShieldAlert className="w-5 h-5 text-rose-500 dark:text-rose-400" /> Fraud Alerts
             </h2>
-            <Link to="/admin/verify" className="text-xs font-bold text-violet-600 dark:text-violet-400 hover:underline whitespace-nowrap">
-              Queue →
+            <Link to="/admin/verify" className="text-xs font-bold text-primary-600 dark:text-primary-400 hover:underline whitespace-nowrap">
+              Queue <ArrowRight className="w-3 h-3 inline" />
             </Link>
           </div>
           <div className="flex-1 overflow-y-auto space-y-2 min-h-0">
@@ -242,7 +249,7 @@ export default function AdminDashboard() {
       <div className="card-glass p-6 mb-6">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
           <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-violet-500 dark:text-violet-400" /> Top mentoring skills
+            <Sparkles className="w-5 h-5 text-primary-500 dark:text-primary-400" /> Top mentoring skills
           </h2>
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
             Share of the {data?.mentoringAlumni || 0} alumni currently mentoring
@@ -259,7 +266,7 @@ export default function AdminDashboard() {
                   </span>
                 </div>
                 <div className="w-full h-2 bg-slate-100 dark:bg-white/10 rounded-full overflow-hidden">
-                  <div className="h-full bg-violet-600 rounded-full" style={{ width: `${Math.min(s.share, 100)}%` }} />
+                  <div className="h-full bg-primary-600 rounded-full" style={{ width: `${Math.min(s.share, 100)}%` }} />
                 </div>
               </div>
             ))}
@@ -290,8 +297,8 @@ export default function AdminDashboard() {
                 <tr key={u._id}>
                   <td>
                     <div className="flex items-center gap-3 min-w-[180px]">
-                      <div className="w-9 h-9 rounded-full bg-violet-100 dark:bg-violet-500/20 flex items-center justify-center overflow-hidden flex-shrink-0 ring-2 ring-slate-200 dark:ring-white/10">
-                        <AvatarImage src={u.avatar} name={u.name} fallbackClassName="text-violet-700 dark:text-violet-200 font-bold text-xs" />
+                      <div className="w-9 h-9 rounded-full bg-primary-100 dark:bg-primary-500/20 flex items-center justify-center overflow-hidden flex-shrink-0 ring-2 ring-slate-200 dark:ring-white/10">
+                        <AvatarImage src={u.avatar} name={u.name} fallbackClassName="text-primary-700 dark:text-primary-200 font-bold text-xs" />
                       </div>
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">{u.name}</p>
@@ -302,7 +309,7 @@ export default function AdminDashboard() {
                   <td>
                     <span className={`badge capitalize ${
                       u.role === 'admin' ? 'badge-danger'
-                      : u.role === 'alumni' ? 'badge-violet'
+                      : u.role === 'alumni' ? 'badge-gray'
                       : 'badge-primary'}`}>{u.role}</span>
                   </td>
                   <td>
@@ -331,6 +338,6 @@ export default function AdminDashboard() {
         </div>
         {usersList.hasMore && <LoadMore onClick={usersList.loadMore} loading={usersList.loadingMore} shown={users.length} total={usersList.total} />}
       </div>
-    </div>
+    </PageContainer>
   );
 }

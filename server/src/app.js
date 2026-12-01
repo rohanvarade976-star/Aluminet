@@ -6,10 +6,12 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
+const compression = require('compression');
 const rateLimit = require('express-rate-limit');
 
 const { AVATARS_DIR } = require('./utils/uploadPaths');
 const errorHandler = require('./middleware/errorHandler');
+const { MODELS } = require('./modules/ai/groq.client');
 
 // Routes
 const authRoutes         = require('./modules/auth/auth.routes');
@@ -31,6 +33,7 @@ const app = express();
 
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 app.use(cors({ origin: clientUrl(), credentials: true }));
+app.use(compression()); // gzip JSON responses (small ones are left alone)
 app.use(express.json({ limit: '10mb' }));
 app.use(morgan('dev', { skip: () => process.env.NODE_ENV === 'test' })); // no request log noise in tests
 // Only avatars are public. Verification documents and resumes live in uploads/private
@@ -66,7 +69,7 @@ app.use('/api/achievements',  achievementRoutes);
 app.use('/api/search',        searchRoutes);
 
 app.get('/api/health', (req, res) =>
-  res.json({ status: 'AlumiNet v4 running 🚀', ai: 'Groq (qwen/qwen3.8-27b)', timestamp: new Date() })
+  res.json({ status: 'AlumiNet v4 running 🚀', ai: `Groq (${MODELS.default})`, timestamp: new Date() })
 );
 
 // Global error handler (must come last)

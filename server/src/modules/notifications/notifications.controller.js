@@ -2,6 +2,10 @@
 const asyncHandler = require('../../utils/asyncHandler');
 const notifications = require('./notifications.service');
 
+exports.getUnreadCount = asyncHandler(async (req, res) => {
+  res.json(await notifications.unreadCount(req.user));
+});
+
 exports.getNotifications = asyncHandler(async (req, res) => {
   res.json(await notifications.listNotifications(req.user, req.query));
 });

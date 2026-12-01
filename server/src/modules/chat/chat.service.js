@@ -3,6 +3,7 @@
  * (used by both the REST routes and the Socket.io handlers in chat.socket.js).
  * Rule errors are thrown as ApiError; the controller just passes them on.
  */
+const mongoose = require('mongoose');
 const Message = require('./chat.model');
 const { canAccessRoom } = require('./chat.access');
 const User = require('../users/users.model');
@@ -50,25 +51,25 @@ async function getMyRooms(user) {
         ]
       }
     },
-    { $sort: { createdAt: 1 } },
-    { $group: { _id: '$room', lastMessage: { $last: '$content' }, lastAt: { $last: '$createdAt' } } },
+    { $sort: { createdAt: -1, _id: -1 } },
+    { $group: { _id: '$room', lastMessage: { $first: '$content' }, lastAt: { $first: '$createdAt' } } },
     { $sort: { lastAt: -1 } }
   ]);
 
-  // Populate other user details for private rooms
-  rooms = await Promise.all(rooms.map(async (room) => {
-    if (room._id.includes('_')) {
-      const parts = room._id.split('_');
-      if (parts.length === 2) {
-        const otherId = parts[0] === userId ? parts[1] : parts[0];
-        try {
-          const otherUser = await User.findById(otherId).select('name avatar role');
-          if (otherUser) return { ...room, otherUser };
-        } catch (e) { /* not a user id: leave the room without otherUser */ }
-      }
-    }
-    return room;
-  }));
+  // Other user's details for the private rooms: one query for all of them
+  const otherId = (room) => {
+    if (!room._id.includes('_')) return null;
+    const parts = room._id.split('_');
+    if (parts.length !== 2) return null;
+    return parts[0] === userId ? parts[1] : parts[0];
+  };
+  const ids = [...new Set(rooms.map(otherId).filter((id) => id && mongoose.isValidObjectId(id)))];
+  const others = ids.length ? await User.find({ _id: { $in: ids } }).select('name avatar role currentRole currentCompany') : [];
+  const byId = new Map(others.map((u) => [u._id.toString(), u]));
+  rooms = rooms.map((room) => {
+    const other = byId.get(otherId(room));
+    return other ? { ...room, otherUser: other } : room; // not a user id (or deleted user): no otherUser
+  });
 
   return { rooms };
 }
