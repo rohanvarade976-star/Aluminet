@@ -212,16 +212,14 @@ export default function JobDetail() {
                     <Mail className="w-4 h-4" /> Email {job.applyEmail}
                   </a>
                 )}
-                <button type="button" onClick={toggleApply} disabled={busy}
-                  className={`w-full py-2.5 rounded-xl font-semibold text-sm transition-all border disabled:opacity-60 ${
-                    job.applied
-                      ? 'bg-success-50 text-success-700 border-success-200 dark:bg-success-500/10 dark:text-success-300 dark:border-success-500/30'
-                      : 'btn-primary'}`}>
-                  {job.applied ? '✓ Applied (click to withdraw)' : 'Apply Now'}
-                </button>
+{job.applied ? (
+                  <span aria-disabled="true" className="w-full py-2.5 rounded-xl font-semibold text-sm border text-center cursor-not-allowed bg-success-50 text-success-700 border-success-200 dark:bg-success-500/10 dark:text-success-300 dark:border-success-500/30">Applied</span>
+                ) : (
+                  <button type="button" onClick={toggleApply} disabled={busy} className="btn-primary w-full justify-center">Apply</button>
+                )}
               </>
             )}
-            <button type="button" onClick={toggleSave} className="btn-secondary w-full justify-center">
+            <button type="button" onClick={toggleSave} title={job.savedByMe ? 'Saved' : 'Save job'} className="btn-secondary w-full justify-center">
               {job.savedByMe
                 ? <><BookmarkCheck className="w-4 h-4 text-primary-600 dark:text-primary-400" /> Saved</>
                 : <><Bookmark className="w-4 h-4" /> Save job</>}

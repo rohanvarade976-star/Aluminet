@@ -1,3 +1,5 @@
+import { GraduationCap } from 'lucide-react';
+
 export default function Spinner({ full = false }) {
   if (full) {
     return (
@@ -8,7 +10,7 @@ export default function Spinner({ full = false }) {
           <div className="relative">
             <div className="w-16 h-16 rounded-2xl flex items-center justify-center shadow-glow"
               style={{ background: '#2563eb' }}>
-              <span className="text-2xl">🎓</span>
+              <GraduationCap className="w-8 h-8 text-white" />
             </div>
             <div className="absolute -inset-1 rounded-2xl border-2 border-primary-500/30 animate-ping" />
           </div>

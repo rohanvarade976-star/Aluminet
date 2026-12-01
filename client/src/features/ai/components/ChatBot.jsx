@@ -31,7 +31,7 @@ export default function ChatBot() {
   const [open, setOpen] = useState(false);
   const [minimized, setMinimized] = useState(false);
   const [messages, setMessages] = useState([
-    { role: 'assistant', content: "Hi! I'm AlumiBot 🤖\n\nI can help you with career advice, finding mentors, and navigating AlumiNet. What would you like to know?" }
+    { role: 'assistant', content: "Hi! I'm AlumiBot.\n\nI can help you with career advice, finding mentors, and navigating AlumiNet. What would you like to know?" }
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);

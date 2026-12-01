@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { sessionsForDashboardQuery } from '../../mentorship/queries';
 import { useUpdateSession } from '../../mentorship/hooks';
 import useAuthStore from '../../auth/store';
+import { canJoinSession } from '../../mentorship/sessionTime';
 import StatCard from '../../../components/ui/StatCard';
 import PageSkeleton from '../../../components/ui/PageSkeleton';
 import { BookOpen, Calendar, CheckCircle, Clock, Plus, Users, Star } from 'lucide-react';
@@ -34,9 +35,9 @@ export default function AlumniDashboard() {
 
   return (
     <PageContainer>
-      <PageHeader title={<>Welcome back, <span className="text-primary-600 dark:text-primary-400">{user?.name?.split(' ')[0]}</span> 👋</>} subtitle="Manage your mentorship sessions and make an impact." />
+      <PageHeader title={<>Welcome back, <span className="text-primary-600 dark:text-primary-400">{user?.name?.split(' ')[0]}</span></>} subtitle="Manage your mentorship sessions and make an impact." />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-7">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-7">
         <StatCard icon={Clock}       label="Pending"   value={pending.length}   color="amber" />
         <StatCard icon={BookOpen}    label="Confirmed" value={confirmed.length} color="primary" />
         <StatCard icon={CheckCircle} label="Completed" value={completed.length} color="green" />
@@ -100,11 +101,10 @@ export default function AlumniDashboard() {
                 <p className="text-sm font-semibold text-slate-800 truncate dark:text-slate-100">{s.title}</p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">with {s.mentee?.name} · {format(new Date(s.scheduledAt), 'MMM d, h:mm a')}</p>
               </div>
-              {s.meetLink && (
-                <a href={s.meetLink} target="_blank" rel="noreferrer"
-                  className="text-xs bg-primary-600 text-white px-2.5 py-1.5 rounded-lg hover:bg-primary-700 font-medium transition-all flex-shrink-0">
-                  Join
-                </a>
+              {canJoinSession(s) ? (
+                <a href={s.meetLink} target="_blank" rel="noreferrer" className="btn-primary btn-sm flex-shrink-0">Join</a>
+              ) : (
+                <Link to="/sessions" className="btn-secondary btn-sm flex-shrink-0">View</Link>
               )}
             </div>
           ))}
@@ -115,7 +115,7 @@ export default function AlumniDashboard() {
       <div className="rounded-2xl overflow-hidden bg-primary-600 p-6 shadow-lg">
         <div className="flex items-center justify-between gap-4">
           <div className="text-white">
-            <h3 className="text-xl font-bold mb-1">Share your expertise 🎤</h3>
+            <h3 className="text-xl font-bold mb-1">Share your expertise</h3>
             <p className="text-primary-100 text-sm">Host a webinar, workshop or talk for students on AlumiNet</p>
           </div>
           <Link to="/events/create"

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import useAuthStore from '../store';
-import { GraduationCap, Mail, Lock, User, Eye, EyeOff, ArrowRight, Building, Sparkles, Users, Star, Zap } from 'lucide-react';
+import { GraduationCap, Mail, Lock, User, Eye, EyeOff, ArrowRight, Building, Briefcase, Sparkles, Users, Star, Zap } from 'lucide-react';
 
 const features = [
   { icon: Sparkles, label: 'AI Mentor Matching',  desc: 'Get paired with alumni via TF-IDF cosine similarity', color: 'text-primary-300', bg: 'bg-primary-400/10' },
@@ -22,7 +22,7 @@ export default function Register() {
     e.preventDefault();
     const res = await register(form);
     if (res.success) {
-      toast.success('Account created! Welcome to AlumiNet 🎉');
+      toast.success('Account created! Welcome to AlumiNet');
       navigate('/dashboard', { replace: true });
     } else {
       toast.error(res.error);
@@ -110,16 +110,16 @@ export default function Register() {
             {/* Role selector */}
             <div className="grid grid-cols-2 gap-3 mb-6">
               {[
-                { r: 'student', emoji: '🎓', label: 'Student', desc: 'Currently studying' },
-                { r: 'alumni',  emoji: '💼', label: 'Alumni',  desc: 'Already graduated' }
-              ].map(({ r, emoji, label, desc }) => (
+                { r: 'student', icon: GraduationCap, label: 'Student', desc: 'Currently studying' },
+                { r: 'alumni',  icon: Briefcase, label: 'Alumni',  desc: 'Already graduated' }
+              ].map(({ r, icon: RoleIcon, label, desc }) => (
                 <button key={r} type="button" onClick={() => setForm(p => ({ ...p, role: r }))}
                   className={`p-3 rounded-xl border-2 text-left transition-all ${
                     form.role === r
                       ? 'border-primary-500 dark:border-primary-400 bg-primary-50 dark:bg-primary-500/20 shadow-sm'
                       : 'border-slate-200 dark:border-white/15 hover:border-slate-300 dark:hover:border-white/25 bg-white/80 dark:bg-white/5'
                   }`}>
-                  <span className="text-xl">{emoji}</span>
+                  <RoleIcon className="w-5 h-5 text-primary-600 dark:text-primary-300" />
                   <p className={`text-sm font-bold mt-1 ${form.role === r ? 'text-primary-700 dark:text-primary-200' : 'text-slate-700 dark:text-slate-200'}`}>{label}</p>
                   <p className={`text-xs mt-0.5 ${form.role === r ? 'text-primary-600 dark:text-primary-300' : 'text-slate-500 dark:text-slate-400'}`}>{desc}</p>
                 </button>

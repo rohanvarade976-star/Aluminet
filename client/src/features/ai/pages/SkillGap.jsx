@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { aiApi } from '../api';
-import { Target, ChevronRight, Clock, ExternalLink, BookOpen, Zap } from 'lucide-react';
+import { Target, ChevronRight, Clock, ExternalLink, BookOpen, Zap, Check } from 'lucide-react';
 import toast from 'react-hot-toast';
 import PageContainer from '../../../components/ui/PageContainer';
 import PageHeader from '../../../components/ui/PageHeader';
@@ -78,7 +78,7 @@ export default function SkillGap() {
               {result.existingSkills?.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 mt-3">
                   {result.existingSkills.map(s => (
-                    <span key={s} className="badge bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-300 text-xs">✓ {s}</span>
+                    <span key={s} className="badge bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-300 text-xs"><Check className="w-3 h-3" /> {s}</span>
                   ))}
                 </div>
               )}

@@ -61,6 +61,7 @@ export default function EventDetail() {
 
   const isAttending = event.attendees?.some(a => a._id === user?._id || a === user?._id);
   const isHost = event.host?._id === user?._id || event.host === user?._id;
+  const isPastEvent = new Date(event.scheduledAt) < new Date();
   const isFull = event.attendees?.length >= event.maxAttendees;
 
   return (
@@ -91,7 +92,7 @@ export default function EventDetail() {
             <div className="flex flex-wrap gap-2 mt-3">
               <span className="badge bg-primary-100 text-primary-700 capitalize dark:bg-primary-500/20 dark:text-primary-300">{event.type}</span>
               <span className={`badge capitalize ${event.status === 'live' ? 'bg-red-100 text-red-600 dark:bg-red-500/20 dark:text-red-400' : 'bg-gray-100 text-gray-600 dark:bg-slate-800 dark:text-slate-300'}`}>
-                {event.status === 'live' ? '● Live Now' : event.status}
+                {event.status === 'live' ? <><span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" /> Live Now</> : event.status}
               </span>
             </div>
           </div>
@@ -143,7 +144,7 @@ export default function EventDetail() {
                   style={{ width: `${Math.min(100, ((event.attendees?.length || 0) / event.maxAttendees) * 100)}%` }} />
               </div>
             </div>
-            {event.status !== 'cancelled' && event.status !== 'completed' && (
+            {event.status !== 'cancelled' && event.status !== 'completed' && !isPastEvent && (
               <button onClick={handleRSVP} disabled={rsvpLoading || (isFull && !isAttending)}
                 className={`w-full font-medium py-2.5 rounded-xl transition-all ${
                   isAttending ? 'bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-400 dark:border-red-500/30 dark:hover:bg-red-500/15'
@@ -152,6 +153,7 @@ export default function EventDetail() {
                 {rsvpLoading ? 'Processing…' : isAttending ? 'Cancel RSVP' : isFull ? 'Event Full' : 'Register Now'}
               </button>
             )}
+            {isPastEvent && <p className="text-sm text-center text-slate-500 dark:text-slate-400">This event has already taken place.</p>}
           </div>
 
           {/* Host */}

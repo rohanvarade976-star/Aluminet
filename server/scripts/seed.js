@@ -43,7 +43,10 @@ const meet = (() => {
   const codes = ['qkx-mnbt-rvd', 'hfa-zlpw-ycs', 'jwe-oxqa-tgn', 'bdv-ketr-umi', 'nsc-yhlp-fza', 'rgo-wuxd-kbj', 'pzm-ctay-evq', 'lti-gnso-dhw'];
   return () => `https://meet.google.com/${codes[i++ % codes.length]}`;
 })();
-const avatarUrl = (first, roll) => `https://api.dicebear.com/9.x/avataaars/svg?seed=${first}${roll}`;
+// DiceBear "personas": a neutral, professional style. The mouth and eyes are limited to calm or friendly options
+// (no frown, surprise, pacifier or sleeping eyes), with a soft solid background. The same seed always gives the same face.
+const AVATAR_STYLE = 'mouth=smile,bigSmile,smirk&eyes=open,happy&backgroundType=solid&backgroundColor=b6e3f4,c0aede,d1d4f9,ffd5dc,ffdfbf';
+const avatarUrl = (first, roll) => `https://api.dicebear.com/9.x/personas/svg?seed=${encodeURIComponent(`${first}${roll}`)}&${AVATAR_STYLE}`;
 
 // ── People ───────────────────────────────────────────────────────
 // [name, admissionYear, department, company, role, location, skills, interests, bio, status]
@@ -178,7 +181,7 @@ const seed = async () => {
   let roll = 9001;
   const userDocs = [];
   const byName = {};
-  const add = (doc) => { const d = { _id: new mongoose.Types.ObjectId(), isDemo: true, password: passwordHash, ...doc }; userDocs.push(d); byName[d.name] = d; return d; };
+  const add = (doc) => { const d = { _id: new mongoose.Types.ObjectId(), isDemo: true, password: passwordHash, ...doc }; if (!d.avatar) d.avatar = avatarUrl(d.name.split(' ')[0], d.email.split('@')[0]); userDocs.push(d); byName[d.name] = d; return d; };
 
   add({ name: 'Aluminet Admin', email: 'aluminet.admin@mitaoe.ac.in', role: 'admin', avatar: avatarUrl('Admin', '0001'), isVerified: true,
     verificationStatus: 'approved', department: CE, bio: 'Platform administrator for AlumiNet.', skills: ['Administration'], location: 'Pune, India',
@@ -409,12 +412,50 @@ const seed = async () => {
         ['Siddhi Patil', 'Count me in. Posting a group link tomorrow.', 'Aditya Rane'],
       ]],
   ];
-  const threadDocs = THREADS.map(([title, content, author, category, tags, days, isPinned, views, upvotes, replies]) => {
+  // More replies for each thread above (same order), so every discussion has a few voices from students and alumni.
+  // [author, text, upvoter?]: they are added after the replies listed in the thread, so the times stay in order.
+  const MORE_REPLIES = [
+    [['Ananya Joshi', 'Did you track which topics kept failing in the mocks? I keep repeating the same graph mistakes.', 'Rahul Mehta'],
+     ['Rahul Mehta', 'Yes, a simple sheet with the topic and the reason I missed it. After a month the pattern was obvious.', 'Ananya Joshi']],
+    [['Maya Kulkarni', 'Add the AWS Well-Architected whitepapers to the list. They give you the vocabulary interviewers use.', 'Amit Verma'],
+     ['Priya Sharma', 'Saving this reading order. Starting with caching this week.', 'Amit Verma'],
+     ['Rahul Mehta', 'Draw every design on paper first. It exposes the gaps faster than any course.', 'Rohit Pawar']],
+    [['Ananya Joshi', 'How long did you run without a salary before the first revenue?', 'Vikram Singh'],
+     ['Vikram Singh', 'Eight months, with savings and one small consulting gig. Keep your runway honest from day one.', 'Ananya Joshi'],
+     ['Anjali Patel', 'Talk to customers before writing code. Most of my early mistakes were building things nobody asked for.', 'Rohit Pawar']],
+    [['Aarav Kulkarni', 'I am thinking of a placement-tracking dashboard for our own department. Does that sound too small?', 'Priya Sharma']],
+    [['Neha Joshi', 'For a first job, Java plus Spring gets the most interviews. You can add Go after a year.', 'Rohit Pawar'],
+     ['Aarav Kulkarni', 'I went with Node because I already knew JavaScript. Shipping a project mattered more than the choice.', 'Rohit Pawar'],
+     ['Rohit Pawar', 'Thanks all. I will build one small service in Java and decide after that.', 'Amit Verma']],
+    [['Siddhi Patil', 'Are there any beginner CTFs you would recommend that run during the semester?', 'Neha Kapoor'],
+     ['Ritu Rani', 'picoCTF is a good start, and it stays online all year. Do the web and forensics tracks first.', 'Siddhi Patil'],
+     ['Neha Kapoor', 'Thanks! Starting with picoCTF this weekend.', 'Ritu Rani']],
+    [['Priya Sharma', 'Did you apply for scholarships before or after getting admits?', 'Aarav Kulkarni'],
+     ['Maya Kulkarni', 'Both. Some deadlines come before the admit, so check each university early.', 'Priya Sharma'],
+     ['Yash Deshpande', 'Also talk to recent alumni at your target schools. Their advice on housing and part-time work was very practical.', 'Aarav Kulkarni']],
+    [['Rohit Pawar', 'Is it fine to accept an offer and keep interviewing for a dream company?', 'Simran Kaur'],
+     ['Simran Kaur', 'Check your college policy first, since many have a one-offer rule. If it allows, be transparent with recruiters.', 'Rohit Pawar'],
+     ['Rahul Mehta', 'Whatever you do, never go back on a signed offer. This community is small and people remember.', 'Aarav Kulkarni']],
+    [['Priya Sharma', 'Started on a docs issue in a small repo yesterday. Thank you for the push!', 'Karan Khanna'],
+     ['Karan Khanna', 'Nice! Mention the issue number in your PR title and be patient with reviews.', 'Priya Sharma'],
+     ['Rahul Mehta', 'Reading the contributing guide first saves a lot of back and forth.', 'Aditya Rane']],
+    [['Meera Nair', 'I made a similar switch from civil. A small portfolio of three projects got me interviews faster than extra certificates.', 'Karthik Iyer'],
+     ['Karthik Iyer', 'That is encouraging. Which project got you the first call?', 'Meera Nair'],
+     ['Meera Nair', 'A load-estimation tool for site data. It tied my old field to the new one.', 'Karthik Iyer']],
+    [['Priya Sharma', 'Do you keep the case study in the README or on a separate page?', 'Karan Khanna'],
+     ['Karan Khanna', 'A short summary in the README that links to a longer page on your site.', 'Priya Sharma'],
+     ['Tanvi Bhosale', 'Performance numbers like Lighthouse scores really stand out. Adding them now.', 'Karan Khanna']],
+    [['Aditya Rane', 'Plan: a mock test every Sunday and a doubt session on Wednesday. Join if the timing works.', 'Siddhi Patil'],
+     ['Tanvi Bhosale', 'Wednesday evening works for me. Which subjects will you start with?', 'Aditya Rane'],
+     ['Aditya Rane', 'Data structures and operating systems first, then we rotate.', 'Tanvi Bhosale']],
+  ];
+  const threadDocs = THREADS.map(([title, content, author, category, tags, days, isPinned, views, upvotes, baseReplies], idx) => {
+    const replies = [...baseReplies, ...(MORE_REPLIES[idx] || [])];
     const createdAt = daysFromNow(days, 11);
     return {
       title, content, author: U(author), category, tags, upvotes, views, isPinned,
       replies: replies.map(([by, text, upvoter, isAccepted], i) => {
-        const at = hoursAfter(createdAt, 5 + i * 9);
+        const at = hoursAfter(createdAt, 5 + i * 7 + (i % 2) * 3); // always after the post, in order
         return { author: U(by), content: text, upvotes: upvoter ? [U(upvoter)] : [], isAccepted: !!isAccepted, createdAt: at, updatedAt: at };
       }),
       createdAt, updatedAt: createdAt,

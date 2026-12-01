@@ -29,7 +29,7 @@ export default function ThreadDetail() {
   const replyMutation = useMutation({
     mutationFn: (text) => forumApi.addReply(id, text).then(r => r.data),
     onSuccess: (data) => {
-      queryClient.setQueryData(key, prev => prev && ({ ...prev, replies: data.replies }));
+      queryClient.setQueryData(key, prev => prev && ({ ...prev, replies: [...(prev.replies || []), data.reply] }));
       setReply('');
       toast.success('Reply posted!');
       refreshForum();

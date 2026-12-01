@@ -48,3 +48,24 @@ describe('chat system prompt', () => {
     expect(messages.at(-1)).toEqual({ role: 'user', content: 'now' });
   });
 });
+
+describe('real links and no invented features', () => {
+  test('asks for [Name](/path) links and shows an example', () => {
+    const text = system(student);
+    expect(text).toContain('[Interview Prep](/interview-prep)');
+    expect(text).toMatch(/Never write "Interview Prep \(\/interview-prep\)"/);
+  });
+
+  test('tells the bot to stay with the listed features and describes what the pages do', () => {
+    const text = system(student);
+    expect(text).toMatch(/Do not invent features/);
+    expect(text).toMatch(/does not have it/);
+    expect(text).toMatch(/search by name, company, role or skill/);
+    expect(text).toMatch(/generates 8 practice interview questions/);
+  });
+
+  test('alumni and admins get their own factual list', () => {
+    expect(system({ name: 'Ravi K', role: 'alumni' })).toMatch(/accept or decline them/);
+    expect(system({ name: 'Admin', role: 'admin' })).toMatch(/review student and alumni verification requests/);
+  });
+});

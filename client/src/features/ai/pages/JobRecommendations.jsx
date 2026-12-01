@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 import { jobRecsQuery } from '../queries';
 import PageSkeleton from '../../../components/ui/PageSkeleton';
 import EmptyState from '../../../components/ui/EmptyState';
-import { Briefcase, Building, MapPin, Star, RefreshCw, ArrowUpRight, Info } from 'lucide-react';
+import { Briefcase, Building, MapPin, Star, RefreshCw, ArrowUpRight, Info, Lightbulb } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import useAuthStore from '../../auth/store';
 import PageContainer from '../../../components/ui/PageContainer';
@@ -123,7 +123,7 @@ export default function JobRecommendations() {
 
       {(!user?.skills?.length) && (
         <div className="card p-5 mb-6 border-l-4 border-warning-500 bg-warning-50/50">
-          <p className="font-semibold text-warning-800">💡 Add skills for better matches</p>
+          <p className="font-semibold text-warning-800 flex items-center gap-1.5"><Lightbulb className="w-4 h-4" /> Add skills for better matches</p>
           <p className="text-warning-700 text-sm mt-1">Update your profile with skills and interests to get personalized job suggestions.</p>
           <Link to="/profile/edit" className="btn-primary mt-3">Update Profile</Link>
         </div>

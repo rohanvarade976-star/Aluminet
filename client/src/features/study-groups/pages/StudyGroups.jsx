@@ -8,7 +8,7 @@ import PageSkeleton from '../../../components/ui/PageSkeleton';
 import LoadMore from '../../../components/ui/LoadMore';
 import usePagedList from '../../../lib/usePagedList';
 import { qk } from '../../../lib/queryKeys';
-import { Users, Search, Plus, BookOpen, Send, X, Hash, Lock, Globe } from 'lucide-react';
+import { Users, Search, Plus, BookOpen, Send, X, Hash, Lock, Globe, Calendar } from 'lucide-react';
 import toast from 'react-hot-toast';
 import AvatarImage from '../../../components/ui/AvatarImage';
 import PageContainer from '../../../components/ui/PageContainer';
@@ -238,7 +238,7 @@ export default function StudyGroups() {
                 {group.description && <p className="text-sm text-slate-500 dark:text-slate-400 line-clamp-2 mb-3">{group.description}</p>}
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mb-3 text-xs text-slate-400 [&>*]:whitespace-nowrap">
                   <span className="flex items-center gap-1"><Users className="w-3.5 h-3.5" />{group.members?.length}/{group.maxMembers}</span>
-                  {group.schedule && <span>📅 {group.schedule}</span>}
+                  {group.schedule && <span className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5" />{group.schedule}</span>}
                 </div>
                 {group.tags?.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 mb-4">

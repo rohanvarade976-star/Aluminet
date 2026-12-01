@@ -7,6 +7,7 @@ const MentorSession = require('./mentorship.model');
 const { findMatchesForStudent } = require('./matching.engine');
 const User = require('../users/users.model');
 const ApiError = require('../../utils/ApiError');
+const escapeRegex = require('../../utils/escapeRegex');
 const { parsePagination, pageInfo } = require('../../utils/paginate');
 const { awardAchievement } = require('../achievements/achievements.service');
 const { createNotification } = require('../notifications/notifications.service');
@@ -21,15 +22,21 @@ async function getMatches(user) {
 
 async function listMentors(query) {
   const { skills, department } = query;
+  const search = typeof query.search === 'string' ? query.search.trim().slice(0, 100) : '';
   const { page, limit, skip } = parsePagination(query);
   // Only verified alumni can be mentors
   const filter = { role: 'alumni', verificationStatus: 'approved', isActive: true, isFlagged: false };
   if (skills) filter.skills = { $in: skills.split(',') };
   if (department) filter.department = department;
+  if (search) {
+    const re = new RegExp(escapeRegex(search), 'i'); // plain text, not a pattern
+    filter.$or = [{ name: re }, { currentCompany: re }, { currentRole: re }, { skills: re }];
+  }
 
   const [mentors, total] = await Promise.all([
     User.find(filter)
       .select('name avatar department currentCompany currentRole skills bio location graduationYear')
+      .sort({ _id: 1 }) // a stable order, so pages never overlap
       .skip(skip).limit(limit),
     User.countDocuments(filter),
   ]);

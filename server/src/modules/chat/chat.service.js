@@ -64,7 +64,7 @@ async function getMyRooms(user) {
     return parts[0] === userId ? parts[1] : parts[0];
   };
   const ids = [...new Set(rooms.map(otherId).filter((id) => id && mongoose.isValidObjectId(id)))];
-  const others = ids.length ? await User.find({ _id: { $in: ids } }).select('name avatar role') : [];
+  const others = ids.length ? await User.find({ _id: { $in: ids } }).select('name avatar role currentRole currentCompany') : [];
   const byId = new Map(others.map((u) => [u._id.toString(), u]));
   rooms = rooms.map((room) => {
     const other = byId.get(otherId(room));

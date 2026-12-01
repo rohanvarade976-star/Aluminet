@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle, Upload, Clock, XCircle, Shield, AlertTriangle, FileCheck } from 'lucide-react';
+import { CheckCircle, Upload, Clock, XCircle, Shield, AlertTriangle, FileCheck, Paperclip } from 'lucide-react';
 import { verificationApi } from '../api';
 import { myVerificationQuery } from '../queries';
 import { qk } from '../../../lib/queryKeys';
@@ -107,7 +107,7 @@ export default function VerifyMe() {
       {/* Upload form */}
       {(status === 'none' || status === 'rejected') && (
         <form onSubmit={handleSubmit} className="card p-6 space-y-5 max-w-3xl">
-          <h3 className="section-title">{user?.role === 'student' ? '📎 Upload Student ID Card' : '📎 Upload Verification Documents'}</h3>
+          <h3 className="section-title flex items-center gap-2"><Paperclip className="w-4 h-4" />{user?.role === 'student' ? 'Upload Student ID Card' : 'Upload Verification Documents'}</h3>
           {user?.role === 'student' && <FileUpload name="collegeId" label="College ID Card" required />}
           {user?.role === 'alumni' && (<>
             <FileUpload name="degree" label="Degree Certificate" required />

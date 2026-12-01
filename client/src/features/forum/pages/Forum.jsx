@@ -168,7 +168,7 @@ export default function Forum() {
                     <span>{format(new Date(post.createdAt), 'MMM d')}</span>
                     <span className="flex items-center gap-1"><Eye className="w-3 h-3" /> {post.views}</span>
                     <span className="flex items-center gap-1"><ThumbsUp className="w-3 h-3" /> {post.upvotes?.length || 0}</span>
-                    <span className="flex items-center gap-1"><MessageSquare className="w-3 h-3" /> {post.replies?.length || 0} replies</span>
+                    <span className="flex items-center gap-1"><MessageSquare className="w-3 h-3" /> {post.replyCount ?? post.replies?.length ?? 0} {(post.replyCount ?? post.replies?.length ?? 0) === 1 ? 'reply' : 'replies'}</span>
                   </div>
                   {post.tags?.length > 0 && (
                     <div className="flex gap-1.5 mt-2 flex-wrap">

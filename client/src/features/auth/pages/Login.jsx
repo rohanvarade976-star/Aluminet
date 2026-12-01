@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import useAuthStore from '../store';
-import { GraduationCap, Mail, Lock, Eye, EyeOff, ArrowRight, Sparkles, Users, Star, Zap } from 'lucide-react';
+import { GraduationCap, Briefcase, Shield, Mail, Lock, Eye, EyeOff, ArrowRight, Sparkles, Users, Star, Zap } from 'lucide-react';
 
 const features = [
   { icon: Sparkles, label: 'AI Mentor Matching',  desc: 'Get paired with alumni via TF-IDF cosine similarity', color: 'text-primary-300', bg: 'bg-primary-400/10' },
@@ -14,9 +14,9 @@ const features = [
 const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === 'true';
 
 const demoRoles = [
-  { label: '🎓 Student', email: '202201049026@mitaoe.ac.in', tone: 'bg-primary-600 hover:bg-primary-700' },
-  { label: '👨‍💼 Alumni',  email: '201501049001@mitaoe.ac.in', tone: 'bg-primary-600 hover:bg-primary-700' },
-  { label: '🛡️ Admin',    email: 'aluminet.admin@mitaoe.ac.in', tone: 'bg-slate-600 hover:bg-slate-700' },
+  { label: 'Student', icon: GraduationCap, email: '202201049026@mitaoe.ac.in', tone: 'bg-primary-600 hover:bg-primary-700' },
+  { label: 'Alumni', icon: Briefcase, email: '201501049001@mitaoe.ac.in', tone: 'bg-primary-600 hover:bg-primary-700' },
+  { label: 'Admin', icon: Shield, email: 'aluminet.admin@mitaoe.ac.in', tone: 'bg-slate-600 hover:bg-slate-700' },
 ];
 
 export default function Login() {
@@ -32,7 +32,7 @@ export default function Login() {
     const res = await login(form.email, form.password);
     setLoggingIn(false);
     if (res.success) {
-      toast.success('Welcome back! 🎉');
+      toast.success('Welcome back!');
       navigate('/dashboard', { replace: true });
     } else {
       toast.error(res.error);
@@ -174,13 +174,13 @@ export default function Login() {
               <div className="flex-1 h-px bg-slate-200 dark:bg-white/10" />
             </div>
             <div className="grid grid-cols-3 gap-2">
-              {demoRoles.map(({ label, email, tone }) => (
+              {demoRoles.map(({ label, icon: RoleIcon, email, tone }) => (
                 <button key={label}
                   onClick={() => setForm({ email, password: 'demo123' })}
                   className={`text-xs py-2.5 px-2 rounded-xl font-semibold text-white
                               ${tone} active:scale-95
-                              transition-all shadow-sm`}>
-                  {label}
+                              transition-all shadow-sm inline-flex items-center justify-center gap-1.5`}>
+                  <RoleIcon className="w-3.5 h-3.5" /> {label}
                 </button>
               ))}
             </div>

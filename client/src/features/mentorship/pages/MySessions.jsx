@@ -3,7 +3,7 @@ import { useUpdateSession } from '../hooks';
 import useAuthStore from '../../auth/store';
 import PageSkeleton from '../../../components/ui/PageSkeleton';
 import { format } from 'date-fns';
-import { CheckCircle, Clock, XCircle, Video, Star, MessageSquare, BookOpen } from 'lucide-react';
+import { CheckCircle, Clock, XCircle, Video, Star, MessageSquare, BookOpen, Calendar } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { ROLES } from '../../../constants/roles';
 import AvatarImage from '../../../components/ui/AvatarImage';
@@ -131,8 +131,8 @@ export default function MySessions() {
                     </div>
                     {session.description && <p className="text-sm text-slate-400 mt-2">{session.description}</p>}
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-3 text-xs text-slate-400 [&>*]:whitespace-nowrap">
-                      <span>📅 {format(new Date(session.scheduledAt), 'MMM d, yyyy · h:mm a')}</span>
-                      <span>⏱ {session.duration} min</span>
+                      <span className="inline-flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5" />{format(new Date(session.scheduledAt), 'MMM d, yyyy · h:mm a')}</span>
+                      <span className="inline-flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" />{session.duration} min</span>
                     </div>
                     {session.meetLink && (
                       <a href={session.meetLink} target="_blank" rel="noreferrer"

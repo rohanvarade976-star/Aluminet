@@ -38,11 +38,25 @@ const components = {
     : <a href={href} target="_blank" rel="noopener noreferrer" className={linkClass}>{children}</a>),
 };
 
+// If the model writes "Interview Prep (/interview-prep)" instead of a Markdown link, turn that into
+// [Interview Prep](/interview-prep). A correct link has no space before "(", so it is left alone.
+// The name is the 1-3 capitalised words just before the path; a lead-in like "Try" is not part of the name.
+const BARE_PATH_LINK = /((?:[A-Z][\w'&-]*)(?: +[A-Z][\w'&-]*){0,2}) \((\/[a-z][a-z0-9/-]*)\)/g;
+const LEAD_INS = new Set(['Try', 'Check', 'Visit', 'Use', 'Open', 'See', 'Head', 'Go', 'Explore', 'Browse', 'Start']);
+export function linkifyPaths(text) {
+  return String(text ?? '').replace(BARE_PATH_LINK, (_, name, path) => {
+    const words = name.split(/ +/);
+    let lead = '';
+    if (words.length > 1 && LEAD_INS.has(words[0])) lead = `${words.shift()} `;
+    return `${lead}[${words.join(' ')}](${path})`;
+  });
+}
+
 export default function Markdown({ children, className = '' }) {
   return (
     <div className={`break-words ${className}`}>
       <ReactMarkdown components={components} disallowedElements={['img']} unwrapDisallowed>
-        {String(children ?? '')}
+        {linkifyPaths(children)}
       </ReactMarkdown>
     </div>
   );

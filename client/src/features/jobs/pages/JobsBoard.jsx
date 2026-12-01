@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { jobsApi } from '../api';
 import useAuthStore from '../../auth/store';
-import { Briefcase, MapPin, Clock, Search, Plus, Bookmark, BookmarkCheck, ExternalLink, Building, Star, X, Calendar } from 'lucide-react';
+import { Briefcase, MapPin, Clock, Search, Plus, Bookmark, BookmarkCheck, Building, Star, X, Calendar } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import toast from 'react-hot-toast';
 import { ROLES } from '../../../constants/roles';
@@ -190,7 +190,7 @@ export default function JobsBoard() {
             const isApplied = !!job.applied;
             const isSaved = savedJobs.has(job._id);
             return (
-              <div key={job._id} className="card-hover p-5">
+              <div key={job._id} className="card-hover p-5 flex flex-col h-full">
                 <div className="flex items-start justify-between gap-3 mb-3">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap mb-1">
@@ -204,7 +204,7 @@ export default function JobsBoard() {
                       <Building className="w-3.5 h-3.5 text-slate-400" /> {job.company}
                     </p>
                   </div>
-                  <button onClick={() => handleSave(job._id)} className="p-2 hover:bg-slate-100 rounded-xl transition-all flex-shrink-0 dark:hover:bg-slate-800">
+                  <button onClick={() => handleSave(job._id)} title={isSaved ? 'Saved' : 'Save job'} aria-label={isSaved ? 'Saved' : 'Save job'} className="p-2 hover:bg-slate-100 rounded-xl transition-all flex-shrink-0 dark:hover:bg-slate-800">
                     {isSaved ? <BookmarkCheck className="w-5 h-5 text-primary-600 dark:text-primary-400" /> : <Bookmark className="w-5 h-5 text-slate-300" />}
                   </button>
                 </div>
@@ -225,7 +225,7 @@ export default function JobsBoard() {
                   </div>
                 )}
 
-                <div className="flex items-center gap-2 pt-3 border-t border-slate-50">
+                <div className="flex items-center gap-2 pt-3 mt-auto border-t border-slate-100 dark:border-slate-800">
                   {job.postedBy && (
                     <div className="flex items-center gap-1.5 flex-1 min-w-0">
                       <div className="w-6 h-6 rounded-full bg-primary-100 flex items-center justify-center overflow-hidden flex-shrink-0 dark:bg-primary-500/20">
@@ -234,19 +234,13 @@ export default function JobsBoard() {
                       <span className="text-xs text-slate-400 truncate">{job.postedBy.name}</span>
                     </div>
                   )}
-                  <div className="flex gap-2">
+                  <div className="flex gap-2 ml-auto">
                     <Link to={`/jobs/${job._id}`} className="btn-secondary btn-sm">Details</Link>
-                    {canApply && job.applyLink && (
-                      <a href={job.applyLink} target="_blank" rel="noreferrer" className="btn-secondary btn-sm">
-                        <ExternalLink className="w-3 h-3" /> Apply
-                      </a>
-                    )}
-                    {canApply && (
-                      <button onClick={() => handleApply(job._id)}
-                        className={`text-xs py-1.5 px-3 rounded-xl font-semibold transition-all border ${isApplied ? 'bg-success-50 text-success-700 border-success-200 dark:bg-success-500/10 dark:text-success-300 dark:border-success-500/30' : 'btn-primary'}`}>
-                        {isApplied ? '✓ Applied' : 'Apply Now'}
-                      </button>
-                    )}
+                    {canApply && (isApplied ? (
+                      <span className="btn-sm inline-flex items-center rounded-lg border font-semibold cursor-not-allowed bg-success-50 text-success-700 border-success-200 dark:bg-success-500/10 dark:text-success-300 dark:border-success-500/30" aria-disabled="true">Applied</span>
+                    ) : (
+                      <button onClick={() => handleApply(job._id)} disabled={applyMutation.isPending} className="btn-primary btn-sm">Apply</button>
+                    ))}
                   </div>
                 </div>
               </div>

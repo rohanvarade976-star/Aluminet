@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import StatCard from '../../../components/ui/StatCard';
 import AvatarImage from '../../../components/ui/AvatarImage';
+import { canJoinSession } from '../../mentorship/sessionTime';
 import BookModal from '../../mentorship/components/BookModal';
 import { format, isToday, isTomorrow } from 'date-fns';
 import PageContainer from '../../../components/ui/PageContainer';
@@ -103,7 +104,7 @@ export default function StudentDashboard() {
         {!ready.summary ? (
           <div className="skeleton h-14 rounded-xl" />
         ) : next ? (
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5">
             <div className="flex items-center gap-3 flex-1 min-w-0">
               <div className="w-12 h-12 rounded-full bg-primary-100 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300 flex items-center justify-center overflow-hidden flex-shrink-0 font-bold">
                 <AvatarImage src={next.mentor?.avatar} name={next.mentor?.name} letters={2} />
@@ -121,15 +122,14 @@ export default function StudentDashboard() {
               <p className="text-sm font-semibold text-slate-800 dark:text-slate-200 truncate">{next.title}</p>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{formatWhen(next.scheduledAt)} · {next.duration} min</p>
             </div>
-            <div className="flex items-center gap-2 flex-shrink-0">
-              {next.meetLink ? (
+            <div className="flex-shrink-0">
+              {canJoinSession(next) ? (
                 <a href={next.meetLink} target="_blank" rel="noopener noreferrer" className="btn-primary">
                   <Video className="w-4 h-4" /> Join
                 </a>
               ) : (
-                <span className="text-xs text-slate-400">Meeting link coming soon</span>
+                <Link to="/sessions" className="btn-secondary">View</Link>
               )}
-              <Link to="/sessions" className="btn-secondary">View all sessions</Link>
             </div>
           </div>
         ) : (
@@ -138,7 +138,7 @@ export default function StudentDashboard() {
       </div>
 
       {/* ── Stats ── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
         <StatCard icon={Calendar} value={stat('upcomingSessions')} label="Upcoming sessions" color="primary" />
         <StatCard icon={CheckCircle} value={stat('completedSessions')} label="Completed sessions" color="green" />
         <StatCard icon={Sparkles} value={stat('matchCount')} label="AI matches" color="ai" />

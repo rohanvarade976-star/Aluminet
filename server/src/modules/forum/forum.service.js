@@ -31,14 +31,19 @@ async function listPosts(query) {
     const re = new RegExp(escapeRegex(search), 'i'); // plain text, not a pattern
     filter.$or = [{ title: re }, { content: re }, { tags: re }];
   }
-  const [posts, total] = await Promise.all([
-    ForumPost.find(filter)
-      .populate('author', 'name avatar role currentRole')
-      .select('-replies')
-      .sort({ isPinned: -1, createdAt: -1 })
-      .skip(skip).limit(limit),
+  // The list does not carry the replies themselves, only how many there are (replyCount)
+  const [rows, total] = await Promise.all([
+    ForumPost.aggregate([
+      { $match: filter },
+      { $sort: { isPinned: -1, createdAt: -1, _id: -1 } },
+      { $skip: skip },
+      { $limit: limit },
+      { $addFields: { replyCount: { $size: { $ifNull: ['$replies', []] } } } },
+      { $project: { replies: 0 } },
+    ]),
     ForumPost.countDocuments(filter),
   ]);
+  const posts = await ForumPost.populate(rows, { path: 'author', select: 'name avatar role currentRole' });
   return { posts, ...pageInfo({ total, page, limit }) };
 }
 

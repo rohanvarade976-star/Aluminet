@@ -33,19 +33,24 @@ async function createEvent(user, input, io) {
 }
 
 async function listEvents(query) {
-  const { type, status, upcoming } = query;
+  const { type, status, upcoming, when } = query;
   const { page, limit, skip } = parsePagination(query);
   const filter = { isPublished: true };
   if (type) filter.type = type;
   if (status) filter.status = status;
   // upcoming=true: only events that haven't started yet (the sort below is already soonest first)
   if (upcoming === 'true') filter.scheduledAt = { $gte: new Date() };
+  // when=upcoming: soonest first. when=past: already started, most recent first.
+  const now = new Date();
+  let order = 1;
+  if (when === 'upcoming') filter.scheduledAt = { $gte: now };
+  if (when === 'past') { filter.scheduledAt = { $lt: now }; order = -1; }
 
   const [events, total] = await Promise.all([
     Event.find(filter)
       .populate('host', 'name avatar currentRole currentCompany')
       .populate('speakers', 'name avatar currentRole')
-      .sort({ scheduledAt: 1 })
+      .sort({ scheduledAt: order })
       .skip(skip).limit(limit),
     Event.countDocuments(filter),
   ]);
@@ -65,6 +70,7 @@ async function getEvent(id) {
 async function toggleRsvp(user, id) {
   const baseEvent = await Event.findById(id);
   if (!baseEvent) throw ApiError.notFound('Event not found');
+  if (new Date(baseEvent.scheduledAt) < new Date()) throw ApiError.badRequest('This event has already taken place');
 
   if (baseEvent.attendees.includes(user._id)) {
     await Event.findByIdAndUpdate(id, { $pull: { attendees: user._id } });

@@ -1,4 +1,5 @@
 import { Component } from 'react';
+import { AlertTriangle } from 'lucide-react';
 import { isChunkLoadError } from '../../app/lazyPage';
 
 class ErrorBoundary extends Component {
@@ -27,7 +28,7 @@ class ErrorBoundary extends Component {
         <div className={wrapper}>
           <div className="max-w-md w-full bg-white rounded-2xl shadow-card border border-slate-100 p-8 text-center animate-scale-in dark:bg-slate-900 dark:border-slate-800">
             <div className="w-16 h-16 bg-red-50 rounded-2xl flex items-center justify-center mx-auto mb-4 dark:bg-red-500/10">
-              <span className="text-3xl">⚠️</span>
+              <AlertTriangle className="w-8 h-8 text-red-500 dark:text-red-400" />
             </div>
             <h2 className="text-xl font-bold text-slate-900 mb-2 dark:text-white">
               {stale ? 'A new version is available' : 'Something went wrong'}

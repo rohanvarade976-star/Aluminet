@@ -40,7 +40,7 @@ function QuestionCard({ q, index }) {
               </button>
               {open && (
                 <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 p-3 bg-primary-50 dark:bg-primary-500/10 rounded-xl border border-primary-100 dark:border-primary-500/20">
-                  💡 {q.tips}
+                  <Lightbulb className="w-4 h-4 inline -mt-0.5 mr-1.5 text-primary-600 dark:text-primary-300" />{q.tips}
                 </p>
               )}
             </div>

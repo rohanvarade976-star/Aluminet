@@ -6,7 +6,7 @@ import { qk } from '../../../lib/queryKeys';
 import StatCard from '../../../components/ui/StatCard';
 import PageHeader from '../../../components/ui/PageHeader';
 import PageSkeleton from '../../../components/ui/PageSkeleton';
-import { Users, GraduationCap, Calendar, BookOpen, ShieldAlert, UserCheck, Shield, CheckCircle, LayoutDashboard, FileCheck, Activity, PieChart as PieIcon, Sparkles } from 'lucide-react';
+import { Users, GraduationCap, Calendar, BookOpen, ShieldAlert, UserCheck, Shield, CheckCircle, LayoutDashboard, FileCheck, Activity, PieChart as PieIcon, Sparkles, ArrowRight } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, LineChart, Line, PieChart, Pie, Cell } from 'recharts';
 import { format } from 'date-fns';
 import { Link } from 'react-router-dom';
@@ -105,7 +105,7 @@ export default function AdminDashboard() {
         }
       />
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-4 mb-8">
+      <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-3 sm:gap-4 mb-8">
         <StatCard icon={Users} label="Total Users" value={data?.stats?.totalUsers || 0} color="primary" />
         <StatCard icon={UserCheck} label="Students" value={data?.stats?.students || 0} color="primary" />
         <StatCard icon={GraduationCap} label="Alumni" value={data?.stats?.alumni || 0} color="primary" />
@@ -113,7 +113,7 @@ export default function AdminDashboard() {
         <StatCard icon={BookOpen} label="Sessions" value={data?.stats?.sessions || 0} color="amber" />
         <StatCard icon={ShieldAlert} label="Fraud Alerts" value={data?.stats?.pendingFraud || 0} color="red" />
         <Link to="/admin/verify" className="block">
-          <StatCard icon={FileCheck} label="Pending verifications" value={data?.stats?.pendingVerifications || 0} color="primary" />
+          <StatCard icon={FileCheck} label="Verifications" value={data?.stats?.pendingVerifications || 0} color="primary" />
         </Link>
       </div>
 
@@ -220,7 +220,7 @@ export default function AdminDashboard() {
               <ShieldAlert className="w-5 h-5 text-rose-500 dark:text-rose-400" /> Fraud Alerts
             </h2>
             <Link to="/admin/verify" className="text-xs font-bold text-primary-600 dark:text-primary-400 hover:underline whitespace-nowrap">
-              Queue →
+              Queue <ArrowRight className="w-3 h-3 inline" />
             </Link>
           </div>
           <div className="flex-1 overflow-y-auto space-y-2 min-h-0">

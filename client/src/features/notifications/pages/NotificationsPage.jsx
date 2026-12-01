@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { notificationsListArgs } from '../queries';
 import { notificationMeta, UNREAD_ROW } from '../notificationTypes';
 import { useDeleteNotification, useMarkAllRead, useMarkRead, useUnreadCount } from '../hooks';
-import { Bell, Check, Trash2, BellOff } from 'lucide-react';
+import { Bell, Check, Trash2, BellOff, ArrowRight } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import PageSkeleton from '../../../components/ui/PageSkeleton';
 import LoadMore from '../../../components/ui/LoadMore';
@@ -58,7 +58,7 @@ export default function NotificationsPage() {
                 <p className="text-sm text-slate-500 mt-0.5 dark:text-slate-400">{n.message}</p>
                 <div className="flex items-center gap-3 mt-1.5">
                   <span className="text-xs text-slate-400">{formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })}</span>
-                  {n.link && <Link to={n.link} className="text-xs text-primary-600 font-semibold hover:underline dark:text-primary-400">View →</Link>}
+                  {n.link && <Link to={n.link} className="text-xs text-primary-600 font-semibold hover:underline dark:text-primary-400 inline-flex items-center gap-1">View <ArrowRight className="w-3 h-3" /></Link>}
                 </div>
               </div>
               <button onClick={() => deleteOne(n._id)}

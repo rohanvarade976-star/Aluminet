@@ -5,7 +5,7 @@ import { profileQuery } from '../queries';
 import BookModal from '../../mentorship/components/BookModal';
 import useAuthStore from '../../auth/store';
 import PageSkeleton from '../../../components/ui/PageSkeleton';
-import { MapPin, Briefcase, GraduationCap, Edit, Github, Linkedin, CalendarDays, Award, MessageSquare } from 'lucide-react';
+import { MapPin, Briefcase, GraduationCap, Edit, Github, Linkedin, CalendarDays, Award, MessageSquare, BadgeCheck } from 'lucide-react';
 import AvatarImage from '../../../components/ui/AvatarImage';
 import PageContainer from '../../../components/ui/PageContainer';
 
@@ -75,7 +75,7 @@ export default function ViewProfile() {
                     {profile.role}
                   </span>
                   {profile.isVerified && (
-                    <span className="badge bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 text-[11px] py-0.5 ring-1 ring-primary-200">✓ Verified</span>
+                    <span className="badge bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 text-[11px] py-0.5 ring-1 ring-primary-200"><BadgeCheck className="w-3 h-3" /> Verified</span>
                   )}
                 </div>
 

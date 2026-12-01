@@ -22,10 +22,11 @@ export const matchesQuery = () => ({
 });
 
 // Find alumni, "All" tab
-export const mentorsListArgs = () => [
-  qk.mentors.list({}),
+// `search` is matched on the server (name, company, role, skills) across all alumni
+export const mentorsListArgs = (filters = {}) => [
+  qk.mentors.list(filters),
   async (page) => {
-    const { data } = await mentorApi.getAll({ page, limit: 12 });
+    const { data } = await mentorApi.getAll({ page, limit: 12, ...filters });
     return { items: data.mentors || [], total: data.total, pages: data.pages };
   },
 ];
