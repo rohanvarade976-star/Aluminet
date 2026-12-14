@@ -19,12 +19,17 @@ export default function ChatBot() {
   return (
     <>
       {!open && (
-        <button type="button" onClick={() => { setEverOpened(true); setOpen(true); }}
-          onMouseEnter={loadPanel} onFocus={loadPanel}
+        <button
+          type="button"
+          onClick={() => { setEverOpened(true); setOpen(true); }}
+          onMouseEnter={loadPanel}
+          onFocus={loadPanel}
           aria-label="Open AlumiBot"
-          className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 w-12 h-12 sm:w-14 sm:h-14 bg-ai-600 hover:bg-ai-500 rounded-full shadow-lg shadow-ai-500/30 flex items-center justify-center z-40 transition-all hover:scale-105 group">
+          title="Ask AlumiBot"
+          className="fixed bottom-20 right-4 lg:bottom-6 lg:right-6 w-12 h-12 sm:w-14 sm:h-14 bg-primary-600 hover:bg-primary-500 rounded-full shadow-lg shadow-primary-600/30 ring-1 ring-white/20 flex items-center justify-center z-40 transition-all hover:scale-105 active:scale-95 group"
+        >
           <Bot className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
-          <span className="absolute -top-1 -right-1 w-4 h-4 bg-emerald-500 rounded-full border-2 border-white dark:border-slate-900 animate-pulse" />
+          <span className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 bg-emerald-500 rounded-full border-2 border-white dark:border-slate-900" />
         </button>
       )}
       {everOpened && (
