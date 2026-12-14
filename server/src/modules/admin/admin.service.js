@@ -128,7 +128,10 @@ async function listUsers(query) {
   return { users, ...pageInfo({ total, page, limit }) };
 }
 
-async function updateUser(id, { isActive, isFlagged, role }) {
+async function updateUser(admin, id, { isActive, isFlagged, role }) {
+  if (admin && admin._id.equals(id) && (isActive === false || (role && role !== 'admin'))) {
+    throw ApiError.badRequest('You cannot deactivate or demote your own admin account');
+  }
   // Demo accounts can't be deactivated or have their role changed, even by admins
   const target = await User.findById(id).select('isDemo role');
   if (!target) throw ApiError.notFound('User not found');

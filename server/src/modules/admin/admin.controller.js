@@ -11,7 +11,7 @@ exports.getAllUsers = asyncHandler(async (req, res) => {
 });
 
 exports.updateUser = asyncHandler(async (req, res) => {
-  res.json({ user: await adminService.updateUser(req.params.id, req.body) });
+  res.json({ user: await adminService.updateUser(req.user, req.params.id, req.body) });
 });
 
 exports.getFraudLogs = asyncHandler(async (req, res) => {

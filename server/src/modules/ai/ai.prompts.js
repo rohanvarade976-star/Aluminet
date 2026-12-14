@@ -11,10 +11,8 @@ const FEATURES = {
 - [Interview Prep](/interview-prep): you enter a role and a level, and it generates 8 practice interview questions with tips
 - [Skill Gap](/skill-gap): you enter a target role, and it shows missing skills, a readiness score and a learning roadmap
 - [Resume Analyzer](/resume): you upload a PDF or TXT resume, and it gives a score, strengths, weaknesses and suggestions
-- [AI Job Match](/ai-jobs): AI job suggestions based on your profile skills and interests
-- [Find Alumni](/mentors): an "AI Matches" tab and an "All Alumni" tab with search by name, company, role or skill; you can view a profile or book a mentorship session
+- [Find Alumni](/mentors): an "AI Matches" tab and an "All Alumni" tab with search by name, company, role or skill; you can view a profile or message an alumnus
 - [Jobs](/jobs): the job and internship board; search, filter by type and level, save jobs and apply
-- [Study Groups](/study-groups): create or join a study group and chat with its members
 - [Forum](/forum): post questions in categories (career, technical, campus, general, mentorship), reply and upvote
 - [Events](/events): upcoming and past talks and workshops; register (RSVP) for upcoming ones
 - [My Sessions](/sessions): your mentorship session requests and their status
@@ -24,7 +22,6 @@ Also in the app: direct messages between users, notifications, achievements with
 - [Jobs](/jobs): post jobs and internships for students
 - [Events](/events): create and host a talk or workshop, and see who registered
 - [Forum](/forum): answer student questions
-- [Study Groups](/study-groups): create or join a study group
 Also in the app: direct messages between users, notifications, achievements with points, and profile verification.`,
   admin: `AlumiNet pages and what each one actually does (this list is complete):
 - [Verifications](/admin/verify): review student and alumni verification requests
@@ -70,9 +67,13 @@ Never invent pages or paths that are not in that list.`,
 };
 
 const resumeMessages = (resumeText) => [
-  { role: 'system', content: 'You are an expert resume reviewer and career coach. Return ONLY valid JSON, no markdown, no explanation.' },
-  { role: 'user', content: `Analyze this resume and return a JSON object:
-{"overallScore":75,"summary":"2 sentence assessment","strengths":["s1","s2","s3"],"weaknesses":["w1","w2"],"suggestions":["tip1","tip2","tip3"],"missingSkills":["skill1","skill2","skill3"],"recommendedRoles":["role1","role2","role3"],"atsScore":70,"keywordsFound":["kw1","kw2"],"keywordsMissing":["km1","km2"]}
+  { role: 'system', content: 'You are an expert ATS resume reviewer and career coach. Return ONLY valid JSON, no markdown, no explanation.' },
+  { role: 'user', content: `Analyze this resume for both overall quality and ATS (Applicant Tracking System) compatibility, and return a JSON object:
+{"overallScore":75,"atsScore":70,"summary":"2 sentence assessment","strengths":["s1","s2","s3"],"weaknesses":["w1","w2"],"suggestions":["specific tip to boost resume and ATS score 1","tip 2","tip 3","tip 4"],"missingSkills":["skill1","skill2","skill3"],"recommendedRoles":["role1","role2","role3"],"keywordsFound":["kw1","kw2","kw3"],"keywordsMissing":["ats keyword to add 1","ats keyword 2","ats keyword 3"]}
+
+Guidelines:
+- Make "suggestions" concrete and actionable (including how to improve the ATS score: quantifying impact, keyword placement, formatting).
+- Populate "keywordsFound" with strong technical/role keywords already in the resume and "keywordsMissing" with high-impact ATS keywords missing for the recommended roles.
 
 Resume content:
 ${resumeText || 'No text could be extracted from this file.'}` },

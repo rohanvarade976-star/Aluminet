@@ -93,7 +93,8 @@ async function analyzeResume(user, file) {
 }
 
 async function getResumeAnalysis(user) {
-  return { analysis: await ResumeAnalysis.findOne({ user: user._id }) };
+  const saved = await ResumeAnalysis.findOne({ user: user._id });
+  return { analysis: saved?.analysis || null };
 }
 
 // ── Job recommendations ───────────────────────────────────────

@@ -24,7 +24,7 @@ describe('chat system prompt', () => {
 
   test('links students to the real routes of the app', () => {
     const text = system(student);
-    for (const path of ['/interview-prep', '/skill-gap', '/resume', '/ai-jobs', '/mentors', '/jobs', '/study-groups', '/forum', '/events']) {
+    for (const path of ['/interview-prep', '/skill-gap', '/resume', '/mentors', '/jobs', '/forum', '/events']) {
       expect(text).toContain(`](${path})`);
     }
   });
