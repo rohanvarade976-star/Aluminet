@@ -91,7 +91,15 @@ const cloudinaryDriver = {
     const cloudinary = getCloudinary();
     return new Promise((resolve, reject) => {
       const stream = cloudinary.uploader.upload_stream(
-        { folder: CLOUDINARY_FOLDER, public_id: `avatar-${userId}-${Date.now()}`, resource_type: 'image' },
+        {
+          folder: CLOUDINARY_FOLDER,
+          public_id: `avatar-${userId}-${Date.now()}`,
+          resource_type: 'image',
+          format: 'webp',
+          transformation: [
+            { width: 320, height: 320, crop: 'fill', gravity: 'face', quality: 'auto:eco' },
+          ],
+        },
         (err, result) => (err ? reject(err) : resolve(result.secure_url)),
       );
       stream.end(buffer);
@@ -99,13 +107,14 @@ const cloudinaryDriver = {
   },
 
   async remove(url) {
-    // https://res.cloudinary.com/<cloud>/image/upload/v123/aluminet/avatars/avatar-x.jpg  ->  aluminet/avatars/avatar-x
-    const match = /\/upload\/(?:v\d+\/)?(aluminet\/avatars\/[^./?]+)/.exec(url);
+    // Only remove per-user uploads (aluminet/avatars/avatar-... or aluminet/profile-pics/user-...)
+    // so shared or external assets are never accidentally destroyed.
+    const match = /\/upload\/(?:v\d+\/)?(aluminet\/(?:avatars\/avatar-|profile-pics\/user-)[^./?]+)/.exec(url);
     if (!match) return;
     try {
       await getCloudinary().uploader.destroy(match[1], { resource_type: 'image' });
     } catch (err) {
-      console.warn('Could not delete old Cloudinary avatar:', err.message);
+      console.warn('Could not delete old Cloudinary profile picture:', err.message);
     }
   },
 };
@@ -127,4 +136,23 @@ async function deleteAvatar(url) {
   }
 }
 
-module.exports = { saveAvatar, deleteAvatar, detectImageType, MAX_AVATAR_BYTES: 2 * 1024 * 1024 };
+async function saveVerificationDoc({ filePath, mimetype, userId, field }) {
+  const cloudinary = getCloudinary();
+  const isPdf = mimetype === 'application/pdf' || /\.pdf$/i.test(filePath);
+  const result = await cloudinary.uploader.upload(filePath, {
+    folder: 'aluminet/verifications',
+    public_id: `${field}-${userId}-${Date.now()}`,
+    resource_type: isPdf ? 'raw' : 'image',
+    ...(isPdf ? {} : { transformation: [{ width: 1600, crop: 'limit', quality: 'auto:good' }] }),
+  });
+  return result.secure_url;
+}
+
+module.exports = {
+  saveAvatar,
+  deleteAvatar,
+  detectImageType,
+  cloudinaryEnabled,
+  saveVerificationDoc,
+  MAX_AVATAR_BYTES: 2 * 1024 * 1024,
+};

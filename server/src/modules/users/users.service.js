@@ -38,7 +38,13 @@ async function getMySummary(student) {
   const mine = { mentee: student._id };
 
   const [upcomingSessions, completedSessions, matches, next, recommendedJobs] = await Promise.all([
-    MentorSession.countDocuments({ ...mine, status: { $in: ['pending', 'confirmed'] }, scheduledAt: { $gte: now } }),
+    MentorSession.countDocuments({
+      ...mine,
+      $or: [
+        { status: 'pending' },
+        { status: 'confirmed', scheduledAt: { $gte: now } },
+      ],
+    }),
     MentorSession.countDocuments({ ...mine, status: 'completed' }),
     findMatchesForStudent(student),
     MentorSession.findOne({ ...mine, status: 'confirmed', scheduledAt: { $gte: now } })
@@ -104,18 +110,24 @@ async function uploadAvatar(user, file) {
 
   const updated = await User.findByIdAndUpdate(user._id, { avatar: avatarUrl }, { new: true }).select(OWNER_USER_SELECT);
 
-  // Replacing a photo removes the old file (a no-op for any URL the storage service did not create)
-  if (previous && previous !== avatarUrl) await deleteAvatar(previous);
+  // Replacing a photo removes the old file only if no other user references it
+  if (previous && previous !== avatarUrl) {
+    const stillUsed = await User.exists({ _id: { $ne: user._id }, avatar: previous });
+    if (!stillUsed) await deleteAvatar(previous);
+  }
 
-  return { message: 'Avatar updated successfully', user: updated, avatarUrl };
+  return { message: 'Profile picture updated successfully', user: updated, avatarUrl };
 }
 
 // Remove the profile photo; the app then shows the user's initials
 async function removeAvatar(user) {
   const previous = user.avatar;
   const updated = await User.findByIdAndUpdate(user._id, { avatar: '' }, { new: true }).select(OWNER_USER_SELECT);
-  if (previous) await deleteAvatar(previous);
-  return { message: 'Avatar removed', user: updated, avatarUrl: '' };
+  if (previous) {
+    const stillUsed = await User.exists({ _id: { $ne: user._id }, avatar: previous });
+    if (!stillUsed) await deleteAvatar(previous);
+  }
+  return { message: 'Profile picture removed', user: updated, avatarUrl: '' };
 }
 
 async function searchUsers({ q, role }) {
