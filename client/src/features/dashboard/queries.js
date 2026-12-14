@@ -9,11 +9,11 @@ export const fraudLogsQuery = () => ({
   queryKey: qk.admin.fraud(),
   queryFn: () => adminApi.getFraudLogs().then(r => r.data.logs || []),
 });
-// "Recent users" table on the admin dashboard (8 at a time)
-export const adminUsersArgs = () => [
-  qk.admin.users(),
+// Paginated users list for admin dashboard & dedicated Users page (filterable by role and search)
+export const adminUsersArgs = (filters = {}) => [
+  qk.admin.users(filters),
   async (page) => {
-    const { data } = await adminApi.getUsers({ page, limit: 8 });
+    const { data } = await adminApi.getUsers({ page, limit: 12, ...filters });
     return { items: data.users || [], total: data.total, pages: data.pages };
   },
 ];

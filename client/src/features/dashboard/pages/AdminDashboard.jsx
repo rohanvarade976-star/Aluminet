@@ -105,8 +105,8 @@ export default function AdminDashboard() {
         }
       />
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-3 sm:gap-4 mb-8">
-        <StatCard icon={Users} label="Total Users" value={data?.stats?.totalUsers || 0} color="primary" />
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-3 sm:gap-4 mb-6">
+        <StatCard icon={Users} label="Users" value={data?.stats?.totalUsers || 0} color="primary" />
         <StatCard icon={UserCheck} label="Students" value={data?.stats?.students || 0} color="primary" />
         <StatCard icon={GraduationCap} label="Alumni" value={data?.stats?.alumni || 0} color="primary" />
         <StatCard icon={Calendar} label="Events" value={data?.stats?.events || 0} color="green" />
@@ -278,8 +278,13 @@ export default function AdminDashboard() {
 
       <div className="card-glass p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white">Recent Users</h2>
-          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">{data?.stats?.totalUsers || 0} total</span>
+          <div>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white">Recent Users</h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">{data?.stats?.totalUsers || 0} total accounts</p>
+          </div>
+          <Link to="/admin/users" className="text-xs font-bold text-primary-600 dark:text-primary-400 hover:underline inline-flex items-center gap-1">
+            Manage Students &amp; Alumni <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
         </div>
         <div className="admin-table-wrap">
           <table className="admin-table">

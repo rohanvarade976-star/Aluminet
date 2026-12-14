@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { jobsApi } from '../api';
 import useAuthStore from '../../auth/store';
-import { Briefcase, MapPin, Clock, Search, Plus, Bookmark, BookmarkCheck, Building, Star, X, Calendar } from 'lucide-react';
+import { Briefcase, MapPin, Search, Plus, Bookmark, BookmarkCheck, Star, X, ArrowUpRight, CheckCircle2 } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import toast from 'react-hot-toast';
 import { ROLES } from '../../../constants/roles';
@@ -98,6 +98,7 @@ function PostJobModal({ onClose }) {
 
 export default function JobsBoard() {
   const { user } = useAuthStore();
+  const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
   const [levelFilter, setLevelFilter] = useState('all');
@@ -147,12 +148,12 @@ export default function JobsBoard() {
 
   return (
     <PageContainer>
-      <PageHeader icon={Briefcase} title="Alumni Job Board" subtitle="Exclusive opportunities posted by AlumiNet alumni"
+      <PageHeader icon={Briefcase} title="Job Board" subtitle="Roles and referrals shared by alumni"
         actions={canPost && <button onClick={() => setShowPost(true)} className="btn-primary"><Plus className="w-4 h-4" /> Post a Job</button>} />
 
       {/* Filters */}
-      <form onSubmit={handleSearch} className="card p-4 mb-5 flex flex-wrap gap-3 items-end">
-        <div className="flex-1 min-w-48">
+      <form onSubmit={handleSearch} className="card p-4 mb-5 grid grid-cols-2 sm:flex sm:flex-wrap gap-3 sm:items-end">
+        <div className="col-span-2 sm:flex-1 sm:min-w-48">
           <label className="label text-xs">Search</label>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -173,7 +174,7 @@ export default function JobsBoard() {
             {['fresher','junior','mid','senior'].map(l => <option key={l} value={l} className="capitalize">{l}</option>)}
           </select>
         </div>
-        <button type="submit" className="btn-primary">Search</button>
+        <button type="submit" className="btn-primary col-span-2 sm:col-span-1 w-full sm:w-auto">Search</button>
       </form>
 
       {loading ? (
@@ -185,65 +186,117 @@ export default function JobsBoard() {
           {canPost && <button onClick={() => setShowPost(true)} className="btn-primary mt-4">Post the first job</button>}
         </div>
       ) : (
-        <div className="grid md:grid-cols-2 gap-4">
+        <div className="grid md:grid-cols-2 gap-5">
           {jobs.map(job => {
             const isApplied = !!job.applied;
             const isSaved = savedJobs.has(job._id);
+            const companyLetter = (job.company || 'C')[0].toUpperCase();
+            const openJob = () => navigate(`/jobs/${job._id}`);
             return (
-              <div key={job._id} className="card-hover p-5 flex flex-col h-full">
-                <div className="flex items-start justify-between gap-3 mb-3">
+              <article
+                key={job._id}
+                onClick={openJob}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openJob(); } }}
+                role="link"
+                tabIndex={0}
+                className="group relative flex flex-col h-full rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-[0_2px_10px_-2px_rgba(15,23,42,0.05)] hover:shadow-[0_16px_34px_-10px_rgba(15,23,42,0.14)] dark:hover:shadow-[0_16px_34px_-10px_rgba(0,0,0,0.6)] hover:border-primary-300/80 dark:hover:border-primary-500/40 hover:-translate-y-0.5 transition-all duration-200 p-5 cursor-pointer focus-visible:ring-2 focus-visible:ring-primary-500"
+              >
+                {/* Header: Company Monogram + Title/Meta + Bookmark */}
+                <div className="flex items-start gap-3.5">
+                  <div
+                    className="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 text-white font-extrabold text-lg shadow-sm"
+                    style={{ background: 'linear-gradient(135deg, #0b132b 0%, #2563eb 100%)' }}
+                  >
+                    {companyLetter}
+                  </div>
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap mb-1">
-                      <span className={`badge capitalize ${TYPE_COLORS[job.type] || 'badge-gray'}`}>{job.type}</span>
-                      <span className={`badge capitalize ${LEVEL_COLORS[job.experienceLevel] || 'badge-gray'}`}>{job.experienceLevel}</span>
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="font-bold text-base text-slate-900 dark:text-white group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors leading-snug truncate">
+                        {job.title}
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); handleSave(job._id); }}
+                        title={isSaved ? 'Saved' : 'Save job'}
+                        aria-label={isSaved ? 'Saved' : 'Save job'}
+                        className="p-1.5 -mr-1 -mt-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-all flex-shrink-0"
+                      >
+                        {isSaved
+                          ? <BookmarkCheck className="w-4 h-4 text-primary-600 dark:text-primary-400" />
+                          : <Bookmark className="w-4 h-4 text-slate-400" />}
+                      </button>
                     </div>
-                    <h3 className="font-bold text-slate-900 text-base leading-tight dark:text-white">
-                      <Link to={`/jobs/${job._id}`} className="hover:text-primary-600 dark:hover:text-primary-400 transition-colors">{job.title}</Link>
-                    </h3>
-                    <p className="flex items-center gap-1.5 text-sm text-slate-600 mt-1 dark:text-slate-300">
-                      <Building className="w-3.5 h-3.5 text-slate-400" /> {job.company}
+                    <p className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                      <span className="font-semibold text-slate-700 dark:text-slate-200">{job.company}</span>
+                      <span className="text-slate-300 dark:text-slate-600">·</span>
+                      <MapPin className="w-3 h-3 flex-shrink-0" />
+                      <span className="truncate">{job.location}</span>
                     </p>
                   </div>
-                  <button onClick={() => handleSave(job._id)} title={isSaved ? 'Saved' : 'Save job'} aria-label={isSaved ? 'Saved' : 'Save job'} className="p-2 hover:bg-slate-100 rounded-xl transition-all flex-shrink-0 dark:hover:bg-slate-800">
-                    {isSaved ? <BookmarkCheck className="w-5 h-5 text-primary-600 dark:text-primary-400" /> : <Bookmark className="w-5 h-5 text-slate-300" />}
-                  </button>
                 </div>
 
-                <p className="text-sm text-slate-500 dark:text-slate-400 line-clamp-2 mb-3">{job.description}</p>
-
-                <div className="flex flex-wrap gap-x-3 gap-y-1.5 mb-3 text-xs text-slate-500 dark:text-slate-400 [&>*]:whitespace-nowrap">
-                  <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{job.location}</span>
-                  {job.salary && <span className="flex items-center gap-1"><Star className="w-3 h-3 text-amber-500 dark:text-amber-400" />{job.salary}</span>}
-                  <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{formatDistanceToNow(new Date(job.createdAt), { addSuffix: true })}</span>
-                </div>
-
-                {job.skills?.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 mb-4">
-                    {job.skills.slice(0,5).map(s => (
-                      <span key={s} className={`badge text-xs ${user?.skills?.map(sk=>sk.toLowerCase()).includes(s.toLowerCase()) ? 'badge-success' : 'badge-gray'}`}>{s}</span>
-                    ))}
+                {/* Type, Level & Compensation Row */}
+                <div className="flex items-center justify-between gap-2 flex-wrap mt-4">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className={`badge text-[11px] capitalize ${TYPE_COLORS[job.type] || 'badge-gray'}`}>{job.type}</span>
+                    <span className={`badge text-[11px] capitalize ${LEVEL_COLORS[job.experienceLevel] || 'badge-gray'}`}>{job.experienceLevel}</span>
                   </div>
-                )}
+                  {job.salary && (
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-900 dark:text-white bg-amber-50/90 dark:bg-amber-500/15 border border-amber-200/70 dark:border-amber-500/30 px-2.5 py-0.5 rounded-full">
+                      <Star className="w-3 h-3 text-amber-500 fill-amber-500" /> {job.salary}
+                    </span>
+                  )}
+                </div>
 
-                <div className="flex items-center gap-2 pt-3 mt-auto border-t border-slate-100 dark:border-slate-800">
-                  {job.postedBy && (
-                    <div className="flex items-center gap-1.5 flex-1 min-w-0">
-                      <div className="w-6 h-6 rounded-full bg-primary-100 flex items-center justify-center overflow-hidden flex-shrink-0 dark:bg-primary-500/20">
-                        <AvatarImage src={job.postedBy.avatar} name={job.postedBy.name} fallbackClassName="text-primary-700 font-bold text-xs dark:text-primary-300" />
-                      </div>
-                      <span className="text-xs text-slate-400 truncate">{job.postedBy.name}</span>
+                {/* Recessed Summary + Skills Well */}
+                <div className="mt-4 p-3.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 flex-1 flex flex-col justify-between">
+                  <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">{job.description}</p>
+                  {job.skills?.length > 0 && (
+                    <div className="flex items-center gap-1.5 flex-wrap mt-3">
+                      {job.skills.slice(0, 4).map(s => (
+                        <span key={s} className={`badge text-[11px] ${user?.skills?.map(sk => sk.toLowerCase()).includes(s.toLowerCase()) ? 'badge-success' : 'badge-gray'}`}>{s}</span>
+                      ))}
                     </div>
                   )}
-                  <div className="flex gap-2 ml-auto">
-                    <Link to={`/jobs/${job._id}`} className="btn-secondary btn-sm">Details</Link>
+                </div>
+
+                {/* Footer */}
+                <div className="flex items-center justify-between gap-3 pt-4 mt-4 border-t border-slate-100 dark:border-slate-800">
+                  {job.postedBy && (
+                    <div className="flex items-center gap-2 min-w-0">
+                      <div className="w-7 h-7 rounded-full bg-primary-100 flex items-center justify-center overflow-hidden flex-shrink-0 dark:bg-primary-500/20">
+                        <AvatarImage src={job.postedBy.avatar} name={job.postedBy.name} fallbackClassName="text-primary-700 font-bold text-[10px] dark:text-primary-300" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">{job.postedBy.name}</p>
+                        <p className="text-[10px] text-slate-400 truncate">{formatDistanceToNow(new Date(job.createdAt), { addSuffix: true })}</p>
+                      </div>
+                    </div>
+                  )}
+                  <div className="flex items-center gap-2 ml-auto flex-shrink-0">
                     {canApply && (isApplied ? (
-                      <span className="btn-sm inline-flex items-center rounded-lg border font-semibold cursor-not-allowed bg-success-50 text-success-700 border-success-200 dark:bg-success-500/10 dark:text-success-300 dark:border-success-500/30" aria-disabled="true">Applied</span>
+                      <span className="inline-flex items-center gap-1 h-9 px-3.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30" aria-disabled="true">
+                        <CheckCircle2 className="w-3.5 h-3.5" /> Applied
+                      </span>
                     ) : (
-                      <button onClick={() => handleApply(job._id)} disabled={applyMutation.isPending} className="btn-primary btn-sm">Apply</button>
+                      <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); handleApply(job._id); }}
+                        disabled={applyMutation.isPending}
+                        className="btn-primary btn-sm rounded-xl h-9 px-4"
+                      >
+                        Apply Now
+                      </button>
                     ))}
+                    <span
+                      aria-hidden="true"
+                      className="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-slate-500 group-hover:text-primary-600 group-hover:border-primary-200 dark:group-hover:border-primary-500/40 dark:group-hover:text-primary-400 transition-all"
+                    >
+                      <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                    </span>
                   </div>
                 </div>
-              </div>
+              </article>
             );
           })}
           {list.hasMore && <div className="md:col-span-2"><LoadMore onClick={list.loadMore} loading={list.loadingMore} shown={jobs.length} total={list.total} /></div>}

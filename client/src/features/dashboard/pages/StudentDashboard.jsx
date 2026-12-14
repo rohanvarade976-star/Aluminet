@@ -8,7 +8,7 @@ import { qk } from '../../../lib/queryKeys';
 import useAuthStore from '../../auth/store';
 import {
   Calendar, CheckCircle, Sparkles, Award, ArrowRight, Briefcase, ChevronRight,
-  MessageSquare, Users, Video, UserCircle, MapPin,
+  MessageSquare, Users, Video, UserCircle, MapPin, ThumbsUp,
 } from 'lucide-react';
 import StatCard from '../../../components/ui/StatCard';
 import AvatarImage from '../../../components/ui/AvatarImage';
@@ -16,7 +16,6 @@ import { canJoinSession } from '../../mentorship/sessionTime';
 import BookModal from '../../mentorship/components/BookModal';
 import { format, isToday, isTomorrow } from 'date-fns';
 import PageContainer from '../../../components/ui/PageContainer';
-import PageHeader from '../../../components/ui/PageHeader';
 
 const getGreeting = () => {
   const h = new Date().getHours();
@@ -25,38 +24,45 @@ const getGreeting = () => {
   return 'Good evening';
 };
 
-// "Today, 6:00 PM" / "Tomorrow, 6:00 PM" / "Mon, 7 Dec, 6:00 PM"
 const formatWhen = (value) => {
+  if (!value) return 'Time TBD';
   const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return 'Time TBD';
   const time = format(d, 'h:mm a');
   if (isToday(d)) return `Today, ${time}`;
   if (isTomorrow(d)) return `Tomorrow, ${time}`;
   return `${format(d, 'EEE, d MMM')}, ${time}`;
 };
 
-const cardClass = 'bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm p-5';
-const linkClass = 'text-xs font-semibold text-primary-600 hover:text-primary-700 dark:text-primary-400 inline-flex items-center gap-1 dark:hover:text-primary-300';
-const chipClass = 'px-2 py-0.5 rounded-md text-[10px] font-medium bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300 border border-primary-200/50 dark:border-primary-500/20';
+const linkClass = 'text-xs font-semibold text-primary-600 hover:text-primary-700 dark:text-primary-400 inline-flex items-center gap-1 dark:hover:text-primary-300 transition-colors';
+const chipClass = 'px-2 py-0.5 rounded-md text-[11px] font-medium bg-primary-50 text-primary-700 dark:bg-primary-500/15 dark:text-primary-300 border border-primary-200/60 dark:border-primary-500/20';
 
-// A titled card with a "View all" link
 function Section({ icon: Icon, title, to, className = '', loading = false, children }) {
   return (
-    <div className={`${cardClass} ${className}`}>
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-          <Icon className="w-4 h-4 text-primary-600 dark:text-primary-400" /> {title}
+    <section className={`card p-5 flex flex-col ${className}`}>
+      <div className="card-section-header">
+        <h2 className="card-section-title">
+          <span className="w-7 h-7 rounded-lg bg-primary-50 dark:bg-primary-500/15 text-primary-600 dark:text-primary-400 flex items-center justify-center flex-shrink-0">
+            <Icon className="w-4 h-4" />
+          </span>
+          {title}
         </h2>
         <Link to={to} className={linkClass}>View all <ArrowRight className="w-3 h-3" /></Link>
       </div>
-      {loading ? <div className="space-y-3"><div className="skeleton h-14 rounded-xl" /><div className="skeleton h-14 rounded-xl" /></div> : children}
-    </div>
+      {loading ? (
+        <div className="space-y-3">
+          <div className="skeleton h-14 rounded-xl" />
+          <div className="skeleton h-14 rounded-xl" />
+        </div>
+      ) : children}
+    </section>
   );
 }
 
 function Empty({ text, to, cta }) {
   return (
-    <div className="text-center py-6">
-      <p className="text-xs text-slate-500 dark:text-slate-400">{text}</p>
+    <div className="text-center py-7 px-3 rounded-xl bg-slate-50/70 dark:bg-slate-800/30 border border-dashed border-slate-200 dark:border-slate-800">
+      <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{text}</p>
       {to && <Link to={to} className={`${linkClass} mt-2`}>{cta} <ArrowRight className="w-3 h-3" /></Link>}
     </div>
   );
@@ -67,8 +73,6 @@ export default function StudentDashboard() {
   const queryClient = useQueryClient();
   const [bookingMentor, setBookingMentor] = useState(null);
 
-  // Three cached queries. Each block shows a skeleton only if it has no data yet; on a revisit the last data is on
-  // screen at once and refreshes quietly.
   const summaryQ = useQuery(summaryQuery());
   const eventsQ = useQuery(upcomingEventsQuery(3));
   const postsQ = useQuery(recentPostsQuery(3));
@@ -78,7 +82,7 @@ export default function StudentDashboard() {
   const failed = summaryQ.isError && !summary;
   const ready = { summary: !summaryQ.isPending, events: !eventsQ.isPending, posts: !postsQ.isPending };
 
-  const matches = summary?.topMatches || []; // the summary carries the top matches: one request, not two
+  const matches = summary?.topMatches || [];
   const next = summary?.nextSession;
   const completeness = summary?.profileCompleteness;
   const jobs = summary?.recommendedJobs || [];
@@ -87,8 +91,26 @@ export default function StudentDashboard() {
   return (
     <PageContainer className="space-y-6">
 
-      {/* ── Greeting ── */}
-      <PageHeader className="!mb-0" title={<>{getGreeting()}, <span className="text-primary-600 dark:text-primary-400">{user?.name?.split(' ')[0] || 'Student'}</span></>} subtitle="Connect, learn and grow with your alumni network." />
+      {/* ── Hero Banner ── */}
+      <div className="card p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4 overflow-hidden">
+        <div
+          className="pointer-events-none absolute inset-y-0 right-0 w-1/2 opacity-80 dark:opacity-40"
+          style={{ background: 'radial-gradient(circle at 85% 30%, rgba(37,99,235,0.12), transparent 65%)' }}
+        />
+        <div className="relative z-10 min-w-0">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            {getGreeting()}, <span className="text-primary-600 dark:text-primary-400">{user?.name?.split(' ')[0] || 'Student'}</span>
+          </h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+            Your mentorship sessions, alumni matches, and campus updates.
+          </p>
+        </div>
+        <div className="relative z-10 flex items-center gap-2.5 flex-shrink-0">
+          <Link to="/mentors" className="btn-primary">
+            <Sparkles className="w-4 h-4" /> Find Alumni
+          </Link>
+        </div>
+      </div>
 
       {failed && (
         <div className="rounded-xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 text-amber-800 dark:text-amber-200 text-xs px-4 py-3">
@@ -96,107 +118,145 @@ export default function StudentDashboard() {
         </div>
       )}
 
-      {/* ── Next session ── */}
-      <div className={cardClass}>
-        <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-4">
-          <Calendar className="w-4 h-4 text-primary-600 dark:text-primary-400" /> Next session
-        </h2>
-        {!ready.summary ? (
-          <div className="skeleton h-14 rounded-xl" />
-        ) : next ? (
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5">
-            <div className="flex items-center gap-3 flex-1 min-w-0">
-              <div className="w-12 h-12 rounded-full bg-primary-100 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300 flex items-center justify-center overflow-hidden flex-shrink-0 font-bold">
-                <AvatarImage src={next.mentor?.avatar} name={next.mentor?.name} letters={2} />
-              </div>
-              <div className="min-w-0">
-                <Link to={`/profile/${next.mentor?._id}`} className="text-sm font-bold text-slate-900 dark:text-white hover:text-primary-600 transition-colors dark:hover:text-primary-300">
-                  {next.mentor?.name}
-                </Link>
-                <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                  {next.mentor?.currentRole}{next.mentor?.currentCompany ? ` · ${next.mentor.currentCompany}` : ''}
-                </p>
-              </div>
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-slate-800 dark:text-slate-200 truncate">{next.title}</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{formatWhen(next.scheduledAt)} · {next.duration} min</p>
-            </div>
-            <div className="flex-shrink-0">
-              {canJoinSession(next) ? (
-                <a href={next.meetLink} target="_blank" rel="noopener noreferrer" className="btn-primary">
-                  <Video className="w-4 h-4" /> Join
-                </a>
-              ) : (
-                <Link to="/sessions" className="btn-secondary">View</Link>
-              )}
-            </div>
+      {/* ── Stats ── */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+        <StatCard
+          icon={Calendar}
+          value={stat('upcomingSessions')}
+          label="Upcoming Sessions"
+          subtitle="Confirmed 1-on-1 calls"
+          color="primary"
+          to="/sessions"
+        />
+        <StatCard
+          icon={CheckCircle}
+          value={stat('completedSessions')}
+          label="Completed"
+          subtitle="Mentorship sessions done"
+          color="green"
+          to="/sessions"
+        />
+        <StatCard
+          icon={Sparkles}
+          value={stat('matchCount')}
+          label="Alumni Matches"
+          subtitle="70%+ skill & interest fit"
+          color="ai"
+          to="/mentors"
+        />
+        <StatCard
+          icon={Award}
+          value={stat('points')}
+          label="Activity Points"
+          subtitle="Earned across AlumiNet"
+          color="amber"
+          to="/achievements"
+        />
+      </div>
+
+      {/* ── Next session + Profile completeness ── */}
+      <div className={`grid grid-cols-1 ${completeness && completeness.percent < 100 ? 'lg:grid-cols-12' : ''} gap-5`}>
+        <section className={`card p-5 ${completeness && completeness.percent < 100 ? 'lg:col-span-7' : ''}`}>
+          <div className="card-section-header">
+            <h2 className="card-section-title">
+              <span className="w-7 h-7 rounded-lg bg-primary-50 dark:bg-primary-500/15 text-primary-600 dark:text-primary-400 flex items-center justify-center">
+                <Calendar className="w-4 h-4" />
+              </span>
+              Next Session
+            </h2>
+            {next && <Link to="/sessions" className={linkClass}>All sessions <ArrowRight className="w-3 h-3" /></Link>}
           </div>
-        ) : (
-          <Empty text="No upcoming sessions" to="/mentors" cta="Find a mentor" />
+          {!ready.summary ? (
+            <div className="skeleton h-16 rounded-xl" />
+          ) : next ? (
+            <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
+              <div className="flex items-center gap-3 flex-1 min-w-0">
+                <div className="w-11 h-11 rounded-full bg-primary-100 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300 flex items-center justify-center overflow-hidden flex-shrink-0 font-bold">
+                  <AvatarImage src={next.mentor?.avatar} name={next.mentor?.name} letters={2} />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{next.title}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                    with <Link to={`/profile/${next.mentor?._id}`} className="font-semibold text-slate-700 dark:text-slate-200 hover:text-primary-600">{next.mentor?.name}</Link> · {formatWhen(next.scheduledAt)} ({next.duration}m)
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 flex-shrink-0">
+                {next.meetLink ? (
+                  <a
+                    href={next.meetLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={canJoinSession({ ...next, status: 'confirmed' }) ? 'btn-primary btn-sm' : 'btn-secondary btn-sm !text-primary-600 dark:!text-primary-400'}
+                  >
+                    <Video className="w-3.5 h-3.5" /> {canJoinSession({ ...next, status: 'confirmed' }) ? 'Join Call' : 'Meet Link'}
+                  </a>
+                ) : (
+                  <Link to="/sessions" className="btn-secondary btn-sm">Details</Link>
+                )}
+              </div>
+            </div>
+          ) : (
+            <Empty text="No upcoming sessions scheduled." to="/mentors" cta="Request a session" />
+          )}
+        </section>
+
+        {completeness && completeness.percent < 100 && (
+          <section className="card p-5 lg:col-span-5 flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="card-section-title">
+                  <span className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                    <UserCircle className="w-4 h-4" />
+                  </span>
+                  Profile Strength
+                </h2>
+                <span className="text-sm font-extrabold text-primary-600 dark:text-primary-400 tabular-nums">{completeness.percent}%</span>
+              </div>
+              <div className="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                <div className="h-full bg-gradient-to-r from-primary-600 to-primary-400 rounded-full transition-all duration-500" style={{ width: `${completeness.percent}%` }} />
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {completeness.missing.slice(0, 3).map(f => <span key={f} className="badge-gray text-[11px]">+ {f}</span>)}
+              </div>
+              <Link to="/profile/edit" className={linkClass}>Complete <ArrowRight className="w-3 h-3" /></Link>
+            </div>
+          </section>
         )}
       </div>
 
-      {/* ── Stats ── */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-        <StatCard icon={Calendar} value={stat('upcomingSessions')} label="Upcoming sessions" color="primary" />
-        <StatCard icon={CheckCircle} value={stat('completedSessions')} label="Completed sessions" color="green" />
-        <StatCard icon={Sparkles} value={stat('matchCount')} label="AI matches" color="ai" />
-        <StatCard icon={Award} value={stat('points')} label="Points" color="amber" />
-      </div>
-
-      {/* ── Profile completeness (only while incomplete) ── */}
-      {completeness && completeness.percent < 100 && (
-        <div className={cardClass}>
-          <div className="flex items-center justify-between mb-2">
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <UserCircle className="w-4 h-4 text-primary-600 dark:text-primary-400" /> Profile completeness
-            </h2>
-            <span className="text-sm font-extrabold text-slate-900 dark:text-white">{completeness.percent}%</span>
-          </div>
-          <div className="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-            <div className="h-full bg-primary-600 rounded-full transition-all" style={{ width: `${completeness.percent}%` }} />
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 mt-3">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-xs text-slate-500 dark:text-slate-400">Missing:</span>
-              {completeness.missing.map(f => <span key={f} className={chipClass}>{f}</span>)}
-            </div>
-            <Link to="/profile/edit" className={linkClass}>Edit profile <ArrowRight className="w-3 h-3" /></Link>
-          </div>
-        </div>
-      )}
-
-      {/* ── Matches + jobs ── */}
+      {/* ── Matches + Jobs ── */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <Section icon={Users} title="Top mentor matches" to="/mentors" className="lg:col-span-7" loading={!ready.summary}>
+        <Section icon={Users} title="Top Alumni Matches" to="/mentors" className="lg:col-span-7" loading={!ready.summary}>
           {matches.length === 0 ? (
-            <Empty text="No matches above 70% yet. Add more skills and interests to your profile." to="/profile/edit" cta="Edit profile" />
+            <Empty text="Add skills and interests to unlock alumni matches above 70%." to="/profile/edit" cta="Update profile" />
           ) : (
-            <div className="divide-y divide-slate-100 dark:divide-slate-800/60">
+            <div className="space-y-2.5">
               {matches.slice(0, 3).map(m => (
-                <div key={m.mentor._id} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-                  <div className="w-10 h-10 rounded-full bg-primary-100 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300 flex items-center justify-center overflow-hidden flex-shrink-0 font-bold text-xs">
+                <div key={m.mentor._id} className="flex items-center gap-3.5 p-3 rounded-xl border border-slate-100 dark:border-slate-800/80 hover:border-primary-200/80 dark:hover:border-primary-500/30 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-all">
+                  <div className="w-11 h-11 rounded-xl bg-primary-100 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300 flex items-center justify-center overflow-hidden flex-shrink-0 font-bold text-xs">
                     <AvatarImage src={m.mentor.avatar} name={m.mentor.name} letters={2} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <Link to={`/profile/${m.mentor._id}`} className="text-sm font-bold text-slate-800 dark:text-slate-200 hover:text-primary-600 transition-colors truncate dark:hover:text-primary-300">
+                      <Link to={`/profile/${m.mentor._id}`} className="text-sm font-bold text-slate-900 dark:text-white hover:text-primary-600 transition-colors truncate dark:hover:text-primary-300">
                         {m.mentor.name}
                       </Link>
-                      <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 flex-shrink-0">{m.matchScore}% match</span>
+                      <span className="badge-success text-[11px] px-2 py-0">{m.matchScore}%</span>
                     </div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
                       {m.mentor.currentRole}{m.mentor.currentCompany ? ` · ${m.mentor.currentCompany}` : ''}
                     </p>
                     {m.commonSkills?.length > 0 && (
-                      <div className="flex flex-wrap gap-1 mt-1.5">
-                        {m.commonSkills.slice(0, 4).map(s => <span key={s} className={chipClass}>{s}</span>)}
+                      <div className="hidden sm:flex flex-wrap gap-1 mt-1.5">
+                        {m.commonSkills.slice(0, 3).map(s => <span key={s} className={chipClass}>{s}</span>)}
                       </div>
                     )}
                   </div>
                   <button type="button" onClick={() => setBookingMentor(m.mentor)} className="btn-primary flex-shrink-0 btn-sm">
-                    Book
+                    Request
                   </button>
                 </div>
               ))}
@@ -204,22 +264,27 @@ export default function StudentDashboard() {
           )}
         </Section>
 
-        <Section icon={Briefcase} title="Recommended jobs" to="/jobs" className="lg:col-span-5" loading={!ready.summary}>
+        <Section icon={Briefcase} title="Recommended Jobs" to="/jobs" className="lg:col-span-5" loading={!ready.summary}>
           {jobs.length === 0 ? (
-            <Empty text="No jobs match your skills yet." to="/jobs" cta="Browse all jobs" />
+            <Empty text="No matching roles posted yet." to="/jobs" cta="Explore job board" />
           ) : (
-            <div className="space-y-3">
-              {jobs.map(job => (
+            <div className="space-y-2.5">
+              {jobs.slice(0, 3).map(job => (
                 <Link key={job._id} to={`/jobs/${job._id}`}
-                  className="block p-3 rounded-xl border border-slate-100 dark:border-slate-800 hover:border-slate-200 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-all group">
-                  <p className="text-xs font-bold text-slate-800 dark:text-slate-200 group-hover:text-primary-600 transition-colors truncate">{job.title}</p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1 truncate">
-                    {job.company}
+                  className="block p-3.5 rounded-xl border border-slate-100 dark:border-slate-800/80 hover:border-primary-200/80 dark:hover:border-primary-500/30 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-all group">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-primary-600 transition-colors truncate">{job.title}</p>
+                    <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-primary-500 flex-shrink-0 mt-0.5 transition-colors" />
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1.5 truncate">
+                    <span className="font-medium text-slate-700 dark:text-slate-300">{job.company}</span>
                     {job.location && <><span>·</span><MapPin className="w-3 h-3 flex-shrink-0" />{job.location}</>}
                   </p>
-                  <div className="flex flex-wrap gap-1 mt-1.5">
-                    {job.matchingSkills.map(s => <span key={s} className={chipClass}>{s}</span>)}
-                  </div>
+                  {job.matchingSkills?.length > 0 && (
+                    <div className="flex flex-wrap gap-1 mt-2">
+                      {job.matchingSkills.slice(0, 3).map(s => <span key={s} className={chipClass}>{s}</span>)}
+                    </div>
+                  )}
                 </Link>
               ))}
             </div>
@@ -227,27 +292,27 @@ export default function StudentDashboard() {
         </Section>
       </div>
 
-      {/* ── Events + discussions ── */}
+      {/* ── Events + Discussions ── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <Section icon={Calendar} title="Upcoming events" to="/events" loading={!ready.events}>
+        <Section icon={Calendar} title="Upcoming Events" to="/events" loading={!ready.events}>
           {events.length === 0 ? (
             <Empty text="No upcoming events right now." to="/events" cta="Browse events" />
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               {events.map(ev => {
                 const d = new Date(ev.scheduledAt);
                 return (
                   <Link key={ev._id} to={`/events/${ev._id}`}
-                    className="flex items-center gap-3 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800 hover:border-slate-200 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-all group">
-                    <div className="w-11 h-11 rounded-xl bg-primary-50 dark:bg-primary-500/10 text-primary-600 dark:text-primary-400 flex flex-col items-center justify-center flex-shrink-0 font-bold border border-primary-100 dark:border-primary-500/20">
-                      <span className="text-[9px] uppercase tracking-wider leading-none text-primary-500 font-semibold dark:text-primary-400">{format(d, 'MMM')}</span>
-                      <span className="text-sm font-extrabold leading-none mt-0.5">{format(d, 'd')}</span>
+                    className="flex items-center gap-3.5 p-3 rounded-xl border border-slate-100 dark:border-slate-800/80 hover:border-primary-200/80 dark:hover:border-primary-500/30 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-all group">
+                    <div className="w-12 h-12 rounded-xl bg-primary-50 dark:bg-primary-500/15 text-primary-600 dark:text-primary-400 flex flex-col items-center justify-center flex-shrink-0 font-bold border border-primary-100 dark:border-primary-500/20">
+                      <span className="text-[10px] uppercase tracking-wider leading-none font-semibold">{format(d, 'MMM')}</span>
+                      <span className="text-base font-extrabold leading-none mt-0.5 tabular-nums">{format(d, 'd')}</span>
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate group-hover:text-primary-600 transition-colors">{ev.title}</p>
-                      <p className="text-[11px] text-slate-400 truncate mt-0.5 capitalize">{ev.type} · {format(d, 'h:mm a')}</p>
+                      <p className="text-sm font-bold text-slate-900 dark:text-white truncate group-hover:text-primary-600 transition-colors">{ev.title}</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5 capitalize">{ev.type} · {format(d, 'h:mm a')}</p>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-slate-600 group-hover:translate-x-0.5 transition-all flex-shrink-0" />
+                    <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-primary-500 group-hover:translate-x-0.5 transition-all flex-shrink-0" />
                   </Link>
                 );
               })}
@@ -255,18 +320,23 @@ export default function StudentDashboard() {
           )}
         </Section>
 
-        <Section icon={MessageSquare} title="Recent discussions" to="/forum" loading={!ready.posts}>
+        <Section icon={MessageSquare} title="Recent Discussions" to="/forum" loading={!ready.posts}>
           {posts.length === 0 ? (
-            <Empty text="No discussions yet." to="/forum" cta="Start one" />
+            <Empty text="No discussions yet." to="/forum" cta="Start a thread" />
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               {posts.map(post => (
                 <Link key={post._id} to={`/forum/${post._id}`}
-                  className="block p-3 rounded-xl border border-slate-100 dark:border-slate-800 hover:border-slate-200 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-all group">
-                  <p className="text-xs font-bold text-slate-800 dark:text-slate-200 group-hover:text-primary-600 transition-colors truncate">{post.title}</p>
-                  <p className="text-[11px] text-slate-400 mt-0.5 truncate">
-                    {post.author?.name} · <span className="capitalize">{post.category}</span> · {post.upvotes?.length || 0} upvotes · {format(new Date(post.createdAt), 'd MMM')}
-                  </p>
+                  className="block p-3.5 rounded-xl border border-slate-100 dark:border-slate-800/80 hover:border-primary-200/80 dark:hover:border-primary-500/30 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-all group">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-primary-600 transition-colors truncate">{post.title}</p>
+                    <span className="badge-gray text-[10px] capitalize flex-shrink-0">{post.category}</span>
+                  </div>
+                  <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 mt-1.5">
+                    <span className="truncate font-medium">{post.author?.name}</span>
+                    <span className="inline-flex items-center gap-1 flex-shrink-0"><ThumbsUp className="w-3 h-3" /> {post.upvotes?.length || 0}</span>
+                    <span className="ml-auto flex-shrink-0">{format(new Date(post.createdAt), 'd MMM')}</span>
+                  </div>
                 </Link>
               ))}
             </div>

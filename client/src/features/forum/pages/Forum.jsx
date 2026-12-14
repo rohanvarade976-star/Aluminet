@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { forumApi } from '../api';
 import PageHeader from '../../../components/ui/PageHeader';
 import EmptyState from '../../../components/ui/EmptyState';
-import { MessageSquare, ThumbsUp, Eye, Plus, Search, Pin, X, Tag } from 'lucide-react';
+import { MessageSquare, ThumbsUp, Eye, Plus, Search, Pin, X, Tag, ChevronRight } from 'lucide-react';
 import { format } from 'date-fns';
 import toast from 'react-hot-toast';
 import AvatarImage from '../../../components/ui/AvatarImage';
@@ -98,8 +98,8 @@ export default function Forum() {
   return (
     <PageContainer>
       <PageHeader
-        title="Community Forum"
-        subtitle="Ask questions, share knowledge, connect with peers"
+        title="Forum"
+        subtitle="Questions, interview prep, and campus discussions"
         icon={MessageSquare}
         actions={
           <button type="button" onClick={() => setShowModal(true)} className="btn-primary">
@@ -117,7 +117,7 @@ export default function Forum() {
       </form>
 
       {/* Category tabs */}
-      <div className="flex gap-2 mb-5 flex-wrap">
+      <div className="flex gap-2 mb-5 overflow-x-auto scrollbar-hidden pb-1 -mx-1 px-1 [&>*]:flex-shrink-0 sm:flex-wrap">
         {CATEGORIES.map(c => (
           <button key={c} onClick={() => setCategory(c)}
             className={`px-3.5 py-1.5 rounded-xl text-sm font-semibold capitalize transition-all border ${
@@ -142,43 +142,71 @@ export default function Forum() {
           />
         </div>
       ) : (
-        <div className="space-y-3">
-          {posts.map(post => (
-            <Link key={post._id} to={`/forum/${post._id}`}
-              className="card-hover p-5 block animate-fade-in">
-              <div className="flex items-start gap-3">
+        <div className="space-y-3.5">
+          {posts.map(post => {
+            const replyCount = post.replyCount ?? post.replies?.length ?? 0;
+            const upvotes = post.upvotes?.length || 0;
+            return (
+              <Link key={post._id} to={`/forum/${post._id}`}
+                className="group relative flex items-center gap-4 p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-[0_2px_10px_-2px_rgba(15,23,42,0.04)] hover:shadow-[0_12px_28px_-8px_rgba(15,23,42,0.12)] dark:hover:shadow-[0_12px_28px_-8px_rgba(0,0,0,0.55)] hover:border-primary-300/80 dark:hover:border-primary-500/40 hover:-translate-y-0.5 transition-all duration-200 animate-fade-in">
+
+                {/* Upvote Column */}
+                <div className={`hidden sm:flex flex-col items-center justify-center w-14 py-2.5 rounded-2xl border flex-shrink-0 transition-colors ${
+                  upvotes >= 5
+                    ? 'bg-primary-50/90 dark:bg-primary-500/15 border-primary-100 dark:border-primary-500/25 text-primary-700 dark:text-primary-300'
+                    : 'bg-slate-50 dark:bg-slate-800/70 border-slate-100 dark:border-slate-800 text-slate-600 dark:text-slate-300'
+                }`}>
+                  <ThumbsUp className="w-4 h-4" />
+                  <span className="text-sm font-extrabold mt-1 tabular-nums">{upvotes}</span>
+                </div>
+
+                {/* Main Content */}
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1 flex-wrap">
+                  <div className="flex items-center gap-1.5 mb-1.5 flex-wrap">
                     {post.isPinned && (
-                      <span className="badge bg-amber-50 text-amber-600 border border-amber-100 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/30">
+                      <span className="badge bg-amber-50 text-amber-700 border border-amber-200/80 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30 text-[11px]">
                         <Pin className="w-3 h-3" /> Pinned
                       </span>
                     )}
-                    <span className={`badge border ${CAT_STYLES[post.category] || 'badge-gray'} capitalize`}>{post.category}</span>
+                    <span className={`badge border text-[11px] ${CAT_STYLES[post.category] || 'badge-gray'} capitalize`}>{post.category}</span>
+                    {post.tags?.slice(0, 3).map(t => (
+                      <span key={t} className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">#{t}</span>
+                    ))}
                   </div>
-                  <h3 className="font-bold text-slate-900 dark:text-white text-base leading-snug hover:text-primary-600 dark:hover:text-primary-400 transition-colors">{post.title}</h3>
-                  <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">{post.content}</p>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-3 text-xs text-slate-500 dark:text-slate-400 [&>*]:whitespace-nowrap">
-                    <div className="flex items-center gap-1 min-w-0">
-                      <div className="w-5 h-5 rounded-full bg-primary-100 flex items-center justify-center overflow-hidden dark:bg-primary-500/20">
-                        <AvatarImage src={post.author?.avatar} name={post.author?.name} fallbackClassName="text-primary-700 font-bold text-xs dark:text-primary-300" />
+
+                  <h3 className="font-bold text-slate-900 dark:text-white text-base leading-snug group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">
+                    {post.title}
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2 leading-relaxed">{post.content}</p>
+
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-3 text-xs text-slate-500 dark:text-slate-400">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <div className="w-6 h-6 rounded-full bg-primary-100 flex items-center justify-center overflow-hidden ring-1 ring-slate-200 dark:ring-slate-700 dark:bg-primary-500/20">
+                        <AvatarImage src={post.author?.avatar} name={post.author?.name} fallbackClassName="text-primary-700 font-bold text-[10px] dark:text-primary-300" />
                       </div>
-                      <span className="font-medium text-slate-500 dark:text-slate-400">{post.author?.name}</span>
+                      <span className="font-semibold text-slate-700 dark:text-slate-200">{post.author?.name}</span>
                     </div>
+                    <span className="text-slate-300 dark:text-slate-600">·</span>
                     <span>{format(new Date(post.createdAt), 'MMM d')}</span>
-                    <span className="flex items-center gap-1"><Eye className="w-3 h-3" /> {post.views}</span>
-                    <span className="flex items-center gap-1"><ThumbsUp className="w-3 h-3" /> {post.upvotes?.length || 0}</span>
-                    <span className="flex items-center gap-1"><MessageSquare className="w-3 h-3" /> {post.replyCount ?? post.replies?.length ?? 0} {(post.replyCount ?? post.replies?.length ?? 0) === 1 ? 'reply' : 'replies'}</span>
+                    <span className="sm:hidden inline-flex items-center gap-1"><ThumbsUp className="w-3 h-3" /> {upvotes}</span>
                   </div>
-                  {post.tags?.length > 0 && (
-                    <div className="flex gap-1.5 mt-2 flex-wrap">
-                      {post.tags.slice(0,4).map(t => <span key={t} className="badge-gray text-xs">#{t}</span>)}
-                    </div>
-                  )}
                 </div>
-              </div>
-            </Link>
-          ))}
+
+                {/* Right Engagement Stats */}
+                <div className="hidden md:flex items-center gap-3 flex-shrink-0 pl-4 border-l border-slate-100 dark:border-slate-800">
+                  <div className="flex flex-col items-end gap-1.5 text-xs">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-100 dark:border-slate-700 font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
+                      <MessageSquare className="w-3.5 h-3.5 text-primary-500" /> {replyCount} {replyCount === 1 ? 'reply' : 'replies'}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[11px] text-slate-400 pr-1 tabular-nums">
+                      <Eye className="w-3 h-3" /> {post.views} views
+                    </span>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-primary-500 group-hover:translate-x-0.5 transition-all" />
+                </div>
+              </Link>
+            );
+          })}
 
           {list.hasMore && <LoadMore onClick={list.loadMore} loading={list.loadingMore} shown={posts.length} total={list.total} />}
         </div>
