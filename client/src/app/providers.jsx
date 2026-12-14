@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "react-hot-toast";
 import ErrorBoundary from "../components/layout/ErrorBoundary";
@@ -8,21 +8,20 @@ import useSocketStore from "../features/chat/socketStore";
 import useThemeStore from "../store/themeStore";
 import { queryClient } from "../lib/queryClient";
 
-// The query devtools exist only in development builds (the condition becomes false in production)
-const Devtools = import.meta.env.DEV
-  ? lazy(() => import("@tanstack/react-query-devtools").then((m) => ({ default: m.ReactQueryDevtools })))
-  : null;
-
 // Everything the app needs around the router: error boundary, toast notifications, the theme,
 // the login session (restored on load) and the real-time socket that follows it.
 export default function Providers({ children }) {
   const { init, user, accessToken, loading } = useAuthStore();
   const { connect, disconnect } = useSocketStore();
   const { theme, initTheme } = useThemeStore();
+  const [minElapsed, setMinElapsed] = useState(false);
+  const [preloaderGone, setPreloaderGone] = useState(false);
 
   useEffect(() => {
     init();
     initTheme();
+    const timer = setTimeout(() => setMinElapsed(true), 900);
+    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -30,11 +29,27 @@ export default function Providers({ children }) {
     else disconnect();
   }, [user, accessToken]);
 
-  if (loading) return <Spinner full />;
+  const showPreloader = loading || !minElapsed;
+
+  useEffect(() => {
+    if (!showPreloader) {
+      const t = setTimeout(() => setPreloaderGone(true), 320);
+      return () => clearTimeout(t);
+    }
+  }, [showPreloader]);
 
   return (
     <QueryClientProvider client={queryClient}>
     <ErrorBoundary>
+      {!preloaderGone && (
+        <div
+          className={`fixed inset-0 z-[100] transition-opacity duration-300 ${
+            showPreloader ? 'opacity-100' : 'opacity-0 pointer-events-none'
+          }`}
+        >
+          <Spinner full />
+        </div>
+      )}
       <Toaster
         position="top-right"
         toastOptions={{
@@ -46,8 +61,7 @@ export default function Providers({ children }) {
           error: { iconTheme: { primary: '#dc2626', secondary: theme === 'dark' ? '#1e293b' : '#fff' } },
         }}
       />
-      {children}
-      {Devtools && <Suspense fallback={null}><Devtools initialIsOpen={false} /></Suspense>}
+      {!loading && children}
     </ErrorBoundary>
     </QueryClientProvider>
   );

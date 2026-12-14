@@ -53,19 +53,31 @@
   }
 
   /* ── Cards ──
-     One look: rounded-2xl, 1px border, shadow-sm. Padding is added by the caller (p-5 is the standard) or by
-     <Card>. .card-hover adds the lift for clickable cards. .card-glass is the same card that does not clip its
-     contents (charts and tooltips). */
+     Crisp elevated surface with refined border, subtle top highlight, and clear hover elevation. */
   .card {
-    @apply bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800
-           text-slate-900 dark:text-slate-100 shadow-sm transition-all duration-200 relative overflow-hidden;
+    @apply bg-white dark:bg-slate-900/95 rounded-2xl border border-slate-200/80 dark:border-slate-800/90
+           text-slate-900 dark:text-slate-100
+           shadow-[0_1px_2px_rgba(15,23,42,0.04),0_4px_12px_-2px_rgba(15,23,42,0.04)]
+           dark:shadow-[0_2px_10px_-2px_rgba(0,0,0,0.35)]
+           transition-all duration-200 relative overflow-hidden;
   }
   .card-hover {
-    @apply card hover:shadow-md hover:border-slate-300 dark:hover:border-slate-700 hover:-translate-y-0.5 cursor-pointer;
+    @apply card hover:shadow-[0_8px_24px_-6px_rgba(15,23,42,0.1),0_2px_6px_-2px_rgba(15,23,42,0.05)]
+           dark:hover:shadow-[0_12px_28px_-8px_rgba(0,0,0,0.55)]
+           hover:border-primary-200/80 dark:hover:border-primary-500/30 hover:-translate-y-0.5 cursor-pointer;
   }
   .card-glass {
-    @apply bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800
-           text-slate-900 dark:text-slate-100 shadow-sm transition-all duration-200;
+    @apply bg-white dark:bg-slate-900/95 rounded-2xl border border-slate-200/80 dark:border-slate-800/90
+           text-slate-900 dark:text-slate-100
+           shadow-[0_1px_2px_rgba(15,23,42,0.04),0_4px_12px_-2px_rgba(15,23,42,0.04)]
+           dark:shadow-[0_2px_10px_-2px_rgba(0,0,0,0.35)]
+           transition-all duration-200;
+  }
+  .card-section-header {
+    @apply flex items-center justify-between gap-3 pb-3.5 mb-4 border-b border-slate-100 dark:border-slate-800/80;
+  }
+  .card-section-title {
+    @apply text-sm font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2;
   }
 
   /* ── Inputs ── */
@@ -117,14 +129,14 @@
   .badge-ai      { @apply badge bg-ai-50 dark:bg-ai-500/20 text-ai-700 dark:text-ai-300 border-ai-200 dark:border-ai-500/30; }
 
   /* ── Page layout ── (use <PageContainer> and <PageHeader>; these classes are what they are made of) ── */
-  .page-header    { @apply mb-6 sm:mb-8; }
-  .page-title     { @apply text-2xl md:text-3xl font-bold tracking-tight text-slate-900 dark:text-white; }
-  .page-subtitle  { @apply mt-1 text-sm sm:text-base text-slate-600 dark:text-slate-300; }
+  .page-header    { @apply mb-6; }
+  .page-title     { @apply text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white; }
+  .page-subtitle  { @apply mt-0.5 text-sm text-slate-500 dark:text-slate-400; }
 
   /* ── Modals ── */
   .modal-overlay { @apply fixed inset-0 bg-slate-900/50 dark:bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4; }
   .modal-panel   { @apply card-glass p-6 w-full max-w-lg shadow-float animate-scale-in; }
-  .section-title  { @apply text-2xl font-bold tracking-tight text-slate-900 dark:text-white mb-6 drop-shadow-sm; }
+  .section-title  { @apply text-base font-bold tracking-tight text-slate-900 dark:text-white; }
 
   /* ── Sidebar nav ── */
   .sidebar-link {
@@ -187,7 +199,8 @@
 
 /* ── Animations ── */
 @keyframes fadeIn    { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
-@keyframes slideIn   { from { opacity:0; transform:translateX(-10px); } to { opacity:1; transform:translateX(0); } }
+@keyframes slideIn      { from { opacity:0; transform:translateX(-10px); } to { opacity:1; transform:translateX(0); } }
+@keyframes slideInRight { from { opacity:0; transform:translateX(28px); } to { opacity:1; transform:translateX(0); } }
 @keyframes scaleIn   { from { opacity:0; transform:scale(0.96); } to { opacity:1; transform:scale(1); } }
 @keyframes bounceIn  { 0%{ opacity:0; transform:scale(0.8); } 70%{ transform:scale(1.04); } 100%{ opacity:1; transform:scale(1); } }
 @keyframes shimmer   { 0%{ background-position:-200% 0; } 100%{ background-position:200% 0; } }
@@ -201,10 +214,15 @@
 .page-fade { animation: pageFade 150ms ease-out both; }
 @keyframes routeProgress { 0% { transform: translateX(-100%); } 100% { transform: translateX(400%); } }
 .animate-route-progress { animation: routeProgress 1.1s ease-in-out infinite; }
+@keyframes preloaderSweep { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
+@keyframes preloaderOrbit { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+.animate-preloader-sweep { animation: preloaderSweep 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+.animate-preloader-orbit { animation: preloaderOrbit 1.4s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .page-fade, .animate-fade-in, .animate-route-progress { animation: none; }
+  .page-fade, .animate-fade-in, .animate-route-progress, .animate-preloader-sweep, .animate-preloader-orbit { animation: none; }
 }
-.animate-slide-in   { animation: slideIn 0.3s ease forwards; }
+.animate-slide-in       { animation: slideIn 0.3s ease forwards; }
+.animate-slide-in-right { animation: slideInRight 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 .animate-scale-in   { animation: scaleIn 0.25s ease forwards; }
 .animate-bounce-in  { animation: bounceIn 0.45s ease forwards; }
 .animate-float      { animation: float 5s ease-in-out infinite; }

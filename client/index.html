@@ -2,14 +2,116 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>AlumiNet – Smart Alumni Student Platform</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+      #initial-preloader {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #ffffff;
+        font-family: Inter, system-ui, -apple-system, sans-serif;
+        transition: opacity 0.3s ease, visibility 0.3s ease;
+      }
+      .dark #initial-preloader {
+        background: #060b18;
+      }
+      #initial-preloader .pl-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 18px;
+      }
+      #initial-preloader .pl-stage {
+        position: relative;
+        width: 96px;
+        height: 96px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #initial-preloader .pl-orbit {
+        position: absolute;
+        inset: 0;
+        animation: pl-spin 1.4s linear infinite;
+      }
+      #initial-preloader .pl-core {
+        position: relative;
+        width: 64px;
+        height: 64px;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #3b82f6 0%, #2563eb 55%, #1d4ed8 100%);
+        box-shadow: 0 12px 28px -6px rgba(37, 99, 235, 0.45);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #initial-preloader .pl-brand {
+        color: #0f172a;
+        font-size: 20px;
+        font-weight: 800;
+        letter-spacing: -0.025em;
+      }
+      .dark #initial-preloader .pl-brand { color: #f8fafc; }
+      #initial-preloader .pl-sub {
+        color: #64748b;
+        font-size: 12px;
+        font-weight: 500;
+        margin-top: -10px;
+      }
+      .dark #initial-preloader .pl-sub { color: #94a3b8; }
+      #initial-preloader .pl-track {
+        width: 208px;
+        height: 4px;
+        border-radius: 999px;
+        background: #f1f5f9;
+        overflow: hidden;
+      }
+      .dark #initial-preloader .pl-track { background: #1e293b; }
+      #initial-preloader .pl-bar {
+        width: 48%;
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, transparent, #2563eb, #60a5fa, transparent);
+        animation: pl-sweep 1.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      }
+      @keyframes pl-spin { to { transform: rotate(360deg); } }
+      @keyframes pl-sweep {
+        0% { transform: translateX(-110%); }
+        100% { transform: translateX(260%); }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="initial-preloader" aria-label="Loading AlumiNet">
+        <div class="pl-wrap">
+          <div class="pl-stage">
+            <svg class="pl-orbit" viewBox="0 0 96 96" fill="none">
+              <circle cx="48" cy="48" r="45" stroke="rgba(37,99,235,0.12)" stroke-width="2.5"/>
+              <path d="M48 3 A45 45 0 0 1 93 48" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M48 93 A45 45 0 0 1 3 48" stroke="#60a5fa" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+            <div class="pl-core">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/>
+                <path d="M22 10v6"/>
+                <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>
+              </svg>
+            </div>
+          </div>
+          <div class="pl-brand">AlumiNet</div>
+          <div class="pl-sub">Connecting your network…</div>
+          <div class="pl-track"><div class="pl-bar"></div></div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
