@@ -1,8 +1,9 @@
 import { NavLink, useNavigate } from 'react-router-dom';
-import { GraduationCap, LogOut, CheckCircle, ChevronRight } from 'lucide-react';
+import { GraduationCap, LogOut, CheckCircle, ChevronRight, Moon, Sun } from 'lucide-react';
 import toast from 'react-hot-toast';
 import useAuthStore from '../../features/auth/store';
 import useSocketStore from '../../features/chat/socketStore';
+import useThemeStore from '../../store/themeStore';
 import { navGroups } from '../../constants/navItems';
 import AvatarImage from '../ui/AvatarImage';
 import { preloadRoute } from '../../app/routePreload';
@@ -16,7 +17,7 @@ const CONNECTION = {
   offline:      { label: 'Offline',       dot: 'bg-slate-600' },
 };
 
-function NavItem({ to, icon: Icon, label }) {
+function NavItem({ to, icon: Icon, label, onNavigate }) {
   const role = useAuthStore(s => s.user?.role);
   const userId = useAuthStore(s => s.user?._id);
   // before the click: start downloading the page's code, and fetch its main data into the cache
@@ -24,6 +25,7 @@ function NavItem({ to, icon: Icon, label }) {
   return (
     <NavLink
       to={to} end={to === '/dashboard'}
+      onClick={onNavigate}
       onMouseEnter={warm} onFocus={warm}
       className={({ isActive }) =>
         isActive
@@ -41,20 +43,21 @@ function NavItem({ to, icon: Icon, label }) {
   );
 }
 
-function NavGroup({ label, items }) {
+function NavGroup({ label, items, onNavigate }) {
   return (
     <div className="mb-3">
       <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-3.5 mb-1">{label}</p>
       <div className="space-y-0.5">
-        {items.map(item => <NavItem key={item.to} {...item} />)}
+        {items.map(item => <NavItem key={item.to} {...item} onNavigate={onNavigate} />)}
       </div>
     </div>
   );
 }
 
-export default function Sidebar() {
+export default function Sidebar({ onNavigate }) {
   const { user, logout } = useAuthStore();
   const { status } = useSocketStore();
+  const { theme, toggleTheme } = useThemeStore();
   const navigate = useNavigate();
   const connection = CONNECTION[status] || CONNECTION.offline;
 
@@ -73,10 +76,10 @@ export default function Sidebar() {
 
   return (
     // Only the nav list scrolls: the logo (and the verification badge) stay at the top, the user card at the bottom.
-    <aside className="w-64 h-full min-h-0 flex flex-col flex-shrink-0 bg-[#0B132B] text-slate-100 border-r border-slate-800/60 relative z-20">
+    <aside className="w-full lg:w-64 h-full min-h-0 flex flex-col flex-shrink-0 bg-[#0B132B] text-slate-100 lg:border-r border-slate-800/60 relative z-20">
 
       {/* Top (fixed): logo and connection status */}
-      <div className="flex-shrink-0 px-5 py-4 border-b border-slate-800/80">
+      <div className="flex-shrink-0 px-5 pr-12 lg:pr-5 py-4 border-b border-slate-800/80">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 bg-primary-600 shadow-sm text-white">
             <GraduationCap className="w-5 h-5" />
@@ -109,11 +112,23 @@ export default function Sidebar() {
 
       {/* Middle: the only part that scrolls */}
       <nav className="sidebar-scroll flex-1 min-h-0 overflow-y-auto px-3 pt-5 pb-4 scrollbar-hidden">
-        {groups.map(g => <NavGroup key={g.label} {...g} />)}
+        {groups.map(g => <NavGroup key={g.label} {...g} onNavigate={onNavigate} />)}
       </nav>
 
-      {/* Bottom (fixed): the signed-in user */}
-      <div className="flex-shrink-0 p-3 border-t border-slate-800/80">
+      {/* Bottom (mobile More drawer only: theme toggle + signed-in user; desktop uses top-right Header pill) */}
+      <div className="lg:hidden flex-shrink-0 p-3 border-t border-slate-800/80 space-y-2">
+        <button
+          type="button"
+          onClick={toggleTheme}
+          className="lg:hidden w-full flex items-center justify-between px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200 transition-colors"
+        >
+          <span className="inline-flex items-center gap-2">
+            {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-primary-400" />}
+            {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
+          </span>
+          <span className="text-[10px] uppercase tracking-wider text-slate-400">{theme === 'dark' ? 'On' : 'Off'}</span>
+        </button>
+
         <div className="flex items-center gap-2.5 p-2 rounded-xl bg-white/5 border border-white/10">
           <div className="w-8 h-8 rounded-full bg-primary-600 text-white flex items-center justify-center overflow-hidden flex-shrink-0 font-bold text-xs">
             <AvatarImage src={user?.avatar} name={user?.name} letters={1} />

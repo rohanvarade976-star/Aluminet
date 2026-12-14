@@ -39,10 +39,10 @@ export default function PageHeader({
           ))}
         </nav>
       )}
-      <div className="flex items-start justify-between gap-x-4 gap-y-3 flex-wrap">
-        <div className="flex items-start gap-3 min-w-0">
+      <div className="flex items-center justify-between gap-x-4 gap-y-3 flex-wrap">
+        <div className="flex items-center gap-3.5 min-w-0">
           {Icon && (
-            <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 border ${tile}`}>
+            <div className={`w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0 border shadow-sm ${tile}`}>
               <Icon className="w-5 h-5" />
             </div>
           )}
