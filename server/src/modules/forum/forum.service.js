@@ -49,21 +49,24 @@ async function listPosts(query) {
 
 // A thread with paginated replies. Reading it counts as a view.
 async function getPost(id, { replyPage = 1, replyLimit = 20 }) {
+  const pageNum = Math.max(1, parseInt(replyPage, 10) || 1);
+  const limitNum = Math.min(50, Math.max(1, parseInt(replyLimit, 10) || 20));
+
   const post = await ForumPost.findByIdAndUpdate(id, { $inc: { views: 1 } }, { new: true })
     .populate('author', 'name avatar role currentRole currentCompany');
   if (!post) throw ApiError.notFound('Post not found');
 
   // Paginate replies (newest last, sliced)
   const totalReplies = post.replies.length;
-  const start = (replyPage - 1) * replyLimit;
-  const paginatedReplies = post.replies.slice(start, start + Number(replyLimit));
+  const start = (pageNum - 1) * limitNum;
+  const paginatedReplies = post.replies.slice(start, start + limitNum);
 
   // Populate reply authors inline
   const populated = await ForumPost.populate(paginatedReplies, { path: 'author', select: 'name avatar role currentRole' });
 
   return {
     post: { ...post.toObject(), replies: populated },
-    replyMeta: { total: totalReplies, page: Number(replyPage), pages: Math.ceil(totalReplies / replyLimit) },
+    replyMeta: { total: totalReplies, page: pageNum, pages: Math.max(1, Math.ceil(totalReplies / limitNum)) },
   };
 }
 
@@ -75,7 +78,8 @@ async function addReply(user, id, content, io) {
 
   post.replies.push({ author: user._id, content: content.trim() });
   await post.save();
-  await post.populate('replies.author', 'name avatar role currentRole');
+  const newReply = post.replies[post.replies.length - 1];
+  await ForumPost.populate(newReply, { path: 'author', select: 'name avatar role currentRole' });
 
   // Notify post author (not if replying to own post)
   if (!post.author.equals(user._id)) {
@@ -90,21 +94,22 @@ async function addReply(user, id, content, io) {
     }).catch(() => {});
   }
 
-  // Return only the new reply (last element)
-  return { reply: post.replies[post.replies.length - 1], totalReplies: post.replies.length };
+  return { reply: newReply, totalReplies: post.replies.length };
 }
 
-// Upvote, or remove the upvote if already given
+// Upvote, or remove the upvote if already given (atomic update)
 async function toggleUpvote(user, id, io) {
-  const post = await ForumPost.findById(id);
+  const post = await ForumPost.findById(id).select('author title upvotes');
   if (!post) throw ApiError.notFound('Post not found');
-  const idx = post.upvotes.indexOf(user._id);
-  if (idx === -1) post.upvotes.push(user._id);
-  else post.upvotes.splice(idx, 1);
-  await post.save();
+  const already = post.upvotes.some((u) => u.equals(user._id));
+  const updated = await ForumPost.findByIdAndUpdate(
+    id,
+    already ? { $pull: { upvotes: user._id } } : { $addToSet: { upvotes: user._id } },
+    { new: true }
+  ).select('upvotes');
 
   // Notify author on upvote (not own upvote, only when upvoting not un-upvoting)
-  if (idx === -1 && !post.author.equals(user._id)) {
+  if (!already && !post.author.equals(user._id)) {
     await createNotification({
       recipient: post.author,
       sender: user._id,
@@ -126,7 +131,7 @@ async function toggleUpvote(user, id, io) {
     }
   }
 
-  return { upvotes: post.upvotes.length, upvoted: idx === -1 };
+  return { upvotes: updated.upvotes.length, upvoted: !already };
 }
 
 async function deletePost(user, id) {

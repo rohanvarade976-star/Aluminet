@@ -71,15 +71,18 @@ async function toggleRsvp(user, id) {
   const baseEvent = await Event.findById(id);
   if (!baseEvent) throw ApiError.notFound('Event not found');
   if (new Date(baseEvent.scheduledAt) < new Date()) throw ApiError.badRequest('This event has already taken place');
+  if (!baseEvent.isPublished || baseEvent.status === 'cancelled') {
+    throw ApiError.badRequest('This event is not open for registration');
+  }
 
-  if (baseEvent.attendees.includes(user._id)) {
+  if (baseEvent.attendees.some((a) => a.equals(user._id))) {
     await Event.findByIdAndUpdate(id, { $pull: { attendees: user._id } });
     return { message: 'RSVP cancelled', attending: false };
   }
 
   // Atomic capacity check: only adds the attendee while there is room
   const event = await Event.findOneAndUpdate(
-    { _id: id, $expr: { $lt: [{ $size: '$attendees' }, '$maxAttendees'] } },
+    { _id: id, isPublished: true, status: { $ne: 'cancelled' }, $expr: { $lt: [{ $size: '$attendees' }, '$maxAttendees'] } },
     { $addToSet: { attendees: user._id } },
     { new: true }
   );

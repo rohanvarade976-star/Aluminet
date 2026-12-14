@@ -48,9 +48,9 @@ async function createJob(user, input, io) {
   }
   await job.populate('postedBy', 'name avatar currentRole currentCompany');
 
-  // Notify students concurrently (up to 100)
+  // Notify students concurrently (up to 100); never fail job creation if notifications fail
   const students = await User.find({ role: 'student', isActive: true }).select('_id').limit(100);
-  await Promise.all(students.map((s) =>
+  await Promise.allSettled(students.map((s) =>
     createNotification({
       recipient: s._id, sender: user._id, type: 'job_posted',
       title: `New ${job.type} at ${job.company}`,
@@ -92,24 +92,37 @@ async function getJob(user, id) {
   return shapeJob(job, user);
 }
 
-// Apply, or withdraw if already applied
+// Apply, or withdraw if already applied (atomic updates prevent double-click duplicates)
 async function toggleApply(user, id) {
-  const job = await JobPosting.findById(id);
+  const job = await JobPosting.findById(id).select('isActive deadline applicants');
   if (!job) throw ApiError.notFound('Job not found');
-  const already = job.applicants.includes(user._id);
-  if (already) job.applicants.pull(user._id);
-  else job.applicants.push(user._id);
-  await job.save();
-  return { applied: !already, count: job.applicants.length };
+
+  const already = job.applicants.some((a) => a.equals(user._id));
+  if (!already) {
+    if (!job.isActive) throw ApiError.badRequest('This job posting is closed');
+    if (job.deadline && new Date(job.deadline) < new Date()) {
+      throw ApiError.badRequest('The application deadline for this job has passed');
+    }
+  }
+
+  const updated = await JobPosting.findByIdAndUpdate(
+    id,
+    already ? { $pull: { applicants: user._id } } : { $addToSet: { applicants: user._id } },
+    { new: true }
+  ).select('applicants');
+
+  return { applied: !already, count: updated.applicants.length };
 }
 
 async function toggleSave(user, id) {
-  const job = await JobPosting.findById(id);
+  const job = await JobPosting.findById(id).select('saved');
   if (!job) throw ApiError.notFound('Job not found');
-  const saved = job.saved.includes(user._id);
-  if (saved) job.saved.pull(user._id);
-  else job.saved.push(user._id);
-  await job.save();
+
+  const saved = job.saved.some((s) => s.equals(user._id));
+  await JobPosting.findByIdAndUpdate(
+    id,
+    saved ? { $pull: { saved: user._id } } : { $addToSet: { saved: user._id } }
+  );
   return { saved: !saved };
 }
 

@@ -24,5 +24,5 @@ exports.sendMessage = asyncHandler(async (req, res) => {
 });
 
 exports.getGroup = asyncHandler(async (req, res) => {
-  res.json({ group: await groupsService.getGroup(req.params.id) });
+  res.json({ group: await groupsService.getGroup(req.user, req.params.id) });
 });
