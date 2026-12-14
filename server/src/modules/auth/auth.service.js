@@ -13,6 +13,13 @@ const { recordLoginFailure, clearLoginFailures } = require('../../middleware/fra
 const DEMO_PASSWORD_ERROR = "Demo accounts can't change their password";
 
 const sha256 = (text) => crypto.createHash('sha256').update(text).digest('hex');
+const MAX_ACTIVE_SESSIONS = 5;
+
+const appendRefreshToken = (existing = [], token) => {
+  const next = existing.filter((t) => t && t !== token);
+  next.push(token);
+  return next.slice(-MAX_ACTIVE_SESSIONS);
+};
 const clientUrl = () => process.env.CLIENT_URL || 'http://localhost:5173';
 
 const generateTokens = (userId) => {
@@ -73,7 +80,7 @@ async function register({ name, email, password, role, department, graduationYea
   }).catch((err) => console.warn('Email send failed (non-critical):', err.message));
 
   const { accessToken, refreshToken } = generateTokens(user._id);
-  await User.findByIdAndUpdate(user._id, { refreshToken });
+  await User.findByIdAndUpdate(user._id, { refreshToken, refreshTokens: [refreshToken] });
 
   return {
     message: 'Registration successful! Please verify your email.',
@@ -104,7 +111,12 @@ async function login({ email, password }, client) {
   clearLoginFailures(client, email);
 
   const { accessToken, refreshToken } = generateTokens(user._id);
-  await User.findByIdAndUpdate(user._id, { refreshToken, lastLogin: new Date(), $inc: { loginCount: 1 } });
+  await User.findByIdAndUpdate(user._id, {
+    refreshToken,
+    refreshTokens: appendRefreshToken(user.refreshTokens, refreshToken),
+    lastLogin: new Date(),
+    $inc: { loginCount: 1 },
+  });
 
   // Award first_login achievement (idempotent: only fires once)
   awardAchievement(user._id, 'first_login', null).catch(() => {});
@@ -118,10 +130,15 @@ async function refresh(refreshToken) {
   try {
     const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
     const user = await User.findById(decoded.id);
-    if (!user || user.refreshToken !== refreshToken) throw ApiError.unauthorized('Invalid refresh token');
+    const validTokens = new Set([...(user?.refreshTokens || []), user?.refreshToken].filter(Boolean));
+    if (!user || !validTokens.has(refreshToken)) throw ApiError.unauthorized('Invalid refresh token');
 
     const tokens = generateTokens(user._id);
-    await User.findByIdAndUpdate(user._id, { refreshToken: tokens.refreshToken });
+    const rotated = (user.refreshTokens || []).filter((t) => t && t !== refreshToken);
+    await User.findByIdAndUpdate(user._id, {
+      refreshToken: tokens.refreshToken,
+      refreshTokens: appendRefreshToken(rotated, tokens.refreshToken),
+    });
     return tokens;
   } catch (err) {
     if (err instanceof ApiError) throw err;
@@ -141,7 +158,7 @@ async function verifyEmail(token) {
 }
 
 async function logout(user) {
-  await User.findByIdAndUpdate(user._id, { refreshToken: '' });
+  await User.findByIdAndUpdate(user._id, { refreshToken: '', refreshTokens: [] });
   return { message: 'Logged out successfully' };
 }
 
@@ -152,8 +169,8 @@ async function forgotPassword(email) {
   if (user.isDemo) throw ApiError.forbidden(DEMO_PASSWORD_ERROR);
 
   const rawToken = crypto.randomBytes(32).toString('hex');
-  user.emailVerifyToken = sha256(rawToken);
-  user.emailVerifyExpires = new Date(Date.now() + 60 * 60 * 1000); // 1h
+  user.passwordResetToken = sha256(rawToken);
+  user.passwordResetExpires = new Date(Date.now() + 60 * 60 * 1000); // 1h
   await user.save();
 
   const resetUrl = `${clientUrl()}/reset-password/${rawToken}`;
@@ -188,14 +205,15 @@ async function forgotPassword(email) {
 }
 
 async function resetPassword(token, password) {
-  const user = await User.findOne({ emailVerifyToken: sha256(token), emailVerifyExpires: { $gt: Date.now() } });
+  const user = await User.findOne({ passwordResetToken: sha256(token), passwordResetExpires: { $gt: Date.now() } });
   if (!user) throw ApiError.badRequest('Invalid or expired reset link');
   if (user.isDemo) throw ApiError.forbidden(DEMO_PASSWORD_ERROR);
 
   user.password = password;
-  user.emailVerifyToken = undefined;
-  user.emailVerifyExpires = undefined;
+  user.passwordResetToken = undefined;
+  user.passwordResetExpires = undefined;
   user.refreshToken = '';
+  user.refreshTokens = [];
   await user.save();
   return { message: 'Password reset successful! Please log in.' };
 }

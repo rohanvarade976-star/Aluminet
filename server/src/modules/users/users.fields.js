@@ -8,9 +8,12 @@ const PUBLIC_USER_FIELDS = [
 // Mongoose select string for public data (the _id is always included).
 const PUBLIC_USER_SELECT = PUBLIC_USER_FIELDS.join(' ');
 
-// Never sent to anyone, not even the owner or an admin. emailVerifyToken and
-// emailVerifyExpires also serve as the password-reset token fields.
-const SECRET_USER_FIELDS = ['password', 'refreshToken', 'emailVerifyToken', 'emailVerifyExpires'];
+// Never sent to anyone, not even the owner or an admin.
+const SECRET_USER_FIELDS = [
+  'password', 'refreshToken', 'refreshTokens',
+  'emailVerifyToken', 'emailVerifyExpires',
+  'passwordResetToken', 'passwordResetExpires',
+];
 
 // Select string for the full profile (owner / admin): everything except secrets.
 const FULL_USER_SELECT = SECRET_USER_FIELDS.map((f) => `-${f}`).join(' ');

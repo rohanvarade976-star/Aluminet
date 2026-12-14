@@ -119,8 +119,8 @@ describe('demo accounts', () => {
     const demo = await createStudent({ isDemo: true });
     const rawToken = 'a-valid-looking-reset-token';
     await User.updateOne({ _id: demo._id }, {
-      emailVerifyToken: crypto.createHash('sha256').update(rawToken).digest('hex'),
-      emailVerifyExpires: new Date(Date.now() + 60 * 60 * 1000),
+      passwordResetToken: crypto.createHash('sha256').update(rawToken).digest('hex'),
+      passwordResetExpires: new Date(Date.now() + 60 * 60 * 1000),
     });
 
     const res = await request(app).post(`/api/auth/reset-password/${rawToken}`).send({ password: 'brand-new-pass' });
