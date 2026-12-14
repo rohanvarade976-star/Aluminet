@@ -5,7 +5,7 @@ const mentorSessionSchema = new mongoose.Schema({
   mentee: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   title: { type: String, required: true },
   description: { type: String, default: '' },
-  scheduledAt: { type: Date, required: true },
+  scheduledAt: { type: Date, default: null },
   duration: { type: Number, default: 60 }, // minutes
   status: { type: String, enum: ['pending', 'confirmed', 'completed', 'cancelled'], default: 'pending' },
   meetLink: { type: String, default: '' },

@@ -50,22 +50,25 @@ async function bookSession(user, { mentorId, title, description, scheduledAt, du
     throw ApiError.notFound('Mentor not found');
   }
 
+  const parsedDate = scheduledAt ? new Date(scheduledAt) : null;
+
   let session;
   try {
     session = await MentorSession.create({
       mentor: mentorId, mentee: user._id,
-      title, description, scheduledAt, duration: duration || 60
+      title, description, scheduledAt: parsedDate, duration: duration || 60
     });
   } catch (err) {
     if (err.name === 'ValidationError') throw ApiError.badRequest(err.message);
     throw err;
   }
 
+  const timeLabel = parsedDate ? parsedDate.toLocaleString() : 'To be decided mutually in chat';
   await sendEmail({
     to: mentor.email,
     recipient: mentor,
     subject: `New mentorship session request from ${user.name}`,
-    html: `<h3>Session Request</h3><p><strong>${user.name}</strong> wants to book a session: <em>${title}</em></p><p>Scheduled: ${new Date(scheduledAt).toLocaleString()}</p>`
+    html: `<h3>Session Request</h3><p><strong>${user.name}</strong> requested a session: <em>${title}</em></p><p>Preferred time: ${timeLabel}</p>`
   });
 
   // In-app notification to mentor
@@ -74,7 +77,7 @@ async function bookSession(user, { mentorId, title, description, scheduledAt, du
     sender: user._id,
     type: 'session_request',
     title: `New session request from ${user.name}`,
-    message: `Topic: ${title}`,
+    message: parsedDate ? `Topic: ${title}` : `Topic: ${title} (Time TBD)`,
     link: '/sessions',
     io
   }).catch(() => {});
@@ -93,7 +96,7 @@ async function listMySessions(user, query) {
     MentorSession.find(mine)
       .populate('mentor', 'name avatar currentRole currentCompany')
       .populate('mentee', 'name avatar department')
-      .sort({ scheduledAt: -1 })
+      .sort({ createdAt: -1 })
       .skip(skip).limit(limit),
     MentorSession.countDocuments(mine),
   ]);
@@ -101,11 +104,11 @@ async function listMySessions(user, query) {
 }
 
 // Update a session. Who may change what:
-//   mentor: status pending->confirmed, confirmed->completed; meetLink, notes
+//   mentor: status pending->confirmed, confirmed->completed; scheduledAt, duration, meetLink, notes
 //   mentor or mentee: cancel a pending request, or a confirmed session that hasn't started yet
 //   mentee: rating (1-5, once, only after completed), feedback
 // Anything else is rejected with 403; a rating before completion is a 400.
-async function updateSession(user, id, { status, meetLink, notes, rating, feedback }, io) {
+async function updateSession(user, id, { status, scheduledAt, duration, meetLink, notes, rating, feedback }, io) {
   const session = await MentorSession.findById(id);
   if (!session) throw ApiError.notFound('Session not found');
 
@@ -114,11 +117,29 @@ async function updateSession(user, id, { status, meetLink, notes, rating, feedba
   if (!isMentor && !isMentee) throw ApiError.forbidden('Not authorized');
 
   // Fields owned by one side
-  if (!isMentor && (meetLink !== undefined || notes !== undefined)) {
-    throw ApiError.forbidden('Only the mentor can add a meeting link or notes');
+  if (!isMentor && (meetLink !== undefined || notes !== undefined || scheduledAt !== undefined || duration !== undefined)) {
+    throw ApiError.forbidden('Only the mentor can schedule, add a meeting link, or add notes');
   }
   if (!isMentee && (rating !== undefined || feedback !== undefined)) {
     throw ApiError.forbidden('Only the mentee can rate a session or leave feedback');
+  }
+
+  // Completed and cancelled sessions cannot be rescheduled or have their link changed
+  if (status === undefined && (scheduledAt !== undefined || duration !== undefined || meetLink !== undefined)
+      && (session.status === 'completed' || session.status === 'cancelled')) {
+    throw ApiError.badRequest('Cannot reschedule or update the meeting link for a completed or cancelled session');
+  }
+
+  // Validate new scheduledAt if provided
+  let nextDate = null;
+  if (scheduledAt !== undefined && scheduledAt !== '' && scheduledAt !== null) {
+    nextDate = new Date(scheduledAt);
+    if (Number.isNaN(nextDate.getTime())) {
+      throw ApiError.badRequest('Date and time must be a valid date');
+    }
+    if (nextDate <= new Date()) {
+      throw ApiError.badRequest('Scheduled time must be in the future');
+    }
   }
 
   // Status changes
@@ -130,10 +151,13 @@ async function updateSession(user, id, { status, meetLink, notes, rating, feedba
     const allowed = cancel || (isMentor
       && ((status === 'confirmed' && from === 'pending') || (status === 'completed' && from === 'confirmed')));
     if (!allowed) throw ApiError.forbidden(`You cannot change this session from ${from} to ${status}`);
-    if (cancel && from === 'confirmed' && new Date(session.scheduledAt) <= new Date()) {
+    if (status === 'confirmed' && !nextDate && !session.scheduledAt) {
+      throw ApiError.badRequest('Please set a date and time before confirming the session');
+    }
+    if (cancel && from === 'confirmed' && session.scheduledAt && new Date(session.scheduledAt) <= new Date()) {
       throw ApiError.badRequest('Cannot cancel a session that has already started');
     }
-    if (status === 'completed' && new Date(session.scheduledAt) > new Date()) {
+    if (status === 'completed' && session.scheduledAt && new Date(session.scheduledAt) > new Date()) {
       throw ApiError.badRequest('Cannot mark as complete before the scheduled time');
     }
   }
@@ -154,14 +178,72 @@ async function updateSession(user, id, { status, meetLink, notes, rating, feedba
     }
   }
 
+  const wasConfirmed = session.status === 'confirmed';
+  let timeChanged = false;
+  let linkChanged = false;
+
   if (status !== undefined) session.status = status;
-  if (meetLink) session.meetLink = meetLink;
-  if (notes) session.notes = notes;
+  if (nextDate) {
+    if (!session.scheduledAt || session.scheduledAt.getTime() !== nextDate.getTime()) timeChanged = true;
+    session.scheduledAt = nextDate;
+  }
+  if (duration !== undefined && duration !== '' && duration !== null) {
+    session.duration = Number(duration);
+  }
+  if (meetLink !== undefined) {
+    const cleaned = typeof meetLink === 'string' ? meetLink.trim() : '';
+    if (cleaned !== (session.meetLink || '')) linkChanged = true;
+    session.meetLink = cleaned;
+  }
+  if (notes !== undefined) session.notes = notes;
   if (rating !== undefined) session.rating = rating;
-  if (feedback) session.feedback = feedback;
+  if (feedback !== undefined) session.feedback = feedback;
   await session.save();
 
-  if (status === 'completed') {
+  if (status === 'confirmed') {
+    const when = session.scheduledAt ? session.scheduledAt.toLocaleString() : 'TBD';
+    await createNotification({
+      recipient: session.mentee,
+      sender: user._id,
+      type: 'session_confirmed',
+      title: `Session confirmed by ${user.name}`,
+      message: `"${session.title}" is scheduled for ${when}${session.meetLink ? ' · Meeting link ready' : ''}`,
+      link: '/sessions',
+      io
+    }).catch(() => {});
+
+    const mentee = await User.findById(session.mentee).select('email name');
+    if (mentee?.email) {
+      await sendEmail({
+        to: mentee.email,
+        recipient: mentee,
+        subject: `Session confirmed: ${session.title}`,
+        html: `<h3>Session Confirmed</h3><p><strong>${user.name}</strong> confirmed your session: <em>${session.title}</em></p><p>Scheduled: ${when}</p>${session.meetLink ? `<p>Meeting Link: <a href="${session.meetLink}">${session.meetLink}</a></p>` : ''}`
+      }).catch(() => {});
+    }
+  } else if (wasConfirmed && (timeChanged || linkChanged)) {
+    const when = session.scheduledAt ? session.scheduledAt.toLocaleString() : 'TBD';
+    await createNotification({
+      recipient: session.mentee,
+      sender: user._id,
+      type: 'session_confirmed',
+      title: `Session updated by ${user.name}`,
+      message: `"${session.title}" updated · ${when}${session.meetLink ? ' · Link attached' : ''}`,
+      link: '/sessions',
+      io
+    }).catch(() => {});
+  } else if (status === 'cancelled') {
+    const recipient = isMentor ? session.mentee : session.mentor;
+    await createNotification({
+      recipient,
+      sender: user._id,
+      type: 'session_confirmed',
+      title: `Session cancelled by ${user.name}`,
+      message: `"${session.title}" was cancelled`,
+      link: '/sessions',
+      io
+    }).catch(() => {});
+  } else if (status === 'completed') {
     const completedCount = await MentorSession.countDocuments({ mentee: session.mentee, status: 'completed' });
     if (completedCount >= 5) awardAchievement(session.mentee, 'five_sessions', io).catch(() => {});
     // Notify mentee that session was marked complete
@@ -176,7 +258,10 @@ async function updateSession(user, id, { status, meetLink, notes, rating, feedba
     }).catch(() => {});
   }
 
-  return session;
+  return session.populate([
+    { path: 'mentor', select: 'name avatar currentRole currentCompany' },
+    { path: 'mentee', select: 'name avatar department' },
+  ]);
 }
 
 module.exports = { getMatches, listMentors, bookSession, listMySessions, updateSession };

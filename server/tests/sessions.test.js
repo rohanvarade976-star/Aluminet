@@ -148,3 +148,64 @@ describe('completing and cancelling', () => {
     expect((await update(session._id, mentor, { status: 'bogus' })).status).toBe(400);
   });
 });
+
+describe('mutual scheduling and meeting links', () => {
+  test('a student can request a session without a scheduledAt time (time TBD)', async () => {
+    const res = await book(student, { scheduledAt: undefined });
+    expect(res.status).toBe(201);
+    expect(res.body.session.status).toBe('pending');
+    expect(res.body.session.scheduledAt).toBeNull();
+  });
+
+  test('mentor cannot confirm a TBD session without setting a date and time', async () => {
+    const { body: { session } } = await book(student, { scheduledAt: undefined });
+    const res = await update(session._id, mentor, { status: 'confirmed' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/set a date and time/i);
+  });
+
+  test('mentor confirms a TBD session by setting scheduledAt, duration, and meetLink', async () => {
+    const { body: { session } } = await book(student, { scheduledAt: undefined });
+    const chosen = new Date(Date.now() + 3 * DAY).toISOString();
+    const res = await update(session._id, mentor, {
+      status: 'confirmed',
+      scheduledAt: chosen,
+      duration: 45,
+      meetLink: 'https://meet.jit.si/AlumiNet-test123',
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.session.status).toBe('confirmed');
+    expect(res.body.session.duration).toBe(45);
+    expect(res.body.session.meetLink).toBe('https://meet.jit.si/AlumiNet-test123');
+    expect(new Date(res.body.session.scheduledAt).getTime()).toBe(new Date(chosen).getTime());
+  });
+
+  test('mentor can reschedule and update meetLink on a confirmed session, but not to the past', async () => {
+    const { body: { session } } = await book();
+    await update(session._id, mentor, { status: 'confirmed' });
+
+    const past = await update(session._id, mentor, { scheduledAt: new Date(Date.now() - DAY).toISOString() });
+    expect(past.status).toBe(400);
+    expect(past.body.error).toMatch(/in the future/i);
+
+    const later = new Date(Date.now() + 5 * DAY).toISOString();
+    const ok = await update(session._id, mentor, {
+      scheduledAt: later,
+      meetLink: 'https://meet.google.com/abc-defg-hij',
+    });
+    expect(ok.status).toBe(200);
+    expect(ok.body.session.meetLink).toBe('https://meet.google.com/abc-defg-hij');
+  });
+
+  test('invalid meetLink URL is rejected with 400 and students cannot reschedule', async () => {
+    const { body: { session } } = await book();
+    expect((await update(session._id, mentor, { meetLink: 'not-a-url' })).status).toBe(400);
+    expect((await update(session._id, student, { scheduledAt: new Date(Date.now() + 4 * DAY).toISOString() })).status).toBe(403);
+  });
+
+  test('mentor cannot reschedule or edit link on a completed or cancelled session', async () => {
+    const done = await makeSession({ status: 'completed' });
+    const res = await update(done._id, mentor, { meetLink: 'https://meet.example/late' });
+    expect(res.status).toBe(400);
+  });
+});
