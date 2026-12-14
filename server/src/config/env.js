@@ -28,6 +28,6 @@ function validateEnv(names = REQUIRED_ENV) {
 }
 
 // Browser origin allowed by CORS (HTTP and Socket.io)
-const clientUrl = () => process.env.CLIENT_URL || 'http://localhost:5173';
+const clientUrl = () => (process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/+$/, '');
 
 module.exports = { REQUIRED_ENV, OPTIONAL_ENV, missingEnv, validateEnv, clientUrl };
