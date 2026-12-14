@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { profileQuery } from '../queries';
 import BookModal from '../../mentorship/components/BookModal';
 import useAuthStore from '../../auth/store';
 import PageSkeleton from '../../../components/ui/PageSkeleton';
-import { MapPin, Briefcase, GraduationCap, Edit, Github, Linkedin, CalendarDays, Award, MessageSquare, BadgeCheck, Camera } from 'lucide-react';
+import { MapPin, Briefcase, GraduationCap, Edit, Github, Linkedin, CalendarDays, Award, MessageSquare, BadgeCheck, Camera, X, ZoomIn } from 'lucide-react';
 import AvatarImage from '../../../components/ui/AvatarImage';
 import PageContainer from '../../../components/ui/PageContainer';
 
@@ -14,8 +14,16 @@ export default function ViewProfile() {
   const { user: currentUser } = useAuthStore();
   // Cached per person: a profile you saw before shows at once and refreshes quietly
   const { data: profile, isPending: loading } = useQuery(profileQuery(id));
+  const [photoOpen, setPhotoOpen] = useState(false);
   const [bookingMentor, setBookingMentor] = useState(null);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!photoOpen) return;
+    const onKey = (e) => { if (e.key === 'Escape') setPhotoOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [photoOpen]);
 
   const handleMessage = () => {
     const ids = [currentUser._id, profile._id].sort();
@@ -42,11 +50,22 @@ export default function ViewProfile() {
             
             <div className="px-6 pb-6 relative z-10">
               {/* Avatar & Actions */}
-              <div className="flex items-end justify-between -mt-12 mb-5">
-                <div className="w-24 h-24 rounded-2xl border-4 border-white dark:border-slate-800 bg-primary-100 flex items-center justify-center overflow-hidden shadow-lg ring-4 ring-primary-500/10">
+              <div className="flex items-end justify-between flex-wrap gap-3 -mt-12 mb-5">
+                <button
+                  type="button"
+                  onClick={() => profile.avatar && setPhotoOpen(true)}
+                  disabled={!profile.avatar}
+                  title={profile.avatar ? 'Click to view full photo' : undefined}
+                  className={`group relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl border-4 border-white dark:border-slate-800 bg-primary-100 flex items-center justify-center overflow-hidden shadow-lg ring-4 ring-primary-500/10 ${profile.avatar ? 'cursor-zoom-in' : 'cursor-default'}`}
+                >
                   <AvatarImage src={profile.avatar} name={profile.name} fallbackClassName="text-primary-700 font-bold text-3xl dark:text-primary-300" />
-                </div>
-                <div className="flex gap-2 pb-2">
+                  {profile.avatar && (
+                    <span className="absolute inset-0 bg-black/0 group-hover:bg-black/35 transition-colors flex items-center justify-center">
+                      <ZoomIn className="w-6 h-6 text-white opacity-0 group-hover:opacity-100 scale-90 group-hover:scale-100 transition-all" />
+                    </span>
+                  )}
+                </button>
+                <div className="flex flex-wrap gap-2 pb-1">
                   {isOwnProfile && !profile.avatar && (
                     <Link to="/profile/edit" className="btn-secondary btn-sm">
                       <Camera className="w-3.5 h-3.5" /> Upload photo
@@ -59,7 +78,7 @@ export default function ViewProfile() {
                   )}
                   {!isOwnProfile && profile.role === 'alumni' && currentUser?.role === 'student' && (
                     <button onClick={() => setBookingMentor(profile)} className="btn-primary btn-sm">
-                      Book Session
+                      Request Session
                     </button>
                   )}
                   {!isOwnProfile && (
@@ -180,6 +199,46 @@ export default function ViewProfile() {
         </div>
 
       </div>
+
+      {/* Full-size Profile Photo Lightbox */}
+      {photoOpen && profile.avatar && (
+        <div
+          className="fixed inset-0 z-[90] bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in"
+          onClick={() => setPhotoOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${profile.name} profile photo`}
+        >
+          <div
+            className="relative max-w-md w-full flex flex-col items-center animate-scale-in"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setPhotoOpen(false)}
+              aria-label="Close photo"
+              className="absolute -top-12 right-0 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center backdrop-blur-md border border-white/15 transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <div className="w-72 h-72 sm:w-96 sm:h-96 rounded-3xl overflow-hidden shadow-2xl ring-4 ring-white/15 bg-slate-900">
+              <img
+                src={profile.avatar}
+                alt={profile.name}
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <div className="mt-4 text-center">
+              <p className="text-white font-bold text-base">{profile.name}</p>
+              {(profile.currentRole || profile.currentCompany) && (
+                <p className="text-slate-300 text-xs mt-0.5">
+                  {profile.currentRole}{profile.currentCompany ? ` @ ${profile.currentCompany}` : ''}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
       {bookingMentor && <BookModal mentor={bookingMentor} onClose={() => setBookingMentor(null)} />}
     </PageContainer>
   );
