@@ -53,7 +53,7 @@ export const qk = {
   admin: {
     all: () => ['admin'],
     stats: () => ['admin', 'stats'],
-    users: () => ['admin', 'users'],
+    users: (filters = {}) => ['admin', 'users', filters],
     fraud: () => ['admin', 'fraud'],
     verifications: (status) => ['admin', 'verifications', status],
   },

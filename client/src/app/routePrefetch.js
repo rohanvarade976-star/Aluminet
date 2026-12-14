@@ -6,7 +6,6 @@ import { eventsListArgs, upcomingEventsQuery } from '../features/events/queries'
 import { forumListArgs, recentPostsQuery } from '../features/forum/queries';
 import { matchesQuery, mentorsListArgs, sessionsForDashboardQuery, sessionsListArgs } from '../features/mentorship/queries';
 import { roomsQuery } from '../features/chat/queries';
-import { myStudyGroupsQuery, studyGroupsListArgs } from '../features/study-groups/queries';
 import { adminStatsQuery, adminUsersArgs, fraudLogsQuery } from '../features/dashboard/queries';
 import { leaderboardQuery, myAchievementsQuery } from '../features/achievements/queries';
 import { myVerificationQuery, verificationsQuery } from '../features/verification/queries';
@@ -26,10 +25,10 @@ const PREFETCH = {
   '/events': () => [p(...eventsListArgs({}))],
   '/forum': () => [p(...forumListArgs({}))],
   '/chat': () => [q(roomsQuery())],
-  '/study-groups': () => [p(...studyGroupsListArgs()), q(myStudyGroupsQuery())],
   '/achievements': (_role, userId) => [q(leaderboardQuery()), userId && q(myAchievementsQuery(userId))],
   '/verify': () => [q(myVerificationQuery())],
   '/admin/verify': () => [q(verificationsQuery('pending'))],
+  '/admin/users': () => [q(adminStatsQuery()), p(...adminUsersArgs({ role: 'student' }))],
 };
 
 function q(options) { return queryClient.prefetchQuery(options); }

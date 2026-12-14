@@ -10,9 +10,9 @@ import ForgotPassword from "../features/auth/pages/ForgotPassword";
 import ResetPassword from "../features/auth/pages/ResetPassword";
 import ChatBot from "../features/ai/components/ChatBot";
 import {
-  StudentDashboard, AlumniDashboard, AdminDashboard, FindMentor, MySessions, EventList, EventDetail, CreateEvent,
-  Forum, ThreadDetail, ChatPage, ViewProfile, EditProfile, JobRecommendations, ResumeAnalyzer, SkillGap, InterviewPrep,
-  VerifyMe, AdminVerify, JobsBoard, JobDetail, SearchPage, StudyGroups, NotificationsPage, AchievementsPage,
+  StudentDashboard, AlumniDashboard, AdminDashboard, AdminUsers, FindMentor, MySessions, EventList, EventDetail, CreateEvent,
+  Forum, ThreadDetail, ChatPage, ViewProfile, EditProfile, ResumeAnalyzer, SkillGap, InterviewPrep,
+  VerifyMe, AdminVerify, JobsBoard, JobDetail, SearchPage, NotificationsPage, AchievementsPage,
 } from "./pages";
 
 // Sends visitors who are not logged in to /login, and users without one of `roles` to their dashboard
@@ -55,16 +55,15 @@ export default function AppRouter() {
           <Route path="chat/:room" element={<ChatPage />} />
           <Route path="profile/:id" element={<ViewProfile />} />
           <Route path="profile/edit" element={<EditProfile />} />
-          <Route path="ai-jobs" element={<ProtectedRoute roles={[ROLES.STUDENT]}><JobRecommendations /></ProtectedRoute>} />
           <Route path="resume" element={<ProtectedRoute roles={[ROLES.STUDENT]}><ResumeAnalyzer /></ProtectedRoute>} />
           <Route path="skill-gap" element={<ProtectedRoute roles={[ROLES.STUDENT]}><SkillGap /></ProtectedRoute>} />
           <Route path="interview-prep" element={<ProtectedRoute roles={[ROLES.STUDENT]}><InterviewPrep /></ProtectedRoute>} />
           <Route path="verify" element={<ProtectedRoute roles={[ROLES.STUDENT, ROLES.ALUMNI]}><VerifyMe /></ProtectedRoute>} />
           <Route path="admin/verify" element={<ProtectedRoute roles={["admin"]}><AdminVerify /></ProtectedRoute>} />
+          <Route path="admin/users" element={<ProtectedRoute roles={["admin"]}><AdminUsers /></ProtectedRoute>} />
           <Route path="search" element={<SearchPage />} />
           <Route path="jobs" element={<JobsBoard />} />
           <Route path="jobs/:id" element={<JobDetail />} />
-          <Route path="study-groups" element={<StudyGroups />} />
           <Route path="notifications" element={<NotificationsPage />} />
           <Route path="achievements" element={<AchievementsPage />} />
         </Route>

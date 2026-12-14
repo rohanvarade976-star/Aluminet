@@ -14,12 +14,18 @@ api.interceptors.request.use(config => {
   return config;
 });
 
+// Auth endpoints that legitimately return 401 (e.g. wrong password) should never trigger token refresh or reload
+const AUTH_SKIP_REFRESH = ['/auth/login', '/auth/register', '/auth/refresh', '/auth/forgot-password', '/auth/reset-password'];
+
 // Auto-refresh on 401. refreshAccessToken also updates the auth store, so the socket gets the new token.
 api.interceptors.response.use(
   res => res,
   async err => {
-    const original = err.config;
-    if (err.response?.status === 401 && !original._retry) {
+    const original = err.config || {};
+    const url = original.url || '';
+    const isAuthRequest = AUTH_SKIP_REFRESH.some((path) => url.includes(path));
+
+    if (err.response?.status === 401 && !original._retry && !isAuthRequest) {
       original._retry = true;
       try {
         const accessToken = await refreshAccessToken();
@@ -29,7 +35,9 @@ api.interceptors.response.use(
         localStorage.removeItem('accessToken');
         localStorage.removeItem('refreshToken');
         clearQueryCache(); // the session is over: drop the cached data too
-        window.location.href = '/login';
+        if (window.location.pathname !== '/login') {
+          window.location.href = '/login';
+        }
       }
     }
     return Promise.reject(err);
