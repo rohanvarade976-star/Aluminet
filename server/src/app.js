@@ -46,7 +46,7 @@ app.set('trust proxy', 1);
 const isProd = process.env.NODE_ENV === 'production';
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: parseInt(process.env.API_RATE_LIMIT_MAX, 10) || (isProd ? 300 : 10000)
+  max: parseInt(process.env.API_RATE_LIMIT_MAX, 10) || (isProd ? 1000 : 10000)
 });
 app.use('/api/', limiter);
 

@@ -64,12 +64,12 @@ async function bookSession(user, { mentorId, title, description, scheduledAt, du
   }
 
   const timeLabel = parsedDate ? parsedDate.toLocaleString() : 'To be decided mutually in chat';
-  await sendEmail({
+  sendEmail({
     to: mentor.email,
     recipient: mentor,
     subject: `New mentorship session request from ${user.name}`,
     html: `<h3>Session Request</h3><p><strong>${user.name}</strong> requested a session: <em>${title}</em></p><p>Preferred time: ${timeLabel}</p>`
-  });
+  }).catch(() => {});
 
   // In-app notification to mentor
   await createNotification({
@@ -212,15 +212,15 @@ async function updateSession(user, id, { status, scheduledAt, duration, meetLink
       io
     }).catch(() => {});
 
-    const mentee = await User.findById(session.mentee).select('email name');
-    if (mentee?.email) {
-      await sendEmail({
+    User.findById(session.mentee).select('email name isDemo').then((mentee) => {
+      if (!mentee?.email) return;
+      return sendEmail({
         to: mentee.email,
         recipient: mentee,
         subject: `Session confirmed: ${session.title}`,
         html: `<h3>Session Confirmed</h3><p><strong>${user.name}</strong> confirmed your session: <em>${session.title}</em></p><p>Scheduled: ${when}</p>${session.meetLink ? `<p>Meeting Link: <a href="${session.meetLink}">${session.meetLink}</a></p>` : ''}`
-      }).catch(() => {});
-    }
+      });
+    }).catch(() => {});
   } else if (wasConfirmed && (timeChanged || linkChanged)) {
     const when = session.scheduledAt ? session.scheduledAt.toLocaleString() : 'TBD';
     await createNotification({

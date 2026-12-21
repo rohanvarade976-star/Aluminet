@@ -88,12 +88,12 @@ async function toggleRsvp(user, id) {
   );
   if (!event) throw ApiError.badRequest('Event is full or not found');
 
-  await sendEmail({
+  sendEmail({
     to: user.email,
     recipient: user,
     subject: `You're registered for: ${event.title}`,
     html: `<h3>RSVP Confirmed!</h3><p>You are registered for <strong>${event.title}</strong></p><p>Date: ${new Date(event.scheduledAt).toLocaleString()}</p>${event.meetLink ? `<p><a href="${event.meetLink}">Join Link</a></p>` : ''}`
-  });
+  }).catch(() => {});
 
   return { message: 'RSVP confirmed!', attending: true };
 }

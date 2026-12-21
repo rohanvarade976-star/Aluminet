@@ -4,7 +4,7 @@
 const WINDOW_MS = 60 * 1000;
 const hits = new Map(); // user id -> timestamps of requests in the last minute
 
-const limit = () => parseInt(process.env.AI_RATE_LIMIT_MAX, 10) || (process.env.NODE_ENV === 'production' ? 10 : 60);
+const limit = () => parseInt(process.env.AI_RATE_LIMIT_MAX, 10) || (process.env.NODE_ENV === 'production' ? 20 : 60);
 
 // Drop idle users so the map cannot grow without bound
 setInterval(() => {

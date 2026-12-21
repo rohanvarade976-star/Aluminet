@@ -128,7 +128,7 @@ async function reviewVerification(admin, id, { status, reviewNote }, io) {
         <a href="${baseUrl}/verify" style="display:inline-block;background:#4f46e5;color:white;padding:12px 24px;border-radius:8px;text-decoration:none;margin-top:16px">Resubmit</a>
       </div>`;
 
-  await sendEmail({ to: verif.user.email, recipient: verif.user, subject, html });
+  sendEmail({ to: verif.user.email, recipient: verif.user, subject, html }).catch(() => {});
   return { message: `Verification ${status}`, verif };
 }
 

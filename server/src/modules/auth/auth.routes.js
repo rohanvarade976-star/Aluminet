@@ -10,7 +10,7 @@ const auth = require('./auth.controller');
 const isProd = process.env.NODE_ENV === 'production';
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: parseInt(process.env.AUTH_RATE_LIMIT_MAX, 10) || (isProd ? 10 : 1000),
+  max: parseInt(process.env.AUTH_RATE_LIMIT_MAX, 10) || (isProd ? 40 : 1000),
   message: { error: 'Too many requests from this IP, please try again after 15 minutes' }
 });
 
